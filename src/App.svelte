@@ -32,6 +32,10 @@
   import Palette, { type PaletteCommand } from './lib/Palette.svelte';
   import ProgressView from './lib/ProgressView.svelte';
   import ExportDialog from './lib/box/ExportDialog.svelte';
+  import Capture from './lib/fx/Capture.svelte';
+  import Boot from './lib/fx/Boot.svelte';
+  import Settings from './lib/fx/Settings.svelte';
+  import { THEMES, animate, fx, motionOK, setFx } from './lib/fx/prefs.svelte';
 
   let vault = $state<VaultInfo | null>(null);
   let tree = $state<Entry[]>([]);
@@ -45,7 +49,7 @@
   let newName = $state('');
   let nameInput = $state<HTMLInputElement>();
   let editor = $state<{ flush: () => Promise<void> }>();
-  let dialog = $state<'new-box' | 'edit-box' | 'log' | 'import' | 'palette' | 'progress' | 'export' | null>(null);
+  let dialog = $state<'new-box' | 'edit-box' | 'log' | 'import' | 'palette' | 'progress' | 'export' | 'settings' | null>(null);
   let logInitial = $state<{ kind: LogKind; text: string } | undefined>();
   let guide = $state<Guide | null>(null);
   let guideOpen = $state(readPref('guideOpen', true));
@@ -61,6 +65,28 @@
   let boxError = $state<string | null>(null);
   const isLoot = $derived(!!box && note?.path === box.loot);
   const expanded = new SvelteSet<string>();
+
+  // ---- Effects layer (all optional; nothing runs while idle) ----
+
+  let booting = $state(fx.boot && motionOK());
+  let capture = $state<{ id: number; kind: 'user' | 'root'; box: string } | null>(null);
+
+  function celebrate(kind: 'user' | 'root', name: string) {
+    if (animate()) capture = { id: Date.now(), kind, box: name };
+  }
+
+  // Celebrate a milestone flipping to owned on the open box, however it got
+  // there (header click, loot flag auto-tick, or a hand edit of box.md).
+  let lastOwn: { name: string; user: boolean; root: boolean } | null = null;
+  $effect(() => {
+    if (!box) return;
+    const cur = { name: box.meta.name, user: !!box.meta.userOwned, root: !!box.meta.rootOwned };
+    const prev = lastOwn;
+    lastOwn = cur;
+    if (!prev || prev.name !== cur.name) return;
+    const kind = cur.root && !prev.root ? 'root' : cur.user && !prev.user ? 'user' : null;
+    if (kind) untrack(() => celebrate(kind, cur.name));
+  });
 
   // Per-viewer UI preferences only; never vault data.
   function readPref(key: string, fallback: boolean): boolean {
@@ -449,6 +475,17 @@
       { id: 'side', label: 'Toggle side panel', hint: 'Ctrl+G', run: toggleGuide },
       { id: 'progress', label: 'Progress & techniques', run: () => (dialog = 'progress') },
       { id: 'vault', label: 'Open another vault', hint: 'Ctrl+O', run: () => void pickVault() },
+      { id: 'settings', label: 'Settings: theme & effects', hint: 'Ctrl+,', run: () => (dialog = 'settings') },
+      ...THEMES.filter((t) => t.id !== fx.theme).map((t) => ({
+        id: `theme-${t.id}`,
+        label: `Theme: ${t.label}`,
+        run: () => setFx({ theme: t.id }),
+      })),
+      {
+        id: 'effects',
+        label: fx.effects ? 'Turn effects off' : 'Turn effects on',
+        run: () => setFx({ effects: !fx.effects }),
+      },
     ];
     if (box) {
       const b = box;
@@ -522,6 +559,7 @@
     else if (k === 'i' && !e.shiftKey) run(openImport);
     else if (k === 'g' && !e.shiftKey) run(toggleGuide);
     else if ((k === 'k' || k === 'p') && !e.shiftKey) run(() => (dialog = 'palette'));
+    else if (k === ',') run(() => (dialog = 'settings'));
   }
 
   onMount(() => {
@@ -565,6 +603,15 @@
   };
 </script>
 
+{#if booting}
+  <Boot ready={!starting} vaultName={vault?.name ?? null} ondone={() => (booting = false)} />
+{/if}
+{#if capture}
+  {#key capture.id}
+    <Capture kind={capture.kind} box={capture.box} ondone={() => (capture = null)} />
+  {/key}
+{/if}
+
 {#if starting}
   <div class="splash"></div>
 {:else if !vault}
@@ -589,6 +636,7 @@
       <div class="side-actions">
         <button class="new-box" title="New box (Ctrl+Shift+B)" onclick={() => (dialog = 'new-box')}>◆ New box</button>
         <button class="progress-btn" title="Progress & techniques" onclick={() => (dialog = 'progress')}>▤</button>
+        <button class="progress-btn settings-btn" title="Theme & effects (Ctrl+,)" aria-label="Settings" onclick={() => (dialog = 'settings')}>⚙</button>
       </div>
 
       {#if creating}
@@ -711,7 +759,11 @@
     </section>
   </div>
 
-  {#if dialog === 'progress'}
+  {#if dialog === 'settings'}
+    <Modal title="Theme & effects" width={460} onclose={() => (dialog = null)}>
+      <Settings onpreview={(k) => celebrate(k, box?.meta.name ?? 'Preview')} />
+    </Modal>
+  {:else if dialog === 'progress'}
     <Modal title="Progress" width={720} onclose={() => (dialog = null)}>
       <ProgressView
         onopen={(p) => {

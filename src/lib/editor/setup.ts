@@ -80,7 +80,7 @@ const theme = EditorView.theme(
     '.cm-lp-listmark, .cm-lp-listmark *': { color: 'var(--accent)' },
     // Control / zero-width / bidi characters are drawn visibly (see DESIGN §6.5).
     '.cm-specialChar': { color: 'var(--danger)', backgroundColor: 'rgba(255, 92, 92, 0.15)' },
-    '.cm-searchMatch': { backgroundColor: 'rgba(159, 239, 0, 0.18)' },
+    '.cm-searchMatch': { backgroundColor: 'color-mix(in srgb, var(--accent) 18%, transparent)' },
     '.cm-selectionMatch': { backgroundColor: 'rgba(95, 179, 255, 0.15)' },
     '.cm-panels': { backgroundColor: 'var(--panel)', color: 'var(--fg)' },
     '.cm-tooltip': { border: '1px solid var(--border)', backgroundColor: 'var(--panel)', color: 'var(--fg)' },

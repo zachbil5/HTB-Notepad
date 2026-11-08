@@ -23,6 +23,7 @@ This vault is a plain folder of **markdown** files, so you own your notes.
 - `Ctrl+S`: save now (autosave runs as you type)
 - `Ctrl+F`: find in note
 - `Ctrl+O`: open another vault
+- `Ctrl+,`: theme and effects
 
 > Keep this vault out of cloud-sync folders, and never share it with your attack VM.
 

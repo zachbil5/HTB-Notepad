@@ -178,6 +178,19 @@ Later: per-tool fallbacks and a copy-paste "verify environment" check (deferred 
   - `loot.md` is never included. Every loot value (passwords, hashes, cracked values, flags) and any 32-char hex string is replaced with `[REDACTED]`.
   - The preview shows the redaction count. Saving uses a native Save dialog in Rust; the webview still has no file-write access.
 
+## 5.5 Effects and themes (M5)
+
+Everything here is a separate layer in `src/lib/fx/`. You can turn it off, and nothing runs while idle: each animation is finite, its timers and `requestAnimationFrame` loop are cleared when it ends, and the overlay is removed from the DOM.
+
+- **Settings (⚙ in the sidebar, Ctrl+, or "Settings" in Ctrl+K):**
+  - Theme, effects on/off, boot screen and static CRT scanlines.
+  - Stored in the webview's `localStorage` as per-computer UI preferences, never in the vault. Bad or missing values fall back to the defaults.
+- **Themes:** Lime (default), Teal, Cobalt and Amber CRT. Themes only override CSS variables on `:root[data-theme]`; derived colours use `color-mix()` from `--accent`. The theme is applied before the first paint.
+- **Flag capture:** when User or Root flips to owned on the open box (header click, a flag saved in loot, or a hand edit of `box.md`), the title decrypts out of random glyphs, glitches once, and for root a PWNED stamp lands. It lasts about 2.5 s, never takes focus or blocks clicks, and Esc dismisses it. Screen readers get a single status message.
+- **PWNED stamp:** a static stamp in the box header of rooted boxes, while effects are on.
+- **Boot screen:** a short terminal sequence shown over the app while it loads. It doesn't delay start-up by more than about 1 s (capped at 2.5 s), and any key or click skips it.
+- **Reduced motion:** if Windows asks for reduced motion (Animation effects off), animations are skipped and the global CSS rule disables transitions. Themes and the static stamp still apply. **Play effects anyway** in Settings is an explicit opt-in that overrides this.
+
 ## 6. Security plan
 
 ### 6.1 Threat model
@@ -291,7 +304,7 @@ When you add a command, update all four of the first places, or the call is refu
 - **M2 Enumeration engine (done):** nmap import (paste, or the shared-folder inbox; XML, normal and grepable), service notes with tabs in the box header, question-style starter playbooks with reference links, step progress and "found" logging, saving your own commands into playbooks, safe templating, Parrot/Kali profiles. Shortcuts: Ctrl+I import, Ctrl+G toggle the guide panel.
 - **M3 Knowledge (done):** masked loot view backed by markdown tables, wikilink follow/create/autocomplete, backlinks panel, SQLite FTS5 search, Ctrl+K palette.
 - **M4 Learning loop (done):** auto-filled retrospective on the Retro phase, Progress view with technique usage, redacted retired-only writeup export.
-- **M5 Fun:** flag-capture decrypt/glitch, "PWNED" stamp, boot screen, themes.
+- **M5 Fun (done):** flag-capture decrypt/glitch, PWNED stamp, skippable boot screen, four themes and optional scanlines, settings dialog (Ctrl+,), respects reduced motion unless you opt in.
 
 ## 9. Development
 

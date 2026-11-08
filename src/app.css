@@ -13,11 +13,44 @@
   --link: #5fb3ff;
   --code: #ffcf6e;
   --code-bg: #141c26;
-  --selection: rgba(159, 239, 0, 0.22);
+  --selection: color-mix(in srgb, var(--accent) 22%, transparent);
+  --scrollbar: #253141;
   --danger: #ff5c5c;
   --font-ui: 'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif;
   --font-mono: 'JetBrains Mono', 'Cascadia Code', Consolas, monospace;
   color-scheme: dark;
+}
+
+/* Themes only swap the accent family; layout and contrast stay the same. */
+:root[data-theme='teal'] {
+  --accent: #2ee6c8;
+  --accent-dim: #146b5e;
+  --active: #12282a;
+  --link: #6cc4ff;
+}
+:root[data-theme='cobalt'] {
+  --accent: #5b9dff;
+  --accent-dim: #26487a;
+  --active: #141f33;
+  --link: #8fc1ff;
+  --code: #ffcf6e;
+}
+:root[data-theme='amber'] {
+  --bg: #0f0c07;
+  --panel: #13100a;
+  --hover: #1e1910;
+  --active: #2a2010;
+  --border: #2e2616;
+  --fg: #e8d9b8;
+  --fg-strong: #fff1d2;
+  --heading: #fff1d2;
+  --muted: #a08f6e;
+  --accent: #ffb000;
+  --accent-dim: #6b4a00;
+  --link: #ffcc66;
+  --code: #ffd37a;
+  --code-bg: #1a150c;
+  --scrollbar: #3a3020;
 }
 
 *,
@@ -49,14 +82,24 @@ body {
 ::-webkit-scrollbar-thumb {
   border: 2px solid transparent;
   border-radius: 6px;
-  background: #253141 padding-box;
+  background: var(--scrollbar) padding-box;
 }
 ::-webkit-scrollbar-track {
   background: transparent;
 }
 
+/* Static CRT scanlines: one composited layer, nothing animates. */
+.scanlines body::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: 2147483000;
+  pointer-events: none;
+  background: repeating-linear-gradient(to bottom, rgba(0, 0, 0, 0.16) 0 1px, transparent 1px 3px);
+}
+
 @media (prefers-reduced-motion: reduce) {
-  * {
+  :root:not(.force-motion) * {
     transition: none !important;
     animation: none !important;
   }

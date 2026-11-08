@@ -256,7 +256,7 @@
   mark {
     padding: 0 1px;
     border-radius: 2px;
-    background: rgba(159, 239, 0, 0.25);
+    background: color-mix(in srgb, var(--accent) 25%, transparent);
     color: var(--fg-strong);
   }
   kbd {

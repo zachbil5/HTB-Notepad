@@ -1,6 +1,7 @@
 <script lang="ts">
   import type { BoxPatch, BoxView, Phase } from '../api';
   import { copyText } from '../clipboard';
+  import { fx } from '../fx/prefs.svelte';
 
   interface Props {
     box: BoxView;
@@ -69,6 +70,7 @@
     <span class="badge diff {m.difficulty}">{m.difficulty}</span>
     <span class="badge">{m.profile}</span>
     {#if m.retired}<span class="badge">retired</span>{/if}
+    {#if fx.effects && m.rootOwned}<span class="pwned" title="Root owned {when(m.rootOwned)}">PWNED</span>{/if}
     <span class="spacer"></span>
     <button class="btn" title="Import nmap output (Ctrl+I)" onclick={onimport}>
       ⇩ Import scan{#if inboxCount}<span class="badge-count">{inboxCount}</span>{/if}
@@ -192,6 +194,19 @@
   }
   .spacer {
     flex: 1;
+  }
+  .pwned {
+    margin-left: 6px;
+    padding: 0 7px;
+    border: 2px solid #ff4d4d;
+    border-radius: 4px;
+    color: #ff4d4d;
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+    font-weight: 800;
+    letter-spacing: 2px;
+    transform: rotate(-6deg);
+    opacity: 0.9;
   }
   .btn {
     padding: 4px 10px;
