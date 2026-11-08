@@ -34,6 +34,93 @@ export interface BoxView {
   notes: string;
   timeline: string;
   loot: string;
+  services: ServiceSummary[];
+}
+
+export interface ServiceSummary {
+  path: string;
+  port: number;
+  proto: string;
+  service: string;
+  banner: string;
+}
+
+export interface ScanService {
+  port: number;
+  proto: string;
+  service: string;
+  product: string;
+  version: string;
+  extra: string;
+}
+
+export interface ScanPreview {
+  format: 'xml' | 'normal' | 'grepable';
+  hosts: { ip: string | null; hostnames: string[]; services: ScanService[] }[];
+}
+
+export interface ImportResult {
+  host: string | null;
+  created: number;
+  updated: number;
+  scanNote: string | null;
+}
+
+export type StepState = 'todo' | 'done' | 'skipped' | 'found';
+
+export interface Rendered {
+  text: string;
+  /** Variables with no value yet (left as {{NAME}}). */
+  missing: string[];
+  /** Variables whose values were single-quoted for the shell. */
+  quoted: string[];
+}
+
+export interface RefView {
+  id: string;
+  title: string;
+  known: boolean;
+  available: boolean;
+  retiredOnly: boolean;
+}
+
+export interface StepView {
+  id: string;
+  key: string;
+  ask: string;
+  why: string;
+  learn: RefView[];
+  template: string;
+  cmd: Rendered | null;
+  state: StepState;
+}
+
+export interface PlaybookView {
+  id: string;
+  title: string;
+  path: string;
+  steps: StepView[];
+}
+
+export interface Guide {
+  context: 'box' | 'service';
+  stateNote: string;
+  service: ServiceSummary | null;
+  playbooks: PlaybookView[];
+  installed: boolean;
+  errors: string[];
+}
+
+export interface InboxFile {
+  name: string;
+  size: number;
+  rejected: string | null;
+}
+
+export interface InboxStatus {
+  path: string | null;
+  files: InboxFile[];
+  error: string | null;
 }
 
 export interface NewBox {
@@ -85,6 +172,19 @@ export const api = {
   updateBox: (name: string, patch: BoxPatch) => invoke<BoxView>('update_box', { name, patch }),
   appendTimeline: (name: string, kind: LogKind, text: string) =>
     invoke<void>('append_timeline', { name, kind, text }),
+  previewScan: (text: string) => invoke<ScanPreview>('preview_scan', { text }),
+  importScan: (name: string, text: string) => invoke<ImportResult>('import_scan', { name, text }),
+  getGuide: (name: string, path: string) => invoke<Guide>('get_guide', { name, path }),
+  setStepState: (path: string, key: string, stepState: StepState) =>
+    invoke<void>('set_step_state', { path, key, stepState }),
+  setStepCommand: (playbook: string, step: string, cmd: string) =>
+    invoke<void>('set_step_command', { playbook, step, cmd }),
+  seedPlaybooks: () => invoke<number>('seed_playbooks'),
+  openReference: (id: string, name: string | null) => invoke<void>('open_reference', { id, name }),
+  pickInbox: () => invoke<InboxStatus | null>('pick_inbox'),
+  listInbox: () => invoke<InboxStatus>('list_inbox'),
+  previewInbox: (file: string) => invoke<ScanPreview>('preview_inbox', { file }),
+  importInbox: (name: string, file: string) => invoke<ImportResult>('import_inbox', { name, file }),
   closeWindow: () => invoke<void>('close_window'),
 };
 

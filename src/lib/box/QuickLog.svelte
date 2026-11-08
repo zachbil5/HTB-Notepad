@@ -4,12 +4,15 @@
 
   interface Props {
     phase: Phase;
+    /** Optional starting entry, e.g. from a playbook step marked "found". */
+    initial?: { kind: LogKind; text: string };
     /** Resolves true when the entry was written. */
     onsubmit: (kind: LogKind, text: string) => Promise<boolean>;
     oncancel: () => void;
   }
 
-  let { phase, onsubmit, oncancel }: Props = $props();
+  let { phase, initial, onsubmit, oncancel }: Props = $props();
+  const start = (() => initial ?? { kind: 'note' as LogKind, text: '' })();
 
   const kinds: { id: LogKind; label: string; hint: string }[] = [
     { id: 'note', label: 'Note', hint: 'Anything worth remembering' },
@@ -19,8 +22,8 @@
     { id: 'output', label: 'Output', hint: 'Pasted tool output (stored as a code block, escape codes stripped)' },
   ];
 
-  let kind = $state<LogKind>('note');
-  let text = $state('');
+  let kind = $state<LogKind>(start.kind);
+  let text = $state(start.text);
   let busy = $state(false);
   let textarea: HTMLTextAreaElement;
 

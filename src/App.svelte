@@ -8,7 +8,12 @@
     type BoxPatch,
     type BoxView,
     type Entry,
+    type Guide,
+    type ImportResult,
     type LogKind,
+    type PlaybookView,
+    type StepState,
+    type StepView,
     type VaultInfo,
   } from './lib/api';
   import FileTree from './lib/FileTree.svelte';
@@ -17,6 +22,8 @@
   import BoxHeader from './lib/box/BoxHeader.svelte';
   import BoxForm, { type BoxFormValues } from './lib/box/BoxForm.svelte';
   import QuickLog from './lib/box/QuickLog.svelte';
+  import ImportScan from './lib/box/ImportScan.svelte';
+  import PlaybookPanel from './lib/box/PlaybookPanel.svelte';
 
   let vault = $state<VaultInfo | null>(null);
   let tree = $state<Entry[]>([]);
@@ -30,10 +37,31 @@
   let newName = $state('');
   let nameInput = $state<HTMLInputElement>();
   let editor = $state<{ flush: () => Promise<void> }>();
-  let dialog = $state<'new-box' | 'edit-box' | 'log' | null>(null);
+  let dialog = $state<'new-box' | 'edit-box' | 'log' | 'import' | null>(null);
+  let logInitial = $state<{ kind: LogKind; text: string } | undefined>();
+  let guide = $state<Guide | null>(null);
+  let guideOpen = $state(readPref('guideOpen', true));
+  let inboxCount = $state(0);
   let box = $state<BoxView | null>(null);
   let boxError = $state<string | null>(null);
   const expanded = new SvelteSet<string>();
+
+  // Per-viewer UI preferences only; never vault data.
+  function readPref(key: string, fallback: boolean): boolean {
+    try {
+      const v = localStorage.getItem(key);
+      return v === null ? fallback : v === '1';
+    } catch {
+      return fallback;
+    }
+  }
+  function writePref(key: string, v: boolean) {
+    try {
+      localStorage.setItem(key, v ? '1' : '0');
+    } catch {
+      /* storage unavailable: preference just isn't remembered */
+    }
+  }
 
   /** The box the open note belongs to drives the box header. */
   const boxName = $derived(boxOf(note?.path));
@@ -151,6 +179,10 @@
       // Hand edits to box.md frontmatter should show up in the header,
       // including recovering from a previously broken box.md.
       if (boxName && path === `boxes/${boxName}/box.md`) void loadBox(boxName);
+      // Edited a playbook, profile or this note's step progress by hand: refresh the guide.
+      if (guide && (path.startsWith('playbooks/') || path.startsWith('profiles/') || path === guide.stateNote)) {
+        void loadGuide();
+      }
     } catch (e) {
       fail(e);
       throw e;
@@ -174,6 +206,7 @@
     try {
       box = await mutate(() => api.updateBox(b.meta.name, patch), [b.notes, b.timeline]);
       boxError = null;
+      void loadGuide(); // phase, OS or variables may change which playbooks apply
       return null;
     } catch (e) {
       return errorMessage(e);
@@ -230,6 +263,116 @@
     }
   }
 
+  // ---- Playbook guide ----
+
+  async function loadGuide() {
+    const name = boxName;
+    const path = note?.path;
+    if (!name || !path) {
+      guide = null;
+      return;
+    }
+    try {
+      const g = await api.getGuide(name, path);
+      if (boxName === name && note?.path === path) guide = g;
+    } catch {
+      guide = null; // box.md errors are already shown by the header
+    }
+  }
+
+  $effect(() => {
+    void [boxName, note?.path];
+    untrack(() => void loadGuide());
+  });
+
+  async function setStepState(step: StepView, state: StepState) {
+    if (!guide) return;
+    const g = guide;
+    try {
+      await mutate(() => api.setStepState(g.stateNote, step.key, state), [g.stateNote]);
+      await loadGuide();
+    } catch (e) {
+      fail(e);
+    }
+  }
+
+  async function onStepFound(step: StepView) {
+    await setStepState(step, 'found');
+    logInitial = { kind: 'finding', text: `${step.ask}\n\n` };
+    openLog();
+  }
+
+  async function saveStepCommand(p: PlaybookView, step: StepView, cmd: string): Promise<boolean> {
+    try {
+      await mutate(() => api.setStepCommand(p.id, step.id, cmd), [p.path]);
+      await loadGuide();
+      showFlash(cmd.trim() ? 'Command saved to playbook' : 'Command removed');
+      return true;
+    } catch (e) {
+      fail(e);
+      return false;
+    }
+  }
+
+  async function openReference(id: string) {
+    try {
+      await api.openReference(id, boxName);
+    } catch (e) {
+      fail(e);
+    }
+  }
+
+  async function seedPlaybooks() {
+    try {
+      const n = await api.seedPlaybooks();
+      await refresh();
+      await loadGuide();
+      showFlash(`Added ${n} starter file${n === 1 ? '' : 's'} (playbooks + profiles)`);
+    } catch (e) {
+      fail(e);
+    }
+  }
+
+  function toggleGuide() {
+    guideOpen = !guideOpen;
+    writePref('guideOpen', guideOpen);
+  }
+
+  // ---- Scan import ----
+
+  function openImport() {
+    if (box) dialog = 'import';
+    else showFlash('Open a box to import a scan into it');
+  }
+
+  async function onImported(r: ImportResult) {
+    dialog = null;
+    if (!box) return;
+    const b = box;
+    await refresh();
+    await loadBox(b.meta.name);
+    if (note && (note.path === b.timeline || note.path === b.notes)) {
+      note = { path: note.path, text: await api.readNote(note.path) };
+    }
+    await loadGuide();
+    void pollInbox();
+    showFlash(`Imported: ${r.created} new, ${r.updated} updated service${r.created + r.updated === 1 ? '' : 's'}`);
+  }
+
+  async function pollInbox() {
+    try {
+      const s = await api.listInbox();
+      inboxCount = s.files.filter((f) => !f.rejected).length;
+    } catch {
+      inboxCount = 0;
+    }
+  }
+
+  function openFreshLog() {
+    logInitial = undefined;
+    openLog();
+  }
+
   function openLog() {
     if (box) dialog = 'log';
     else showFlash(boxName ? 'Fix box.md before logging' : 'Open a box to log to its timeline');
@@ -247,7 +390,9 @@
     if (k === 'n') run(() => void startCreate(e.shiftKey ? 'folder' : 'note'));
     else if (k === 'o' && !e.shiftKey) run(() => void pickVault());
     else if (k === 'b' && e.shiftKey) run(() => (dialog = 'new-box'));
-    else if (k === 'l' && !e.shiftKey) run(openLog);
+    else if (k === 'l' && !e.shiftKey) run(openFreshLog);
+    else if (k === 'i' && !e.shiftKey) run(openImport);
+    else if (k === 'g' && !e.shiftKey) run(toggleGuide);
   }
 
   onMount(() => {
@@ -265,6 +410,11 @@
     document.addEventListener('visibilitychange', onHide);
     window.addEventListener('keydown', onKeydown, { capture: true });
 
+    // Light polling of the inbox folder (a directory listing every 5s while visible).
+    const poll = setInterval(() => {
+      if (vault && document.visibilityState === 'visible') void pollInbox();
+    }, 5000);
+
     api
       .openLastVault()
       .then(useVault)
@@ -272,6 +422,7 @@
       .finally(() => (starting = false));
 
     return () => {
+      clearInterval(poll);
       document.removeEventListener('visibilitychange', onHide);
       window.removeEventListener('keydown', onKeydown, { capture: true });
     };
@@ -350,7 +501,11 @@
           onopen={openNote}
           onupdate={onHeaderUpdate}
           onedit={() => (dialog = 'edit-box')}
-          onlog={openLog}
+          onlog={openFreshLog}
+          onimport={openImport}
+          {inboxCount}
+          {guideOpen}
+          ontoggleguide={toggleGuide}
         />
       {:else if boxError}
         <div class="box-error">
@@ -361,7 +516,21 @@
       {#if note}
         {#if !box}<div class="crumbs">{note.path.replace(/\.md$/i, '')}</div>{/if}
         <div class="editor-wrap">
-          <Editor bind:this={editor} {note} {save} onstatus={(s) => (status = s)} />
+          <div class="editor-col">
+            <Editor bind:this={editor} {note} {save} onstatus={(s) => (status = s)} />
+          </div>
+          {#if box && guide && guideOpen}
+            <PlaybookPanel
+              {guide}
+              phase={box.meta.phase}
+              onstate={setStepState}
+              onfound={onStepFound}
+              onsavecmd={saveStepCommand}
+              onopenref={openReference}
+              onopen={openNote}
+              onseed={seedPlaybooks}
+            />
+          {/if}
         </div>
       {:else}
         <div class="empty">
@@ -391,7 +560,11 @@
     </Modal>
   {:else if dialog === 'log' && box}
     <Modal title="Log to {box.meta.name} timeline" width={640} onclose={() => (dialog = null)}>
-      <QuickLog phase={box.meta.phase} onsubmit={logEntry} oncancel={() => (dialog = null)} />
+      <QuickLog phase={box.meta.phase} initial={logInitial} onsubmit={logEntry} oncancel={() => (dialog = null)} />
+    </Modal>
+  {:else if dialog === 'import' && box}
+    <Modal title="Import scan into {box.meta.name}" width={680} onclose={() => (dialog = null)}>
+      <ImportScan boxName={box.meta.name} boxIp={box.meta.ip} onimported={onImported} oncancel={() => (dialog = null)} />
     </Modal>
   {/if}
 {/if}
@@ -580,7 +753,12 @@
     color: var(--danger);
     font-size: 13px;
   }
+  .editor-col {
+    flex: 1;
+    min-width: 0;
+  }
   .editor-wrap {
+    display: flex;
     flex: 1;
     min-height: 0;
   }

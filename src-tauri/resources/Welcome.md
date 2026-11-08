@@ -14,6 +14,8 @@ This vault is a plain folder of **markdown** files, so you own your notes.
 
 - `Ctrl+Shift+B`: new box workspace
 - `Ctrl+L`: log to the current box's timeline (note, finding, dead end, command, output)
+- `Ctrl+I`: import nmap output (paste, or from the shared-folder inbox)
+- `Ctrl+G`: show or hide the playbook guide
 - `Ctrl+N`: new note in the selected folder
 - `Ctrl+Shift+N`: new folder
 - `Ctrl+S`: save now (autosave runs as you type)

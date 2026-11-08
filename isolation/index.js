@@ -14,6 +14,17 @@ const ALLOWED = new Set([
   'get_box',
   'update_box',
   'append_timeline',
+  'preview_scan',
+  'import_scan',
+  'get_guide',
+  'set_step_state',
+  'set_step_command',
+  'seed_playbooks',
+  'open_reference',
+  'pick_inbox',
+  'list_inbox',
+  'preview_inbox',
+  'import_inbox',
   'close_window',
 ]);
 

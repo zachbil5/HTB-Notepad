@@ -50,7 +50,7 @@ pub fn box_name(s: &str) -> Result<String> {
 }
 
 /// Built-in variables that come from box fields rather than the vars map.
-const BUILT_IN: &[&str] = &["IP", "DOMAIN"];
+const BUILT_IN: &[&str] = &["IP", "DOMAIN", "BOX", "PORT", "PROTO", "SERVICE"];
 
 pub fn var_name(s: &str) -> Result<String> {
     let n = s.trim();

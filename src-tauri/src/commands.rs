@@ -1,22 +1,31 @@
 //! IPC surface. Keep it small: every command here is also allowlisted in
 //! build.rs, capabilities/main.json and isolation/index.js.
 
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::sync::atomic::AtomicBool;
 use std::sync::{Arc, Mutex};
 
 use serde::Serialize;
 use tauri::{AppHandle, State};
 use tauri_plugin_dialog::DialogExt;
+use tauri_plugin_opener::OpenerExt;
 
 use crate::boxes::{self, BoxPatch, BoxView, LogKind, NewBox};
 use crate::config;
 use crate::error::{AppError, Result};
+use crate::inbox::{Inbox, InboxFile};
+use crate::playbook::{self, Guide, StepState};
+use crate::references;
+use crate::scan::{self, ScanPreview};
+use crate::services::{self, ImportResult};
 use crate::vault::{Entry, Vault};
 
 #[derive(Default)]
 pub struct AppState {
     vault: Mutex<Option<Arc<Vault>>>,
+    /// Inbox file content captured at preview time, so the import uses
+    /// exactly what was previewed: (file name, text).
+    inbox_snapshot: Mutex<Option<(String, String)>>,
     pub closing: AtomicBool,
 }
 
@@ -121,4 +130,135 @@ pub async fn append_timeline(state: State<'_, AppState>, name: String, kind: Log
 #[tauri::command]
 pub async fn close_window(window: tauri::Window) -> Result<()> {
     window.destroy().map_err(|e| AppError::Other(e.to_string()))
+}
+
+// ---- M2: scans, playbooks, references, inbox ----
+
+#[tauri::command]
+pub async fn preview_scan(text: String) -> Result<ScanPreview> {
+    scan::parse(&text)
+}
+
+#[tauri::command]
+pub async fn import_scan(state: State<'_, AppState>, name: String, text: String) -> Result<ImportResult> {
+    let vault = state.current()?;
+    services::import(&vault, &name, &text, "pasted output")
+}
+
+#[tauri::command]
+pub async fn get_guide(state: State<'_, AppState>, name: String, path: String) -> Result<Guide> {
+    let vault = state.current()?;
+    playbook::guide(&vault, &name, &path)
+}
+
+#[tauri::command]
+pub async fn set_step_state(state: State<'_, AppState>, path: String, key: String, step_state: StepState) -> Result<()> {
+    let vault = state.current()?;
+    playbook::set_step_state(&vault, &path, &key, step_state)
+}
+
+#[tauri::command]
+pub async fn set_step_command(state: State<'_, AppState>, playbook: String, step: String, cmd: String) -> Result<()> {
+    let vault = state.current()?;
+    playbook::set_step_command(&vault, &playbook, &step, &cmd)
+}
+
+#[tauri::command]
+pub async fn seed_playbooks(state: State<'_, AppState>) -> Result<usize> {
+    let vault = state.current()?;
+    playbook::seed(&vault)
+}
+
+/// Open a built-in reference in the system browser. Only URLs from the
+/// built-in list can be opened; writeups only for retired boxes.
+#[tauri::command]
+pub async fn open_reference(app: AppHandle, state: State<'_, AppState>, id: String, name: Option<String>) -> Result<()> {
+    let r = references::find(&id).ok_or_else(|| AppError::NotFound(format!("reference {id}")))?;
+    if r.retired_only {
+        let vault = state.current()?;
+        let retired = match name {
+            Some(n) => boxes::get(&vault, &n)?.meta.retired,
+            None => false,
+        };
+        if !retired {
+            return Err(AppError::Rejected("writeups are only offered for boxes marked retired (HTB rules)".into()));
+        }
+    }
+    app.opener().open_url(r.url, None::<&str>).map_err(|e| AppError::Other(e.to_string()))
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct InboxStatus {
+    path: Option<String>,
+    files: Vec<InboxFile>,
+    error: Option<String>,
+}
+
+fn display_path(p: &Path) -> String {
+    let s = p.to_string_lossy();
+    s.strip_prefix(r"\\?\").unwrap_or(&s).to_string()
+}
+
+fn vault_root(state: &AppState) -> Option<PathBuf> {
+    state.current().ok().map(|v| v.root().to_path_buf())
+}
+
+fn open_inbox(app: &AppHandle, state: &AppState) -> Result<Inbox> {
+    let path = config::load(app).inbox.ok_or_else(|| AppError::Rejected("no inbox folder is set".into()))?;
+    Inbox::open(&path, vault_root(state).as_deref())
+}
+
+fn inbox_status(app: &AppHandle, state: &AppState) -> InboxStatus {
+    let Some(path) = config::load(app).inbox else {
+        return InboxStatus { path: None, files: Vec::new(), error: None };
+    };
+    match Inbox::open(&path, vault_root(state).as_deref()).and_then(|i| i.list()) {
+        Ok(files) => InboxStatus { path: Some(display_path(&path)), files, error: None },
+        Err(e) => InboxStatus { path: Some(display_path(&path)), files: Vec::new(), error: Some(e.to_string()) },
+    }
+}
+
+#[tauri::command]
+pub async fn pick_inbox(app: AppHandle, state: State<'_, AppState>) -> Result<Option<InboxStatus>> {
+    let handle = app.clone();
+    let picked = tauri::async_runtime::spawn_blocking(move || {
+        handle.dialog().file().set_title("Choose the shared-folder inbox (not your vault)").blocking_pick_folder()
+    })
+    .await
+    .map_err(|e| AppError::Other(e.to_string()))?;
+    let Some(folder) = picked else { return Ok(None) };
+    let path = folder.into_path().map_err(|e| AppError::Other(e.to_string()))?;
+    let inbox = Inbox::open(&path, vault_root(&state).as_deref())?;
+    let mut cfg = config::load(&app);
+    cfg.inbox = Some(inbox.root().to_path_buf());
+    config::save(&app, &cfg)?;
+    Ok(Some(inbox_status(&app, &state)))
+}
+
+#[tauri::command]
+pub async fn list_inbox(app: AppHandle, state: State<'_, AppState>) -> Result<InboxStatus> {
+    Ok(inbox_status(&app, &state))
+}
+
+#[tauri::command]
+pub async fn preview_inbox(app: AppHandle, state: State<'_, AppState>, file: String) -> Result<ScanPreview> {
+    let text = open_inbox(&app, &state)?.read(&file)?;
+    let preview = scan::parse(&text)?;
+    *state.inbox_snapshot.lock().map_err(|_| AppError::Other("state lock poisoned".into()))? = Some((file, text));
+    Ok(preview)
+}
+
+#[tauri::command]
+pub async fn import_inbox(app: AppHandle, state: State<'_, AppState>, name: String, file: String) -> Result<ImportResult> {
+    let inbox = open_inbox(&app, &state)?;
+    let snapshot = state.inbox_snapshot.lock().map_err(|_| AppError::Other("state lock poisoned".into()))?.take();
+    let text = match snapshot {
+        Some((f, text)) if f == file => text,
+        _ => return Err(AppError::Rejected("preview the file before importing it".into())),
+    };
+    let vault = state.current()?;
+    let result = services::import(&vault, &name, &text, &format!("inbox file {file}"))?;
+    inbox.remove(&file)?;
+    Ok(result)
 }

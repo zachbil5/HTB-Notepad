@@ -11,6 +11,9 @@ use crate::vault::atomic_write;
 #[derive(Debug, Default, Serialize, Deserialize)]
 pub struct Config {
     pub last_vault: Option<PathBuf>,
+    /// Shared-folder inbox from the attack VM (DESIGN §6.2).
+    #[serde(default)]
+    pub inbox: Option<PathBuf>,
 }
 
 fn path(app: &AppHandle) -> Result<PathBuf> {

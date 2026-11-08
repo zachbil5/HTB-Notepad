@@ -183,6 +183,25 @@ impl Vault {
         Ok(())
     }
 
+    /// Vault-relative paths of the .md files directly inside a folder
+    /// (no links, no hidden files). A missing folder is an empty list.
+    pub fn list_md(&self, rel_dir: &str) -> Vec<String> {
+        let Ok(dir) = self.resolve_dir(rel_dir) else { return Vec::new() };
+        let Ok(entries) = fs::read_dir(dir) else { return Vec::new() };
+        let mut out: Vec<String> = entries
+            .flatten()
+            .take(MAX_ENTRIES)
+            .filter_map(|e| {
+                let name = e.file_name().into_string().ok()?;
+                validate_component(&name).ok()?;
+                let meta = e.metadata().ok()?;
+                (meta.is_file() && !is_link(&meta) && is_md(&name)).then(|| Self::join_rel(rel_dir, &name))
+            })
+            .collect();
+        out.sort();
+        out
+    }
+
     pub fn dir_exists(&self, rel: &str) -> bool {
         self.resolve_dir(rel).is_ok()
     }
@@ -217,6 +236,7 @@ impl Vault {
         atomic_write(&self.root.join(".gitignore"), GITIGNORE.as_bytes())?;
         atomic_write(&self.root.join("Welcome.md"), WELCOME.as_bytes())?;
         atomic_write(&self.root.join("templates").join("new-box.md"), crate::boxes::DEFAULT_TEMPLATE.as_bytes())?;
+        crate::playbook::seed(self)?;
         Ok(true)
     }
 

@@ -9,9 +9,15 @@
     onupdate: (patch: BoxPatch) => void;
     onedit: () => void;
     onlog: () => void;
+    onimport: () => void;
+    /** Importable files waiting in the shared-folder inbox. */
+    inboxCount: number;
+    guideOpen: boolean;
+    ontoggleguide: () => void;
   }
 
-  let { box, activePath, onopen, onupdate, onedit, onlog }: Props = $props();
+  let { box, activePath, onopen, onupdate, onedit, onlog, onimport, inboxCount, guideOpen, ontoggleguide }: Props =
+    $props();
   const m = $derived(box.meta);
 
   type Step =
@@ -62,7 +68,11 @@
     <span class="badge">{m.profile}</span>
     {#if m.retired}<span class="badge">retired</span>{/if}
     <span class="spacer"></span>
+    <button class="btn" title="Import nmap output (Ctrl+I)" onclick={onimport}>
+      ⇩ Import scan{#if inboxCount}<span class="badge-count">{inboxCount}</span>{/if}
+    </button>
     <button class="btn" title="Log to timeline (Ctrl+L)" onclick={onlog}>✎ Log</button>
+    <button class="btn" class:on={guideOpen} title="Toggle playbook panel (Ctrl+G)" onclick={ontoggleguide}>☰ Guide</button>
     <button class="btn" title="Edit box details" onclick={onedit}>Edit</button>
   </div>
 
@@ -126,6 +136,12 @@
   <nav class="tabs">
     {#each tabs as t (t.path)}
       <button class="tab" class:active={activePath === t.path} onclick={() => onopen(t.path)}>{t.label}</button>
+    {/each}
+    {#if box.services.length}<span class="sep" aria-hidden="true"></span>{/if}
+    {#each box.services as s (s.path)}
+      <button class="tab svc" class:active={activePath === s.path} title={s.banner || s.service} onclick={() => onopen(s.path)}>
+        <span class="port">{s.port}</span>{s.service}
+      </button>
     {/each}
   </nav>
 </section>
@@ -280,7 +296,34 @@
     color: var(--accent);
   }
 
+  .btn.on {
+    border-color: var(--accent-dim);
+    color: var(--accent);
+  }
+  .badge-count {
+    margin-left: 6px;
+    padding: 0 6px;
+    border-radius: 999px;
+    background: var(--accent);
+    color: var(--bg);
+    font-size: 11px;
+    font-weight: 700;
+  }
+  .sep {
+    width: 1px;
+    margin: 6px 6px;
+    background: var(--border);
+  }
+  .tab.svc {
+    font-family: var(--font-mono);
+    font-size: 12px;
+  }
+  .tab .port {
+    margin-right: 5px;
+    color: var(--code);
+  }
   .tabs {
+    overflow-x: auto;
     display: flex;
     gap: 2px;
     margin-top: 10px;

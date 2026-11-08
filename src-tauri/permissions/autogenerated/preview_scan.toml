@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-preview-scan"
+description = "Enables the preview_scan command without any pre-configured scope."
+commands.allow = ["preview_scan"]
+
+[[permission]]
+identifier = "deny-preview-scan"
+description = "Denies the preview_scan command without any pre-configured scope."
+commands.deny = ["preview_scan"]

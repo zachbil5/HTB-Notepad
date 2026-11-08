@@ -15,6 +15,17 @@
     "allow-get-box",
     "allow-update-box",
     "allow-append-timeline",
+    "allow-preview-scan",
+    "allow-import-scan",
+    "allow-get-guide",
+    "allow-set-step-state",
+    "allow-set-step-command",
+    "allow-seed-playbooks",
+    "allow-open-reference",
+    "allow-pick-inbox",
+    "allow-list-inbox",
+    "allow-preview-inbox",
+    "allow-import-inbox",
     "allow-close-window"
   ]
 }

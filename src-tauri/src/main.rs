@@ -5,6 +5,12 @@ mod commands;
 mod config;
 mod error;
 mod frontmatter;
+mod inbox;
+mod playbook;
+mod references;
+mod scan;
+mod services;
+mod template;
 mod validate;
 mod vault;
 
@@ -21,6 +27,7 @@ const CLOSE_GRACE: Duration = Duration::from_millis(2500);
 fn main() {
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_opener::init())
         .manage(AppState::default())
         .invoke_handler(tauri::generate_handler![
             commands::pick_vault,
@@ -34,6 +41,17 @@ fn main() {
             commands::get_box,
             commands::update_box,
             commands::append_timeline,
+            commands::preview_scan,
+            commands::import_scan,
+            commands::get_guide,
+            commands::set_step_state,
+            commands::set_step_command,
+            commands::seed_playbooks,
+            commands::open_reference,
+            commands::pick_inbox,
+            commands::list_inbox,
+            commands::preview_inbox,
+            commands::import_inbox,
             commands::close_window,
         ])
         .on_window_event(|window, event| {

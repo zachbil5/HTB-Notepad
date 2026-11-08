@@ -107,47 +107,49 @@ Append-only from the app; you can still edit it by hand. Each entry looks like t
 - **Kinds:** `created`, `phase`, `milestone` (automatic) and `note`, `finding`, `dead end`, `command`, `output` (quick log, Ctrl+L).
 - **Pasted output:** stripped of ANSI/OSC escape sequences and control characters, and wrapped in a fence longer than any backtick run inside it, so it can't break out of the code block.
 
-## 5. Playbook format
+## 5. Playbooks (M2)
 
-```yaml
-id: http
-triggers: { service: [http, https, http-proxy], ports: [80, 443, 8080, 8443] }
-steps:
-  - title: Vhost fuzzing
-    cmd: ffuf -u http://{{IP}} -H "Host: FUZZ.{{DOMAIN}}" -w {{WL_SUBDOMAINS}} -fs {{FS}}
-    learn: "[[Virtual hosts]]"
-  - title: Directory busting
-    cmd: feroxbuster -u http://{{DOMAIN}} -w {{WL_DIRS}}
+Playbooks are **markdown files** in `playbooks/`, so you can edit them in the app's own editor, and they stay readable in Obsidian. Each `## heading` is a step, written as a **question to answer**:
+
+````markdown
+---
+type: playbook
+id: web
+services: [http, https]      # service playbooks match a service name...
+ports: [80, 443, 8080]       # ...or a port
+# phases: [privesc]          # phase playbooks match the box phase
+# os: [linux]                # ...optionally narrowed by OS
+---
+# Web service
+
+## Does the server respond differently to other hostnames?
+why: Virtual hosts are common on HTB.
+learn: [owasp-wstg, htb-academy]
+
+```bash
+your own command, with {{IP}} {{DOMAIN}} {{PORT}} {{WL_DIRS}} ...
 ```
+````
 
-Seed playbooks: recon (nmap full/UDP), HTTP, SMB, FTP, SSH, DNS, SNMP, LDAP/AD/Kerberos, MSSQL/MySQL, WinRM/RDP, Linux privesc, Windows privesc, password attacks, shells and file transfer.
+- **Steps start without commands.** The starter set (recon, enumeration, web, SMB, FTP, SSH, DNS, SNMP, Active Directory, databases, remote access, foothold, Linux and Windows privesc, retrospective) is questions, a short "why" and reference links only. When you answer a step, **+ Add the command you used** saves your command into that step's code block (only that block changes). Your playbooks grow into your own tested methodology.
+- **Progress** (`done`, `skipped`, `found`) is stored in the note it applies to, under `steps:` in its frontmatter: the service note for service playbooks, `box.md` for phase playbooks. **Found something** also opens a prefilled timeline Finding.
+- **References** (`learn:`) are ids from a built-in list (`src-tauri/src/references.rs`): HTB Academy, Nmap guide, HackTricks, OWASP WSTG, GTFOBins, LOLBAS, SecLists, CVE and NVD, plus **0xdf and IppSec writeups, which are offered only for boxes marked retired** (HTB rules). The app only ever opens URLs from that list, in the system browser. Unknown ids show as plain text.
+- **Starter content** is written only where a file doesn't exist yet: on new vaults automatically, and for existing vaults via **Add starter playbooks** in the panel.
 
-### 5.1 Environment profiles (Parrot default, Kali supported)
+### 5.1 Templating
 
-Playbooks never hardcode distro paths or tool names. They reference **profile variables**, and the active profile fills them in. Profiles are YAML files in `vault/profiles/`, and **Parrot Security is the default**.
+`{{NAME}}` variables come from, in increasing priority: the profile → box variables → built-ins (`IP`, `DOMAIN`, `BOX`, and on service notes `PORT`, `PROTO`, `SERVICE`).
 
-```yaml
-# profiles/parrot.yaml
-id: parrot
-name: Parrot Security
-vars:
-  LHOST_IFACE: tun0
-  WL_DIRS: /usr/share/seclists/Discovery/Web-Content/raft-medium-directories.txt
-  WL_SUBDOMAINS: /usr/share/seclists/Discovery/DNS/subdomains-top1million-5000.txt
-  WL_PASSWORDS: /usr/share/wordlists/rockyou.txt
-  INBOX_MOUNT: /mnt/htb-inbox
-tools:            # preferred tool -> fallback if not installed
-  feroxbuster: gobuster
-  netexec: crackmapexec
-install_hint: sudo apt install {{PKG}}
-```
+- Built-ins from validated fields are inserted as-is.
+- Other values are inserted as-is only if every character is shell-safe (`A-Za-z0-9_./:@%+=,-`). Otherwise they're **single-quoted**, and the panel says so.
+- `{{!NAME}}` inserts raw, as the playbook author's explicit choice.
+- Unset variables stay visible as `{{NAME}}` with a "Not set" warning, so a command is never silently half-filled.
 
-`profiles/kali.yaml` has the same shape, with Kali's defaults.
+### 5.2 Environment profiles (Parrot default, Kali supported)
 
-- **Tool fallbacks:** each playbook step declares a `tool:`. If the profile marks that tool as missing, the card shows the fallback command and an install hint instead. Parrot's default install doesn't match Kali's, for example in which tools are preinstalled and whether `rockyou.txt` is compressed (`rockyou.txt.gz`).
-- **First-run check:** an optional "verify environment" snippet that you copy into the VM. It runs `command -v` / `test -f` checks, and you paste the result back so the app can mark tools and wordlists as present or missing. Nothing runs automatically.
-- **Per-box override:** a box can pin a profile, for example a box solved on Kali stays reproducible.
-- Both distros are Debian-based, so `apt` hints, the `vboxsf`/`open-vm-tools` mounts and the shell quoting rules are shared.
+`profiles/parrot.md` and `profiles/kali.md` hold the distro-specific variables (`LHOST`, `WL_DIRS`, `WL_SUBDOMAINS`, `WL_USERS`, `WL_PASSWORDS`, `INBOX`) in their frontmatter `vars:`. The box's `profile:` picks which one applies. Set `LHOST` to your `tun0` address after connecting to the VPN.
+
+Later: per-tool fallbacks and a copy-paste "verify environment" check (deferred from the original plan).
 
 ## 6. Security plan
 
@@ -179,9 +181,10 @@ Primary risks:
   2. Reject symlinks, junctions, reparse points, hard links (link count > 1), directories and alternate data streams.
   3. Canonicalize the path and verify it is still inside the inbox root.
   4. Allowlist extensions (`.xml .nmap .gnmap .txt .log`), check magic and content (UTF-8 text only), and cap the size (e.g. 20 MB).
-  5. Copy into an app-owned quarantine directory **under a generated name**. The original filename is never used as a path.
+  5. Open without following reparse points (`FILE_FLAG_OPEN_REPARSE_POINT`), re-check the open handle, and read the file **once into memory** (size-capped, UTF-8 only). The previewed snapshot is exactly what gets imported, so the VM can't swap the file between preview and import.
   6. Parse and validate, then show an import preview the user must confirm before anything enters the vault.
   7. Delete the inbox file after a successful import.
+  8. The inbox must not contain or sit inside the vault, and can't be a drive root.
 - The app **never executes, opens with a shell or previews as HTML** anything from the inbox.
 
 ### 6.3 Parsing
@@ -227,7 +230,7 @@ Primary risks:
 
 Take VM snapshots (Parrot or Kali) before each box, use a host-only network plus the VPN, and keep the VM firewalled from LAN services on the host.
 
-### 6.9 Where it lives in code (M0)
+### 6.9 Where it lives in code
 
 | Control | File |
 |---|---|
@@ -235,6 +238,10 @@ Take VM snapshots (Parrot or Kali) before each box, use a host-only network plus
 | IPC surface | `src-tauri/src/commands.rs` |
 | Per-command permissions | `src-tauri/build.rs` + `src-tauri/capabilities/main.json` |
 | Isolation hook (command allowlist) | `isolation/index.js` |
+| nmap parsing (DOCTYPE refusal, depth and size caps, field cleaning) | `src-tauri/src/scan.rs` |
+| Inbox (no link following, snapshot read) | `src-tauri/src/inbox.rs` |
+| Shell-safe templating | `src-tauri/src/template.rs` |
+| Reference URL allowlist | `src-tauri/src/references.rs` |
 | CSP | `src-tauri/tauri.conf.json` |
 
 When you add a command, update all four of the first places, or the call is refused.
@@ -251,7 +258,7 @@ When you add a command, update all four of the first places, or the call is refu
 
 - **M0 Skeleton (done):** Tauri v2 + Svelte 5 scaffold, CSP and capabilities locked down from day one, open vault, file tree, CodeMirror live-preview editor, atomic autosave.
 - **M1 Box workspace (done):** new-box wizard (Ctrl+Shift+B), box header with copyable IP, hosts, `/etc/hosts` line and variables, typed and validated variables, phase and milestone tracker that logs automatically, timeline quick-log (Ctrl+L) with paste sanitizing.
-- **M2 Enumeration engine:** nmap import (paste and file), hardened inbox ingest, service cards, seeded playbooks, Parrot/Kali environment profiles, safe templating.
+- **M2 Enumeration engine (done):** nmap import (paste, or the shared-folder inbox; XML, normal and grepable), service notes with tabs in the box header, question-style starter playbooks with reference links, step progress and "found" logging, saving your own commands into playbooks, safe templating, Parrot/Kali profiles. Shortcuts: Ctrl+I import, Ctrl+G toggle the guide panel.
 - **M3 Knowledge:** loot panels, wikilinks and backlinks, FTS search, command palette.
 - **M4 Learning loop:** retrospectives, technique stats, writeup export with loot stripping and the active-box guard.
 - **M5 Fun:** flag-capture decrypt/glitch, "PWNED" stamp, boot screen, themes.

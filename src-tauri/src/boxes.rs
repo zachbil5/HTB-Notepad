@@ -85,6 +85,8 @@ pub struct BoxView {
     pub notes: String,
     pub timeline: String,
     pub loot: String,
+    /// Service notes under services/, sorted by port.
+    pub services: Vec<crate::services::ServiceSummary>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -138,9 +140,15 @@ fn paths(name: &str) -> Paths {
     }
 }
 
-fn view(meta: BoxMeta) -> BoxView {
+fn view(vault: &Vault, meta: BoxMeta) -> BoxView {
     let p = paths(&meta.name);
-    BoxView { meta, notes: p.notes, timeline: p.timeline, loot: p.loot }
+    let services = crate::services::list(vault, &meta.name);
+    BoxView { meta, notes: p.notes, timeline: p.timeline, loot: p.loot, services }
+}
+
+/// Folder holding a box's service notes.
+pub fn services_dir(name: &str) -> String {
+    format!("{}/services", paths(name).dir)
 }
 
 fn now_iso() -> String {
@@ -307,17 +315,17 @@ pub fn sanitize(s: &str) -> String {
 
 /// Wrap text in a code fence longer than any backtick run inside it, so
 /// pasted output can never close the fence early.
-fn fenced(lang: &str, text: &str) -> String {
+pub(crate) fn fenced(lang: &str, text: &str) -> String {
     let longest = text.split(|c| c != '`').map(str::len).max().unwrap_or(0);
     let fence = "`".repeat(longest.max(2) + 1);
     format!("{fence}{lang}\n{text}\n{fence}")
 }
 
-fn entry(phase: Phase, kind: &str, body: &str) -> String {
+pub(crate) fn entry(phase: Phase, kind: &str, body: &str) -> String {
     format!("### {} · {} · {}\n\n{}\n\n", Local::now().format("%Y-%m-%d %H:%M"), phase.as_str(), kind, body.trim_end())
 }
 
-fn append(vault: &Vault, timeline: &str, name: &str, entry: &str) -> Result<()> {
+pub(crate) fn append(vault: &Vault, timeline: &str, name: &str, entry: &str) -> Result<()> {
     let mut doc = match vault.read_note(timeline) {
         Ok(d) => d,
         Err(AppError::NotFound(_)) => format!("# {name} · Timeline\n\n"),
@@ -375,12 +383,12 @@ pub fn create(vault: &Vault, input: NewBox) -> Result<BoxView> {
     let created = entry(Phase::Recon, "created", &format!("Box created.{target}"));
     vault.create_file(&p.timeline, &format!("# {name} · Timeline\n\n{created}"))?;
     vault.create_file(&p.loot, &render(LOOT_TEMPLATE, &meta))?;
-    Ok(view(meta))
+    Ok(view(vault, meta))
 }
 
 pub fn get(vault: &Vault, name: &str) -> Result<BoxView> {
     let (name, fm, _) = read_box(vault, name)?;
-    Ok(view(from_frontmatter(name, &fm)?))
+    Ok(view(vault, from_frontmatter(name, &fm)?))
 }
 
 pub fn update(vault: &Vault, name: &str, patch: BoxPatch) -> Result<BoxView> {
@@ -425,7 +433,7 @@ pub fn update(vault: &Vault, name: &str, patch: BoxPatch) -> Result<BoxView> {
     for (kind, text) in events {
         append(vault, &p.timeline, &name, &entry(meta.phase, kind, &text))?;
     }
-    Ok(view(meta))
+    Ok(view(vault, meta))
 }
 
 pub fn log(vault: &Vault, name: &str, kind: LogKind, text: &str) -> Result<()> {
