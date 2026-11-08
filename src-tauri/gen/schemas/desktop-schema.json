@@ -381,6 +381,18 @@
           "markdownDescription": "Enables the create_note command without any pre-configured scope."
         },
         {
+          "description": "Enables the export_preview command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-export-preview",
+          "markdownDescription": "Enables the export_preview command without any pre-configured scope."
+        },
+        {
+          "description": "Enables the export_save command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-export-save",
+          "markdownDescription": "Enables the export_save command without any pre-configured scope."
+        },
+        {
           "description": "Enables the get_box command without any pre-configured scope.",
           "type": "string",
           "const": "allow-get-box",
@@ -397,6 +409,12 @@
           "type": "string",
           "const": "allow-get-loot",
           "markdownDescription": "Enables the get_loot command without any pre-configured scope."
+        },
+        {
+          "description": "Enables the get_progress command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-get-progress",
+          "markdownDescription": "Enables the get_progress command without any pre-configured scope."
         },
         {
           "description": "Enables the import_inbox command without any pre-configured scope.",
@@ -549,6 +567,18 @@
           "markdownDescription": "Denies the create_note command without any pre-configured scope."
         },
         {
+          "description": "Denies the export_preview command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-export-preview",
+          "markdownDescription": "Denies the export_preview command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the export_save command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-export-save",
+          "markdownDescription": "Denies the export_save command without any pre-configured scope."
+        },
+        {
           "description": "Denies the get_box command without any pre-configured scope.",
           "type": "string",
           "const": "deny-get-box",
@@ -565,6 +595,12 @@
           "type": "string",
           "const": "deny-get-loot",
           "markdownDescription": "Denies the get_loot command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the get_progress command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-get-progress",
+          "markdownDescription": "Denies the get_progress command without any pre-configured scope."
         },
         {
           "description": "Denies the import_inbox command without any pre-configured scope.",

@@ -30,6 +30,9 @@ const ALLOWED = new Set([
   'resolve_link',
   'get_loot',
   'save_loot',
+  'get_progress',
+  'export_preview',
+  'export_save',
   'close_window',
 ]);
 

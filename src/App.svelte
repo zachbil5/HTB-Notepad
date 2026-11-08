@@ -30,6 +30,8 @@
   import LootPanel from './lib/box/LootPanel.svelte';
   import Backlinks from './lib/Backlinks.svelte';
   import Palette, { type PaletteCommand } from './lib/Palette.svelte';
+  import ProgressView from './lib/ProgressView.svelte';
+  import ExportDialog from './lib/box/ExportDialog.svelte';
 
   let vault = $state<VaultInfo | null>(null);
   let tree = $state<Entry[]>([]);
@@ -43,7 +45,7 @@
   let newName = $state('');
   let nameInput = $state<HTMLInputElement>();
   let editor = $state<{ flush: () => Promise<void> }>();
-  let dialog = $state<'new-box' | 'edit-box' | 'log' | 'import' | 'palette' | null>(null);
+  let dialog = $state<'new-box' | 'edit-box' | 'log' | 'import' | 'palette' | 'progress' | 'export' | null>(null);
   let logInitial = $state<{ kind: LogKind; text: string } | undefined>();
   let guide = $state<Guide | null>(null);
   let guideOpen = $state(readPref('guideOpen', true));
@@ -230,7 +232,10 @@
   async function onHeaderUpdate(patch: BoxPatch) {
     const err = await updateBox(patch);
     if (err) error = err;
-    else if (patch.phase) showFlash(`Phase → ${patch.phase}`);
+    else if (patch.phase === 'retro' && box?.retro) {
+      await openNote(box.retro);
+      showFlash('Retrospective ready: your numbers are filled in');
+    } else if (patch.phase) showFlash(`Phase → ${patch.phase}`);
     else if (patch.userOwned || patch.rootOwned) showFlash(`${patch.userOwned ? 'User' : 'Root'} owned ◆`);
   }
 
@@ -442,6 +447,7 @@
       { id: 'new-note', label: 'New note', hint: 'Ctrl+N', run: () => void startCreate('note') },
       { id: 'new-folder', label: 'New folder', hint: 'Ctrl+Shift+N', run: () => void startCreate('folder') },
       { id: 'side', label: 'Toggle side panel', hint: 'Ctrl+G', run: toggleGuide },
+      { id: 'progress', label: 'Progress & techniques', run: () => (dialog = 'progress') },
       { id: 'vault', label: 'Open another vault', hint: 'Ctrl+O', run: () => void pickVault() },
     ];
     if (box) {
@@ -453,6 +459,8 @@
         { id: 'timeline', label: `${b.meta.name}: timeline`, run: () => void openNote(b.timeline) },
         { id: 'loot', label: `${b.meta.name}: loot`, run: () => void openNote(b.loot) },
         { id: 'edit-box', label: `Edit ${b.meta.name} details`, run: () => (dialog = 'edit-box') },
+        { id: 'export', label: `Export ${b.meta.name} writeup`, run: () => (dialog = 'export') },
+        ...(b.retro ? [{ id: 'retro', label: `${b.meta.name}: retrospective`, run: () => void openNote(b.retro!) }] : []),
       );
     }
     return cmds;
@@ -578,7 +586,10 @@
         </div>
       </header>
 
-      <button class="new-box" title="New box (Ctrl+Shift+B)" onclick={() => (dialog = 'new-box')}>◆ New box</button>
+      <div class="side-actions">
+        <button class="new-box" title="New box (Ctrl+Shift+B)" onclick={() => (dialog = 'new-box')}>◆ New box</button>
+        <button class="progress-btn" title="Progress & techniques" onclick={() => (dialog = 'progress')}>▤</button>
+      </div>
 
       {#if creating}
         <form
@@ -624,6 +635,7 @@
           onedit={() => (dialog = 'edit-box')}
           onlog={openFreshLog}
           onimport={openImport}
+          onexport={() => (dialog = 'export')}
           {inboxCount}
           {guideOpen}
           ontoggleguide={toggleGuide}
@@ -699,7 +711,31 @@
     </section>
   </div>
 
-  {#if dialog === 'palette'}
+  {#if dialog === 'progress'}
+    <Modal title="Progress" width={720} onclose={() => (dialog = null)}>
+      <ProgressView
+        onopen={(p) => {
+          dialog = null;
+          void openNote(p);
+        }}
+      />
+    </Modal>
+  {:else if dialog === 'export' && box}
+    <Modal title="Export {box.meta.name} writeup" width={720} onclose={() => (dialog = null)}>
+      <ExportDialog
+        {box}
+        onmarkretired={async () => {
+          const err = await updateBox({ retired: true });
+          if (err) error = err;
+        }}
+        onsaved={(p) => {
+          dialog = null;
+          showFlash(`Writeup saved to ${p}`);
+        }}
+        oncancel={() => (dialog = null)}
+      />
+    </Modal>
+  {:else if dialog === 'palette'}
     <Modal title="Go to" width={640} onclose={() => (dialog = null)}>
       <Palette {notes} commands={paletteCommands} onopen={openNote} onclose={() => (dialog = null)} />
     </Modal>
@@ -822,6 +858,27 @@
   }
   .actions button:hover {
     background: var(--hover);
+    color: var(--accent);
+  }
+  .side-actions {
+    display: flex;
+    gap: 6px;
+    margin: 2px 10px 10px;
+  }
+  .side-actions .new-box {
+    flex: 1;
+    margin: 0;
+  }
+  .progress-btn {
+    width: 34px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: none;
+    color: var(--muted);
+    cursor: pointer;
+  }
+  .progress-btn:hover {
+    border-color: var(--accent-dim);
     color: var(--accent);
   }
   .new-box {

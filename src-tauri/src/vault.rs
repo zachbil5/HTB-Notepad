@@ -238,6 +238,10 @@ impl Vault {
         out
     }
 
+    pub fn file_exists(&self, rel: &str) -> bool {
+        self.resolve(rel).ok().and_then(|p| fs::symlink_metadata(p).ok()).is_some_and(|m| m.is_file() && !is_link(&m))
+    }
+
     pub fn dir_exists(&self, rel: &str) -> bool {
         self.resolve_dir(rel).is_ok()
     }
@@ -272,6 +276,7 @@ impl Vault {
         atomic_write(&self.root.join(".gitignore"), GITIGNORE.as_bytes())?;
         atomic_write(&self.root.join("Welcome.md"), WELCOME.as_bytes())?;
         atomic_write(&self.root.join("templates").join("new-box.md"), crate::boxes::DEFAULT_TEMPLATE.as_bytes())?;
+        atomic_write(&self.root.join("templates").join("retrospective.md"), crate::boxes::RETRO_TEMPLATE.as_bytes())?;
         crate::playbook::seed(self)?;
         Ok(true)
     }

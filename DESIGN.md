@@ -165,6 +165,19 @@ Later: per-tool fallbacks and a copy-paste "verify environment" check (deferred 
   - The **Loot tab opens a masked view**: secrets show as dots until you click them, with copy buttons. The raw markdown (unmasked) is one click away.
   - Saving a user or root flag ticks that milestone. The flag value itself is never written to the timeline.
 
+## 5.4 Learning loop (M4)
+
+- **Retrospective:** moving a box to the **Retro** phase creates `retro.md` once, from `templates/retrospective.md` or the built-in template. It's pre-filled with the start date, time to user and root, the number of findings and dead ends logged, and the services found. It appears as a Retro tab, alongside the Retrospective playbook in the side panel.
+- **Progress (▤ in the sidebar, or "Progress" in Ctrl+K):**
+  - Totals for boxes, user and root owned, and techniques used.
+  - A table of boxes with phase and time to user/root.
+  - Technique usage: how many boxes link to each `techniques/` note (from the link index), plus techniques not linked from any box yet.
+- **Writeup export (⇪ Export):**
+  - Only for boxes marked **retired**, and marking one retired requires ticking an explicit "I've checked it's retired on HTB" box.
+  - Includes the box notes and optionally service notes, the retrospective and the timeline. Frontmatter is dropped, wikilinks become plain text, and empty template sections are removed.
+  - `loot.md` is never included. Every loot value (passwords, hashes, cracked values, flags) and any 32-char hex string is replaced with `[REDACTED]`.
+  - The preview shows the redaction count. Saving uses a native Save dialog in Rust; the webview still has no file-write access.
+
 ## 6. Security plan
 
 ### 6.1 Threat model
@@ -258,6 +271,7 @@ Take VM snapshots (Parrot or Kali) before each box, use a host-only network plus
 | Reference URL allowlist | `src-tauri/src/references.rs` |
 | Search index (parameterised SQL, neutralised FTS queries) | `src-tauri/src/index.rs` |
 | Loot parsing and cleaning, flag validation | `src-tauri/src/loot.rs` |
+| Writeup export (retired-only guard, redaction) | `src-tauri/src/export.rs` |
 | CSP | `src-tauri/tauri.conf.json` |
 
 When you add a command, update all four of the first places, or the call is refused.
@@ -276,7 +290,7 @@ When you add a command, update all four of the first places, or the call is refu
 - **M1 Box workspace (done):** new-box wizard (Ctrl+Shift+B), box header with copyable IP, hosts, `/etc/hosts` line and variables, typed and validated variables, phase and milestone tracker that logs automatically, timeline quick-log (Ctrl+L) with paste sanitizing.
 - **M2 Enumeration engine (done):** nmap import (paste, or the shared-folder inbox; XML, normal and grepable), service notes with tabs in the box header, question-style starter playbooks with reference links, step progress and "found" logging, saving your own commands into playbooks, safe templating, Parrot/Kali profiles. Shortcuts: Ctrl+I import, Ctrl+G toggle the guide panel.
 - **M3 Knowledge (done):** masked loot view backed by markdown tables, wikilink follow/create/autocomplete, backlinks panel, SQLite FTS5 search, Ctrl+K palette.
-- **M4 Learning loop:** retrospectives, technique stats, writeup export with loot stripping and the active-box guard.
+- **M4 Learning loop (done):** auto-filled retrospective on the Retro phase, Progress view with technique usage, redacted retired-only writeup export.
 - **M5 Fun:** flag-capture decrypt/glitch, "PWNED" stamp, boot screen, themes.
 
 ## 9. Development

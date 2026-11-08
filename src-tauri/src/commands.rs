@@ -14,7 +14,9 @@ use crate::boxes::{self, BoxPatch, BoxView, LogKind, NewBox};
 use crate::config;
 use crate::error::{AppError, Result};
 use crate::inbox::{Inbox, InboxFile};
-use crate::index::{Backlink, Index, SearchHit};
+use crate::boxes::BoxMeta;
+use crate::export::{self, ExportOptions, ExportPreview};
+use crate::index::{Backlink, Index, SearchHit, TechniqueUsage};
 use crate::loot::{self, Loot, LootView};
 use crate::playbook::{self, Guide, StepState};
 use crate::references;
@@ -335,4 +337,63 @@ pub async fn save_loot(state: State<'_, AppState>, name: String, loot: Loot) -> 
     state.touch();
     let vault = state.current()?;
     loot::save(&vault, &name, &loot)
+}
+
+// ---- M4: progress, writeup export ----
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Progress {
+    boxes: Vec<BoxMeta>,
+    /// Boxes whose box.md couldn't be read: (name, error).
+    broken: Vec<(String, String)>,
+    techniques: Vec<TechniqueUsage>,
+}
+
+#[tauri::command]
+pub async fn get_progress(state: State<'_, AppState>) -> Result<Progress> {
+    let vault = state.current()?;
+    let (mut boxes, mut broken) = (Vec::new(), Vec::new());
+    for name in boxes::list_names(&vault) {
+        match boxes::get(&vault, &name) {
+            Ok(b) => boxes.push(b.meta),
+            Err(e) => broken.push((name, e.to_string())),
+        }
+    }
+    let techniques = state.with_index(|i| i.technique_usage())?;
+    Ok(Progress { boxes, broken, techniques })
+}
+
+#[tauri::command]
+pub async fn export_preview(state: State<'_, AppState>, name: String, options: ExportOptions) -> Result<ExportPreview> {
+    let vault = state.current()?;
+    export::build(&vault, &name, options)
+}
+
+/// Build the redacted writeup and save it where the user picks (native
+/// Save dialog in Rust; the webview has no file-write access).
+#[tauri::command]
+pub async fn export_save(app: AppHandle, state: State<'_, AppState>, name: String, options: ExportOptions) -> Result<Option<String>> {
+    let vault = state.current()?;
+    let preview = export::build(&vault, &name, options)?;
+    let handle = app.clone();
+    let file_name = preview.file_name.clone();
+    let picked = tauri::async_runtime::spawn_blocking(move || {
+        handle
+            .dialog()
+            .file()
+            .set_title("Save writeup")
+            .set_file_name(&file_name)
+            .add_filter("Markdown", &["md"])
+            .blocking_save_file()
+    })
+    .await
+    .map_err(|e| AppError::Other(e.to_string()))?;
+    let Some(target) = picked else { return Ok(None) };
+    let mut path = target.into_path().map_err(|e| AppError::Other(e.to_string()))?;
+    if !path.extension().is_some_and(|e| e.eq_ignore_ascii_case("md")) {
+        path.set_extension("md");
+    }
+    crate::vault::atomic_write(&path, preview.text.as_bytes())?;
+    Ok(Some(display_path(&path)))
 }

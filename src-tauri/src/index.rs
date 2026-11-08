@@ -40,6 +40,15 @@ pub struct Backlink {
     pub line: String,
 }
 
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct TechniqueUsage {
+    pub path: String,
+    pub title: String,
+    /// Boxes with at least one note linking to this technique.
+    pub boxes: Vec<String>,
+}
+
 pub struct Index {
     conn: Connection,
     last_sync: Option<Instant>,
@@ -284,6 +293,45 @@ impl Index {
         rows.collect::<std::result::Result<_, _>>().map_err(db_err)
     }
 
+    /// For every note in techniques/: which boxes link to it, and how many
+    /// notes mention it in total. Most-used first.
+    pub fn technique_usage(&self) -> Result<Vec<TechniqueUsage>> {
+        let mut stmt = self
+            .conn
+            .prepare(
+                "SELECT t.path, t.title, n.box
+                 FROM notes t
+                 LEFT JOIN links l ON l.target = t.stem OR l.target = lower(substr(t.path, 1, length(t.path) - 3))
+                 LEFT JOIN notes n ON n.id = l.src_id AND n.id != t.id
+                 WHERE t.path LIKE 'techniques/%'",
+            )
+            .map_err(db_err)?;
+        let rows = stmt
+            .query_map([], |r| Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?, r.get::<_, Option<String>>(2)?)))
+            .map_err(db_err)?;
+        let mut out: Vec<TechniqueUsage> = Vec::new();
+        for row in rows {
+            let (path, title, bx) = row.map_err(db_err)?;
+            let entry = match out.iter_mut().position(|t| t.path == path) {
+                Some(i) => &mut out[i],
+                None => {
+                    out.push(TechniqueUsage { path, title, boxes: Vec::new() });
+                    out.last_mut().expect("just pushed")
+                }
+            };
+            if let Some(b) = bx {
+                if !entry.boxes.contains(&b) {
+                    entry.boxes.push(b);
+                }
+            }
+        }
+        for t in &mut out {
+            t.boxes.sort_by_key(|b| b.to_lowercase());
+        }
+        out.sort_by(|a, b| b.boxes.len().cmp(&a.boxes.len()).then_with(|| a.title.to_lowercase().cmp(&b.title.to_lowercase())));
+        Ok(out)
+    }
+
     /// Find the note a wikilink points at; shortest path wins on name clashes.
     pub fn resolve(&self, target: &str) -> Result<Option<String>> {
         let t = normalize_target(target);
@@ -353,6 +401,21 @@ mod tests {
         assert_eq!(idx.resolve("suid ABUSE").unwrap().as_deref(), Some("techniques/SUID abuse.md"));
         assert_eq!(idx.resolve("techniques/SUID abuse").unwrap().as_deref(), Some("techniques/SUID abuse.md"));
         assert_eq!(idx.resolve("not a link").unwrap(), None);
+    }
+
+    #[test]
+    fn technique_usage_counts_boxes() {
+        let (_d, v, mut idx) = setup();
+        v.create_file("techniques/Kerberoasting.md", "# Kerberoasting\n").unwrap();
+        v.create_folder("boxes", "Active").unwrap();
+        v.create_file("boxes/Active/box.md", "# Active\n\n[[SUID abuse]] was not needed; [[Kerberoasting]] was.\n").unwrap();
+        v.create_file("boxes/Active/timeline.md", "# t\n\n[[Kerberoasting]]\n").unwrap();
+        v.create_file("Welcome.md", "# Welcome\n\n[[SUID abuse]]\n").unwrap();
+        idx.sync(&v).unwrap();
+        let usage = idx.technique_usage().unwrap();
+        let summary: Vec<(&str, Vec<&str>)> =
+            usage.iter().map(|t| (t.title.as_str(), t.boxes.iter().map(String::as_str).collect())).collect();
+        assert_eq!(summary, [("SUID abuse", vec!["Active", "Lame"]), ("Kerberoasting", vec!["Active"])]);
     }
 
     #[test]

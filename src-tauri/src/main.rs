@@ -4,6 +4,7 @@ mod boxes;
 mod commands;
 mod config;
 mod error;
+mod export;
 mod frontmatter;
 mod inbox;
 mod index;
@@ -59,6 +60,9 @@ fn main() {
             commands::resolve_link,
             commands::get_loot,
             commands::save_loot,
+            commands::get_progress,
+            commands::export_preview,
+            commands::export_save,
             commands::close_window,
         ])
         .on_window_event(|window, event| {

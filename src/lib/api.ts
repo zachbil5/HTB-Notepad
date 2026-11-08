@@ -35,6 +35,32 @@ export interface BoxView {
   timeline: string;
   loot: string;
   services: ServiceSummary[];
+  /** boxes/<Name>/retro.md once the retrospective exists. */
+  retro: string | null;
+}
+
+export interface TechniqueUsage {
+  path: string;
+  title: string;
+  boxes: string[];
+}
+
+export interface Progress {
+  boxes: BoxMeta[];
+  broken: [string, string][];
+  techniques: TechniqueUsage[];
+}
+
+export interface ExportOptions {
+  services: boolean;
+  timeline: boolean;
+  retro: boolean;
+}
+
+export interface ExportPreview {
+  text: string;
+  redactions: number;
+  fileName: string;
 }
 
 export interface ServiceSummary {
@@ -234,6 +260,9 @@ export const api = {
   resolveLink: (target: string) => invoke<string | null>('resolve_link', { target }),
   getLoot: (name: string) => invoke<LootView>('get_loot', { name }),
   saveLoot: (name: string, loot: Loot) => invoke<LootView>('save_loot', { name, loot }),
+  getProgress: () => invoke<Progress>('get_progress'),
+  exportPreview: (name: string, options: ExportOptions) => invoke<ExportPreview>('export_preview', { name, options }),
+  exportSave: (name: string, options: ExportOptions) => invoke<string | null>('export_save', { name, options }),
   closeWindow: () => invoke<void>('close_window'),
 };
 

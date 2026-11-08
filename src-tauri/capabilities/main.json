@@ -31,6 +31,9 @@
     "allow-resolve-link",
     "allow-get-loot",
     "allow-save-loot",
+    "allow-get-progress",
+    "allow-export-preview",
+    "allow-export-save",
     "allow-close-window"
   ]
 }

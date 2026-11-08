@@ -5,7 +5,7 @@
 
 use std::collections::BTreeMap;
 
-use chrono::Local;
+use chrono::{DateTime, Local};
 use serde::{Deserialize, Serialize};
 
 use crate::error::{AppError, Result};
@@ -16,6 +16,8 @@ use crate::vault::Vault;
 const BOXES_DIR: &str = "boxes";
 const TEMPLATE_PATH: &str = "templates/new-box.md";
 pub const DEFAULT_TEMPLATE: &str = include_str!("../resources/new-box.md");
+pub const RETRO_TEMPLATE: &str = include_str!("../resources/retrospective.md");
+const RETRO_TEMPLATE_PATH: &str = "templates/retrospective.md";
 const LOOT_TEMPLATE: &str = include_str!("../resources/loot.md");
 const MAX_ENTRY_BYTES: usize = 256 * 1024;
 const MAX_HOSTS: usize = 32;
@@ -87,6 +89,8 @@ pub struct BoxView {
     pub loot: String,
     /// Service notes under services/, sorted by port.
     pub services: Vec<crate::services::ServiceSummary>,
+    /// boxes/<Name>/retro.md once the retrospective exists.
+    pub retro: Option<String>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -127,6 +131,7 @@ struct Paths {
     dir: String,
     notes: String,
     timeline: String,
+    retro: String,
     loot: String,
 }
 
@@ -134,6 +139,7 @@ fn paths(name: &str) -> Paths {
     let dir = format!("{BOXES_DIR}/{name}");
     Paths {
         notes: format!("{dir}/box.md"),
+        retro: format!("{dir}/retro.md"),
         timeline: format!("{dir}/timeline.md"),
         loot: format!("{dir}/loot.md"),
         dir,
@@ -143,7 +149,65 @@ fn paths(name: &str) -> Paths {
 fn view(vault: &Vault, meta: BoxMeta) -> BoxView {
     let p = paths(&meta.name);
     let services = crate::services::list(vault, &meta.name);
-    BoxView { meta, notes: p.notes, timeline: p.timeline, loot: p.loot, services }
+    let retro = vault.file_exists(&p.retro).then_some(p.retro);
+    BoxView { meta, notes: p.notes, timeline: p.timeline, loot: p.loot, services, retro }
+}
+
+/// Names of every box in the vault (folders under boxes/ with a box.md).
+pub fn list_names(vault: &Vault) -> Vec<String> {
+    let mut names: Vec<String> = vault
+        .md_files()
+        .into_iter()
+        .filter_map(|(path, _, _)| {
+            let mut parts = path.split('/');
+            match (parts.next(), parts.next(), parts.next(), parts.next()) {
+                (Some(BOXES_DIR), Some(name), Some("box.md"), None) => Some(name.to_string()),
+                _ => None,
+            }
+        })
+        .collect();
+    names.sort_by_key(|n| n.to_lowercase());
+    names
+}
+
+/// "3h 12m" / "2d 4h" between two RFC 3339 timestamps.
+pub fn elapsed(from: &str, to: &str) -> Option<String> {
+    let a = DateTime::parse_from_rfc3339(from).ok()?;
+    let b = DateTime::parse_from_rfc3339(to).ok()?;
+    let mins = (b - a).num_minutes();
+    if mins < 0 {
+        return None;
+    }
+    Some(if mins >= 1440 { format!("{}d {}h", mins / 1440, mins % 1440 / 60) } else { format!("{}h {}m", mins / 60, mins % 60) })
+}
+
+/// Create retro.md (once) with the box's numbers filled in.
+fn ensure_retro(vault: &Vault, meta: &BoxMeta) -> Result<bool> {
+    let p = paths(&meta.name);
+    if vault.file_exists(&p.retro) {
+        return Ok(false);
+    }
+    let timeline = vault.read_note(&p.timeline).unwrap_or_default();
+    let count = |kind: &str| timeline.lines().filter(|l| l.starts_with("### ") && l.ends_with(&format!("· {kind}"))).count();
+    let since = |t: &Option<String>| match (&meta.created, t) {
+        (Some(c), Some(t)) => elapsed(c, t).unwrap_or_else(|| "—".into()),
+        (_, Some(_)) => "—".into(),
+        _ => "not yet".into(),
+    };
+    let services: Vec<String> =
+        crate::services::list(vault, &meta.name).iter().map(|s| format!("{}/{} {}", s.port, s.proto, s.service)).collect();
+    let started = meta.created.as_deref().and_then(|c| c.get(..10)).unwrap_or("—");
+    let template = vault.read_note(RETRO_TEMPLATE_PATH).unwrap_or_else(|_| RETRO_TEMPLATE.to_string());
+    let doc = template
+        .replace("{{NAME}}", &meta.name)
+        .replace("{{STARTED}}", started)
+        .replace("{{USER_TIME}}", &since(&meta.user_owned))
+        .replace("{{ROOT_TIME}}", &since(&meta.root_owned))
+        .replace("{{FINDINGS}}", &count("finding").to_string())
+        .replace("{{DEAD_ENDS}}", &count("dead end").to_string())
+        .replace("{{SERVICES}}", &if services.is_empty() { "none imported".to_string() } else { services.join(", ") });
+    vault.create_file(&p.retro, &doc)?;
+    Ok(true)
 }
 
 /// Folder holding a box's service notes.
@@ -433,6 +497,10 @@ pub fn update(vault: &Vault, name: &str, patch: BoxPatch) -> Result<BoxView> {
     for (kind, text) in events {
         append(vault, &p.timeline, &name, &entry(meta.phase, kind, &text))?;
     }
+    if meta.phase == Phase::Retro && ensure_retro(vault, &meta)? {
+        let link = p.retro.trim_end_matches(".md");
+        append(vault, &p.timeline, &name, &entry(meta.phase, "retro", &format!("Retrospective started: [[{link}]].")))?;
+    }
     Ok(view(vault, meta))
 }
 
@@ -533,6 +601,34 @@ mod tests {
         // No-op patch: no new timeline entries.
         update(&v, "Lame", BoxPatch { phase: Some(Phase::Foothold), user_owned: Some(true), ..Default::default() }).unwrap();
         assert_eq!(v.read_note(&b.timeline).unwrap(), tl);
+    }
+
+    #[test]
+    fn retro_phase_creates_retrospective_once() {
+        let (_d, v) = vault();
+        let b = create(&v, new_box("Lame")).unwrap();
+        assert!(b.retro.is_none());
+        log(&v, "Lame", LogKind::Finding, "anonymous FTP").unwrap();
+        log(&v, "Lame", LogKind::DeadEnd, "ssh brute force").unwrap();
+        update(&v, "Lame", BoxPatch { user_owned: Some(true), ..Default::default() }).unwrap();
+        let u = update(&v, "Lame", BoxPatch { phase: Some(Phase::Retro), ..Default::default() }).unwrap();
+        let retro = u.retro.expect("retro created");
+        let doc = v.read_note(&retro).unwrap();
+        assert!(doc.starts_with("# Lame · Retrospective"));
+        assert!(doc.contains("1 findings, 1 dead ends"), "{doc}");
+        assert!(doc.contains("user after 0h 0m") && doc.contains("root after not yet"), "{doc}");
+        v.write_note(&retro, "# mine\n").unwrap();
+        update(&v, "Lame", BoxPatch { phase: Some(Phase::Privesc), ..Default::default() }).unwrap();
+        update(&v, "Lame", BoxPatch { phase: Some(Phase::Retro), ..Default::default() }).unwrap();
+        assert_eq!(v.read_note(&retro).unwrap(), "# mine\n", "never overwritten");
+        assert_eq!(v.read_note(&b.timeline).unwrap().matches("Retrospective started").count(), 1);
+    }
+
+    #[test]
+    fn elapsed_formats() {
+        assert_eq!(elapsed("2026-11-08T10:00:00+00:00", "2026-11-08T13:25:00+00:00").as_deref(), Some("3h 25m"));
+        assert_eq!(elapsed("2026-11-08T10:00:00+00:00", "2026-11-10T14:00:00+00:00").as_deref(), Some("2d 4h"));
+        assert_eq!(elapsed("2026-11-08T10:00:00+00:00", "2026-11-07T10:00:00+00:00"), None);
     }
 
     #[test]

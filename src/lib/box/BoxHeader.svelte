@@ -10,13 +10,14 @@
     onedit: () => void;
     onlog: () => void;
     onimport: () => void;
+    onexport: () => void;
     /** Importable files waiting in the shared-folder inbox. */
     inboxCount: number;
     guideOpen: boolean;
     ontoggleguide: () => void;
   }
 
-  let { box, activePath, onopen, onupdate, onedit, onlog, onimport, inboxCount, guideOpen, ontoggleguide }: Props =
+  let { box, activePath, onopen, onupdate, onedit, onlog, onimport, onexport, inboxCount, guideOpen, ontoggleguide }: Props =
     $props();
   const m = $derived(box.meta);
 
@@ -57,6 +58,7 @@
     { label: 'Notes', path: box.notes },
     { label: 'Timeline', path: box.timeline },
     { label: 'Loot', path: box.loot },
+    ...(box.retro ? [{ label: 'Retro', path: box.retro }] : []),
   ]);
 </script>
 
@@ -73,6 +75,7 @@
     </button>
     <button class="btn" title="Log to timeline (Ctrl+L)" onclick={onlog}>✎ Log</button>
     <button class="btn" class:on={guideOpen} title="Toggle playbook panel (Ctrl+G)" onclick={ontoggleguide}>☰ Guide</button>
+    <button class="btn" title="Export a redacted writeup (retired boxes only)" onclick={onexport}>⇪ Export</button>
     <button class="btn" title="Edit box details" onclick={onedit}>Edit</button>
   </div>
 
