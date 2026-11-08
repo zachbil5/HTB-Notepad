@@ -154,7 +154,7 @@ export const livePreview = ViewPlugin.fromClass(
 // [[Wikilinks]] styling (linking/backlinks arrive in M3).
 const wikiMatcher = new MatchDecorator({
   regexp: /\[\[[^[\]\n]+\]\]/g,
-  decoration: Decoration.mark({ class: 'cm-lp-wikilink' }),
+  decoration: Decoration.mark({ class: 'cm-lp-wikilink', attributes: { title: 'Ctrl+click to open' } }),
 });
 
 export const wikilinks = ViewPlugin.fromClass(

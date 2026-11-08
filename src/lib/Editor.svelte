@@ -16,9 +16,13 @@
     note: Note;
     save: (path: string, text: string) => Promise<void>;
     onstatus: (s: SaveStatus) => void;
+    /** Follow a [[wikilink]] (Ctrl/Cmd+click or Ctrl/Cmd+Enter). */
+    onlink: (target: string) => void;
+    /** Note names offered after typing [[. */
+    linkTargets: () => string[];
   }
 
-  let { note, save, onstatus }: Props = $props();
+  let { note, save, onstatus, onlink, linkTargets }: Props = $props();
 
   const AUTOSAVE_MS = 600;
 
@@ -38,6 +42,8 @@
       timer = setTimeout(() => void flush(), AUTOSAVE_MS);
     },
     onSave: () => void flush(),
+    onLink: (target) => onlink(target),
+    linkTargets: () => linkTargets(),
   };
 
   /** Write any pending changes now. Safe to call at any time. */

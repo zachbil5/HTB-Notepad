@@ -151,6 +151,20 @@ your own command, with {{IP}} {{DOMAIN}} {{PORT}} {{WL_DIRS}} ...
 
 Later: per-tool fallbacks and a copy-paste "verify environment" check (deferred from the original plan).
 
+## 5.3 Knowledge: search, links, loot (M3)
+
+- **Search (Ctrl+K):** one palette for note names, commands and full-text matches.
+  - Full text comes from SQLite FTS5 in `.index/index.db`. It's a cache: delete it any time and it rebuilds. It updates incrementally (only notes whose mtime or size changed are re-read) and re-syncs before queries, so edits made in Obsidian are picked up too.
+  - What you type is turned into quoted prefix terms, so FTS syntax in a query can't do anything. Every query is parameterised.
+- **Wikilinks:**
+  - **Ctrl+click** (or Ctrl+Enter) follows `[[Name]]`, `[[folder/Name]]`, `[[Name#heading|alias]]`.
+  - A link to a note that doesn't exist yet creates `techniques/Name.md` from a short template.
+  - Typing `[[` offers note names.
+  - The side panel lists every note that links to the open note, grouped by box. A technique note shows which boxes used it.
+- **Loot:** `loot.md` stays plain markdown (Credentials and Hashes tables, a Users list, Flags lines). The app rewrites only those blocks and keeps any other text.
+  - The **Loot tab opens a masked view**: secrets show as dots until you click them, with copy buttons. The raw markdown (unmasked) is one click away.
+  - Saving a user or root flag ticks that milestone. The flag value itself is never written to the timeline.
+
 ## 6. Security plan
 
 ### 6.1 Threat model
@@ -242,6 +256,8 @@ Take VM snapshots (Parrot or Kali) before each box, use a host-only network plus
 | Inbox (no link following, snapshot read) | `src-tauri/src/inbox.rs` |
 | Shell-safe templating | `src-tauri/src/template.rs` |
 | Reference URL allowlist | `src-tauri/src/references.rs` |
+| Search index (parameterised SQL, neutralised FTS queries) | `src-tauri/src/index.rs` |
+| Loot parsing and cleaning, flag validation | `src-tauri/src/loot.rs` |
 | CSP | `src-tauri/tauri.conf.json` |
 
 When you add a command, update all four of the first places, or the call is refused.
@@ -259,7 +275,7 @@ When you add a command, update all four of the first places, or the call is refu
 - **M0 Skeleton (done):** Tauri v2 + Svelte 5 scaffold, CSP and capabilities locked down from day one, open vault, file tree, CodeMirror live-preview editor, atomic autosave.
 - **M1 Box workspace (done):** new-box wizard (Ctrl+Shift+B), box header with copyable IP, hosts, `/etc/hosts` line and variables, typed and validated variables, phase and milestone tracker that logs automatically, timeline quick-log (Ctrl+L) with paste sanitizing.
 - **M2 Enumeration engine (done):** nmap import (paste, or the shared-folder inbox; XML, normal and grepable), service notes with tabs in the box header, question-style starter playbooks with reference links, step progress and "found" logging, saving your own commands into playbooks, safe templating, Parrot/Kali profiles. Shortcuts: Ctrl+I import, Ctrl+G toggle the guide panel.
-- **M3 Knowledge:** loot panels, wikilinks and backlinks, FTS search, command palette.
+- **M3 Knowledge (done):** masked loot view backed by markdown tables, wikilink follow/create/autocomplete, backlinks panel, SQLite FTS5 search, Ctrl+K palette.
 - **M4 Learning loop:** retrospectives, technique stats, writeup export with loot stripping and the active-box guard.
 - **M5 Fun:** flag-capture decrypt/glitch, "PWNED" stamp, boot screen, themes.
 

@@ -25,6 +25,11 @@ const ALLOWED = new Set([
   'list_inbox',
   'preview_inbox',
   'import_inbox',
+  'search',
+  'backlinks',
+  'resolve_link',
+  'get_loot',
+  'save_loot',
   'close_window',
 ]);
 

@@ -26,6 +26,11 @@
     "allow-list-inbox",
     "allow-preview-inbox",
     "allow-import-inbox",
+    "allow-search",
+    "allow-backlinks",
+    "allow-resolve-link",
+    "allow-get-loot",
+    "allow-save-loot",
     "allow-close-window"
   ]
 }

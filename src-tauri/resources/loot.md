@@ -1,6 +1,6 @@
 # {{NAME}} · Loot
 
-> Kept out of git by the vault's .gitignore. Structured loot panels arrive in M3.
+> Kept out of git by the vault's .gitignore. Use the Loot tab (masked view) or edit these tables by hand.
 
 ## Credentials
 

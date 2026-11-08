@@ -5,6 +5,9 @@
     api,
     boxOf,
     errorMessage,
+    flattenNotes,
+    type Backlink,
+    type Loot,
     type BoxPatch,
     type BoxView,
     type Entry,
@@ -24,6 +27,9 @@
   import QuickLog from './lib/box/QuickLog.svelte';
   import ImportScan from './lib/box/ImportScan.svelte';
   import PlaybookPanel from './lib/box/PlaybookPanel.svelte';
+  import LootPanel from './lib/box/LootPanel.svelte';
+  import Backlinks from './lib/Backlinks.svelte';
+  import Palette, { type PaletteCommand } from './lib/Palette.svelte';
 
   let vault = $state<VaultInfo | null>(null);
   let tree = $state<Entry[]>([]);
@@ -37,13 +43,21 @@
   let newName = $state('');
   let nameInput = $state<HTMLInputElement>();
   let editor = $state<{ flush: () => Promise<void> }>();
-  let dialog = $state<'new-box' | 'edit-box' | 'log' | 'import' | null>(null);
+  let dialog = $state<'new-box' | 'edit-box' | 'log' | 'import' | 'palette' | null>(null);
   let logInitial = $state<{ kind: LogKind; text: string } | undefined>();
   let guide = $state<Guide | null>(null);
   let guideOpen = $state(readPref('guideOpen', true));
   let inboxCount = $state(0);
+  let backlinks = $state<Backlink[]>([]);
+  let loot = $state<Loot | null>(null);
+  /** Show loot.md in the editor (unmasked) instead of the masked loot view. */
+  let lootRaw = $state(false);
+
+  const notes = $derived(flattenNotes(tree));
+  const linkNames = $derived([...new Set(notes.map((n) => n.name))].sort((a, b) => a.localeCompare(b)));
   let box = $state<BoxView | null>(null);
   let boxError = $state<string | null>(null);
+  const isLoot = $derived(!!box && note?.path === box.loot);
   const expanded = new SvelteSet<string>();
 
   // Per-viewer UI preferences only; never vault data.
@@ -338,6 +352,112 @@
     writePref('guideOpen', guideOpen);
   }
 
+  // ---- Links, backlinks, loot ----
+
+  async function loadBacklinks() {
+    const path = note?.path;
+    if (!path) {
+      backlinks = [];
+      return;
+    }
+    try {
+      const r = await api.backlinks(path);
+      if (note?.path === path) backlinks = r;
+    } catch {
+      backlinks = [];
+    }
+  }
+
+  async function loadLoot() {
+    if (!box || !isLoot) {
+      loot = null;
+      return;
+    }
+    const name = box.meta.name;
+    try {
+      const v = await api.getLoot(name);
+      if (box?.meta.name === name) loot = v.loot;
+    } catch (e) {
+      fail(e);
+    }
+  }
+
+  $effect(() => {
+    void note?.path;
+    untrack(() => void loadBacklinks());
+  });
+
+  $effect(() => {
+    void [isLoot, box?.meta.name];
+    untrack(() => {
+      if (!isLoot) lootRaw = false; // always reopen loot masked
+      void loadLoot();
+    });
+  });
+
+  /** Follow [[target]]: open it, or create it as a technique note. */
+  async function followLink(target: string) {
+    try {
+      await editor?.flush();
+      const found = await api.resolveLink(target);
+      if (found) return void (await openNote(found));
+      if (target.includes('/')) return void showFlash(`No note at ${target}`);
+      if (!tree.some((e) => e.kind === 'dir' && e.name === 'techniques')) await api.createFolder('', 'techniques');
+      const path = await api.createNote('techniques', target);
+      const title = target.replace(/\.md$/i, '');
+      await api.writeNote(
+        path,
+        `# ${title}\n\n## What it is\n\n## When to use it\n\n## How I used it\n\nBoxes that link here are listed in the side panel.\n`,
+      );
+      await refresh();
+      await openNote(path);
+      showFlash(`Created ${path}`);
+    } catch (e) {
+      fail(e);
+    }
+  }
+
+  async function saveLoot(next: Loot): Promise<boolean> {
+    if (!box) return false;
+    const b = box;
+    try {
+      const v = await mutate(() => api.saveLoot(b.meta.name, next), [b.loot]);
+      loot = v.loot;
+      if (v.owned.length) {
+        await loadBox(b.meta.name);
+        showFlash(`${v.owned.map((o) => (o === 'user' ? 'User' : 'Root')).join(' + ')} owned ◆`);
+      } else {
+        showFlash('Loot saved');
+      }
+      return true;
+    } catch (e) {
+      fail(e);
+      return false;
+    }
+  }
+
+  const paletteCommands = $derived.by((): PaletteCommand[] => {
+    const cmds: PaletteCommand[] = [
+      { id: 'new-box', label: 'New box', hint: 'Ctrl+Shift+B', run: () => (dialog = 'new-box') },
+      { id: 'new-note', label: 'New note', hint: 'Ctrl+N', run: () => void startCreate('note') },
+      { id: 'new-folder', label: 'New folder', hint: 'Ctrl+Shift+N', run: () => void startCreate('folder') },
+      { id: 'side', label: 'Toggle side panel', hint: 'Ctrl+G', run: toggleGuide },
+      { id: 'vault', label: 'Open another vault', hint: 'Ctrl+O', run: () => void pickVault() },
+    ];
+    if (box) {
+      const b = box;
+      cmds.unshift(
+        { id: 'import', label: `Import scan into ${b.meta.name}`, hint: 'Ctrl+I', run: openImport },
+        { id: 'log', label: `Log to ${b.meta.name} timeline`, hint: 'Ctrl+L', run: openFreshLog },
+        { id: 'notes', label: `${b.meta.name}: notes`, run: () => void openNote(b.notes) },
+        { id: 'timeline', label: `${b.meta.name}: timeline`, run: () => void openNote(b.timeline) },
+        { id: 'loot', label: `${b.meta.name}: loot`, run: () => void openNote(b.loot) },
+        { id: 'edit-box', label: `Edit ${b.meta.name} details`, run: () => (dialog = 'edit-box') },
+      );
+    }
+    return cmds;
+  });
+
   // ---- Scan import ----
 
   function openImport() {
@@ -393,6 +513,7 @@
     else if (k === 'l' && !e.shiftKey) run(openFreshLog);
     else if (k === 'i' && !e.shiftKey) run(openImport);
     else if (k === 'g' && !e.shiftKey) run(toggleGuide);
+    else if ((k === 'k' || k === 'p') && !e.shiftKey) run(() => (dialog = 'palette'));
   }
 
   onMount(() => {
@@ -516,20 +637,47 @@
       {#if note}
         {#if !box}<div class="crumbs">{note.path.replace(/\.md$/i, '')}</div>{/if}
         <div class="editor-wrap">
-          <div class="editor-col">
-            <Editor bind:this={editor} {note} {save} onstatus={(s) => (status = s)} />
-          </div>
-          {#if box && guide && guideOpen}
-            <PlaybookPanel
-              {guide}
-              phase={box.meta.phase}
-              onstate={setStepState}
-              onfound={onStepFound}
-              onsavecmd={saveStepCommand}
-              onopenref={openReference}
-              onopen={openNote}
-              onseed={seedPlaybooks}
-            />
+          {#if isLoot && loot && !lootRaw}
+            <!-- Loot opens masked; the raw file (secrets in plain text) is one click away. -->
+            <div class="editor-col loot-main">
+              <div class="loot-wrap">
+                <LootPanel {loot} onsave={saveLoot} />
+                <button class="raw-toggle" onclick={() => (lootRaw = true)}>Edit raw markdown (shows secrets)</button>
+              </div>
+            </div>
+          {:else}
+            <div class="editor-col">
+              <Editor
+                bind:this={editor}
+                {note}
+                {save}
+                onstatus={(s) => (status = s)}
+                onlink={followLink}
+                linkTargets={() => linkNames}
+              />
+            </div>
+          {/if}
+          {#if guideOpen && ((isLoot ? lootRaw && loot : box && guide) || backlinks.length)}
+            <aside class="side" aria-label="Side panel">
+              {#if isLoot && loot && lootRaw}
+                <LootPanel {loot} onsave={saveLoot} />
+                <button class="raw-toggle" onclick={() => (lootRaw = false)}>Back to masked view</button>
+              {:else if box && guide && !isLoot}
+                <PlaybookPanel
+                  {guide}
+                  phase={box.meta.phase}
+                  onstate={setStepState}
+                  onfound={onStepFound}
+                  onsavecmd={saveStepCommand}
+                  onopenref={openReference}
+                  onopen={openNote}
+                  onseed={seedPlaybooks}
+                />
+              {/if}
+              {#if backlinks.length}
+                <Backlinks links={backlinks} onopen={openNote} />
+              {/if}
+            </aside>
           {/if}
         </div>
       {:else}
@@ -544,13 +692,18 @@
           <span class="flash">{flash}</span>
         {/if}
         <span class="spacer"></span>
+        <span class="hint">Ctrl+K search</span>
         {#if box}<span class="hint">Ctrl+L log</span>{/if}
         {#if note}<span class="status {status}">{statusLabel[status]}</span>{/if}
       </footer>
     </section>
   </div>
 
-  {#if dialog === 'new-box'}
+  {#if dialog === 'palette'}
+    <Modal title="Go to" width={640} onclose={() => (dialog = null)}>
+      <Palette {notes} commands={paletteCommands} onopen={openNote} onclose={() => (dialog = null)} />
+    </Modal>
+  {:else if dialog === 'new-box'}
     <Modal title="New box" onclose={() => (dialog = null)}>
       <BoxForm mode="new" onsubmit={createBox} oncancel={() => (dialog = null)} />
     </Modal>
@@ -752,6 +905,37 @@
     background: rgba(255, 92, 92, 0.08);
     color: var(--danger);
     font-size: 13px;
+  }
+  .loot-main {
+    overflow: auto;
+  }
+  .loot-wrap {
+    max-width: 640px;
+    margin: 0 auto;
+    padding: 12px 0 40px;
+  }
+  .raw-toggle {
+    display: block;
+    margin: 12px auto;
+    padding: 5px 12px;
+    border: 1px dashed var(--border);
+    border-radius: 5px;
+    background: none;
+    color: var(--muted);
+    font: inherit;
+    font-size: 12px;
+    cursor: pointer;
+  }
+  .raw-toggle:hover {
+    border-color: var(--danger);
+    color: var(--fg);
+  }
+  .side {
+    width: 360px;
+    flex-shrink: 0;
+    overflow: auto;
+    border-left: 1px solid var(--border);
+    background: var(--panel);
   }
   .editor-col {
     flex: 1;

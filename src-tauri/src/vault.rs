@@ -202,6 +202,42 @@ impl Vault {
         out
     }
 
+    /// Every note in the vault with its modification time (ms) and size, for
+    /// the search index. Same rules as the tree: no links, no hidden folders.
+    pub fn md_files(&self) -> Vec<(String, i64, i64)> {
+        fn visit(dir: &Path, prefix: &str, depth: usize, out: &mut Vec<(String, i64, i64)>) {
+            if depth > MAX_DEPTH || out.len() >= MAX_ENTRIES {
+                return;
+            }
+            let Ok(entries) = fs::read_dir(dir) else { return };
+            for ent in entries.flatten() {
+                let Ok(name) = ent.file_name().into_string() else { continue };
+                if validate_component(&name).is_err() {
+                    continue;
+                }
+                let Ok(meta) = ent.metadata() else { continue };
+                if is_link(&meta) {
+                    continue;
+                }
+                let rel = Vault::join_rel(prefix, &name);
+                if meta.is_dir() {
+                    visit(&ent.path(), &rel, depth + 1, out);
+                } else if meta.is_file() && is_md(&name) {
+                    let mtime = meta
+                        .modified()
+                        .ok()
+                        .and_then(|t| t.duration_since(UNIX_EPOCH).ok())
+                        .map(|d| d.as_millis() as i64)
+                        .unwrap_or(0);
+                    out.push((rel, mtime, meta.len() as i64));
+                }
+            }
+        }
+        let mut out = Vec::new();
+        visit(&self.root, "", 0, &mut out);
+        out
+    }
+
     pub fn dir_exists(&self, rel: &str) -> bool {
         self.resolve_dir(rel).is_ok()
     }

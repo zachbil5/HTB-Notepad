@@ -17,6 +17,7 @@ thiserror = "2"
 chrono = { version = "0.4.45", default-features = false, features = ["clock", "std"] }
 quick-xml = "0.42.0"
 tauri-plugin-opener = "2.7.2"
+rusqlite = { version = "0.41.1", features = ["bundled"] }
 
 [dev-dependencies]
 tempfile = "3"

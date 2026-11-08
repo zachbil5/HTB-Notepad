@@ -13,6 +13,9 @@
 
   $effect(() => {
     dialog.showModal();
+    // showModal() focuses the first focusable element (the close button);
+    // move focus to the content's first field so you can type straight away.
+    dialog.querySelector<HTMLElement>('[autofocus], input:not([type="hidden"]), textarea, select')?.focus();
     return () => dialog.close();
   });
 </script>

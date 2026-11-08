@@ -53,7 +53,7 @@
   const stateIcon: Record<StepState, string> = { todo: '○', done: '✓', skipped: '–', found: '★' };
 </script>
 
-<aside class="panel" aria-label="Playbook">
+<div class="panel" aria-label="Playbook">
   <header>
     <h2>{guide.context === 'service' && guide.service ? `${guide.service.port}/${guide.service.proto} · ${guide.service.service}` : `Phase: ${phase}`}</h2>
   </header>
@@ -148,15 +148,10 @@
       {#each guide.errors as e (e)}<p>{e}</p>{/each}
     </div>
   {/if}
-</aside>
+</div>
 
 <style>
   .panel {
-    width: 360px;
-    flex-shrink: 0;
-    overflow: auto;
-    border-left: 1px solid var(--border);
-    background: var(--panel);
     font-size: 13px;
   }
   header {

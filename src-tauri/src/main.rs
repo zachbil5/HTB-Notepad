@@ -6,6 +6,8 @@ mod config;
 mod error;
 mod frontmatter;
 mod inbox;
+mod index;
+mod loot;
 mod playbook;
 mod references;
 mod scan;
@@ -52,6 +54,11 @@ fn main() {
             commands::list_inbox,
             commands::preview_inbox,
             commands::import_inbox,
+            commands::search,
+            commands::backlinks,
+            commands::resolve_link,
+            commands::get_loot,
+            commands::save_loot,
             commands::close_window,
         ])
         .on_window_event(|window, event| {

@@ -123,6 +123,50 @@ export interface InboxStatus {
   error: string | null;
 }
 
+export interface SearchHit {
+  path: string;
+  title: string;
+  boxName: string | null;
+  /** Matched text; highlighted terms are wrapped in \u0002 ... \u0003. */
+  snippet: string;
+}
+
+export interface Backlink {
+  path: string;
+  title: string;
+  boxName: string | null;
+  line: string;
+}
+
+export interface Credential {
+  service: string;
+  username: string;
+  secret: string;
+  source: string;
+}
+
+export interface HashEntry {
+  user: string;
+  hash: string;
+  kind: string;
+  cracked: string;
+}
+
+export interface Loot {
+  credentials: Credential[];
+  users: string[];
+  hashes: HashEntry[];
+  userFlag: string;
+  rootFlag: string;
+}
+
+export interface LootView {
+  loot: Loot;
+  path: string;
+  /** Milestones ticked automatically because a flag was added. */
+  owned: string[];
+}
+
 export interface NewBox {
   name: string;
   ip: string;
@@ -185,8 +229,22 @@ export const api = {
   listInbox: () => invoke<InboxStatus>('list_inbox'),
   previewInbox: (file: string) => invoke<ScanPreview>('preview_inbox', { file }),
   importInbox: (name: string, file: string) => invoke<ImportResult>('import_inbox', { name, file }),
+  search: (query: string) => invoke<SearchHit[]>('search', { query }),
+  backlinks: (path: string) => invoke<Backlink[]>('backlinks', { path }),
+  resolveLink: (target: string) => invoke<string | null>('resolve_link', { target }),
+  getLoot: (name: string) => invoke<LootView>('get_loot', { name }),
+  saveLoot: (name: string, loot: Loot) => invoke<LootView>('save_loot', { name, loot }),
   closeWindow: () => invoke<void>('close_window'),
 };
+
+/** Every note in the tree as { path, name } (name = file name without .md). */
+export function flattenNotes(entries: Entry[], out: { path: string; name: string }[] = []) {
+  for (const e of entries) {
+    if (e.kind === 'dir') flattenNotes(e.children, out);
+    else out.push({ path: e.path, name: e.name.replace(/\.md$/i, '') });
+  }
+  return out;
+}
 
 export function errorMessage(e: unknown): string {
   return e instanceof Error ? e.message : String(e);

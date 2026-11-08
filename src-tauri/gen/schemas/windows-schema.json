@@ -351,6 +351,12 @@
           "markdownDescription": "Enables the append_timeline command without any pre-configured scope."
         },
         {
+          "description": "Enables the backlinks command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-backlinks",
+          "markdownDescription": "Enables the backlinks command without any pre-configured scope."
+        },
+        {
           "description": "Enables the close_window command without any pre-configured scope.",
           "type": "string",
           "const": "allow-close-window",
@@ -385,6 +391,12 @@
           "type": "string",
           "const": "allow-get-guide",
           "markdownDescription": "Enables the get_guide command without any pre-configured scope."
+        },
+        {
+          "description": "Enables the get_loot command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-get-loot",
+          "markdownDescription": "Enables the get_loot command without any pre-configured scope."
         },
         {
           "description": "Enables the import_inbox command without any pre-configured scope.",
@@ -453,6 +465,24 @@
           "markdownDescription": "Enables the read_note command without any pre-configured scope."
         },
         {
+          "description": "Enables the resolve_link command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-resolve-link",
+          "markdownDescription": "Enables the resolve_link command without any pre-configured scope."
+        },
+        {
+          "description": "Enables the save_loot command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-save-loot",
+          "markdownDescription": "Enables the save_loot command without any pre-configured scope."
+        },
+        {
+          "description": "Enables the search command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-search",
+          "markdownDescription": "Enables the search command without any pre-configured scope."
+        },
+        {
           "description": "Enables the seed_playbooks command without any pre-configured scope.",
           "type": "string",
           "const": "allow-seed-playbooks",
@@ -489,6 +519,12 @@
           "markdownDescription": "Denies the append_timeline command without any pre-configured scope."
         },
         {
+          "description": "Denies the backlinks command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-backlinks",
+          "markdownDescription": "Denies the backlinks command without any pre-configured scope."
+        },
+        {
           "description": "Denies the close_window command without any pre-configured scope.",
           "type": "string",
           "const": "deny-close-window",
@@ -523,6 +559,12 @@
           "type": "string",
           "const": "deny-get-guide",
           "markdownDescription": "Denies the get_guide command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the get_loot command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-get-loot",
+          "markdownDescription": "Denies the get_loot command without any pre-configured scope."
         },
         {
           "description": "Denies the import_inbox command without any pre-configured scope.",
@@ -589,6 +631,24 @@
           "type": "string",
           "const": "deny-read-note",
           "markdownDescription": "Denies the read_note command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the resolve_link command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-resolve-link",
+          "markdownDescription": "Denies the resolve_link command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the save_loot command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-save-loot",
+          "markdownDescription": "Denies the save_loot command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the search command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-search",
+          "markdownDescription": "Denies the search command without any pre-configured scope."
         },
         {
           "description": "Denies the seed_playbooks command without any pre-configured scope.",

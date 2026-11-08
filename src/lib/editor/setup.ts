@@ -14,6 +14,7 @@ import { languages } from '@codemirror/language-data';
 import { highlightSelectionMatches, searchKeymap } from '@codemirror/search';
 import { tags as t } from '@lezer/highlight';
 import { livePreview, wikilinks } from './livePreview';
+import { wikilinkBehaviour, type LinkHooks } from './links';
 
 const highlight = HighlightStyle.define([
   { tag: t.heading, fontWeight: '700', color: 'var(--heading)' },
@@ -82,6 +83,9 @@ const theme = EditorView.theme(
     '.cm-searchMatch': { backgroundColor: 'rgba(159, 239, 0, 0.18)' },
     '.cm-selectionMatch': { backgroundColor: 'rgba(95, 179, 255, 0.15)' },
     '.cm-panels': { backgroundColor: 'var(--panel)', color: 'var(--fg)' },
+    '.cm-tooltip': { border: '1px solid var(--border)', backgroundColor: 'var(--panel)', color: 'var(--fg)' },
+    '.cm-tooltip-autocomplete > ul': { fontFamily: 'var(--font-ui)', maxHeight: '240px' },
+    '.cm-tooltip-autocomplete > ul > li[aria-selected]': { backgroundColor: 'var(--active)', color: 'var(--accent)' },
   },
   { dark: true },
 );
@@ -89,7 +93,7 @@ const theme = EditorView.theme(
 /** Marks transactions that load content changed outside the editor (not user edits). */
 export const external = Annotation.define<boolean>();
 
-export interface EditorHooks {
+export interface EditorHooks extends LinkHooks {
   onChange: () => void;
   onSave: () => void;
 }
@@ -109,6 +113,7 @@ function extensions(hooks: EditorHooks): Extension[] {
     syntaxHighlighting(highlight),
     livePreview,
     wikilinks,
+    wikilinkBehaviour(hooks),
     theme,
     keymap.of([
       { key: 'Mod-s', preventDefault: true, run: () => (hooks.onSave(), true) },

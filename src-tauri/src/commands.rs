@@ -14,6 +14,8 @@ use crate::boxes::{self, BoxPatch, BoxView, LogKind, NewBox};
 use crate::config;
 use crate::error::{AppError, Result};
 use crate::inbox::{Inbox, InboxFile};
+use crate::index::{Backlink, Index, SearchHit};
+use crate::loot::{self, Loot, LootView};
 use crate::playbook::{self, Guide, StepState};
 use crate::references;
 use crate::scan::{self, ScanPreview};
@@ -26,12 +28,32 @@ pub struct AppState {
     /// Inbox file content captured at preview time, so the import uses
     /// exactly what was previewed: (file name, text).
     inbox_snapshot: Mutex<Option<(String, String)>>,
+    /// Search/link index for the open vault (None if it couldn't be opened).
+    index: Mutex<Option<Index>>,
     pub closing: AtomicBool,
 }
 
 impl AppState {
     fn current(&self) -> Result<Arc<Vault>> {
         self.vault.lock().map_err(|_| AppError::Other("state lock poisoned".into()))?.clone().ok_or(AppError::NoVault)
+    }
+
+    /// The vault changed: the index re-syncs before its next query.
+    fn touch(&self) {
+        if let Ok(mut guard) = self.index.lock() {
+            if let Some(index) = guard.as_mut() {
+                index.mark_dirty();
+            }
+        }
+    }
+
+    /// Run a query against a freshly synced index.
+    fn with_index<T>(&self, f: impl FnOnce(&Index) -> Result<T>) -> Result<T> {
+        let vault = self.current()?;
+        let mut guard = self.index.lock().map_err(|_| AppError::Other("state lock poisoned".into()))?;
+        let index = guard.as_mut().ok_or_else(|| AppError::Other("search index unavailable".into()))?;
+        index.ensure_fresh(&vault)?;
+        f(index)
     }
 }
 
@@ -50,6 +72,11 @@ fn activate(app: &AppHandle, state: &AppState, path: &Path) -> Result<VaultInfo>
     cfg.last_vault = Some(vault.root().to_path_buf());
     let _ = config::save(app, &cfg); // not fatal: worst case we ask again next launch
 
+    let index = Index::open(&vault).and_then(|mut i| i.sync(&vault).map(|_| i));
+    if let Err(e) = &index {
+        eprintln!("search index unavailable: {e}");
+    }
+    *state.index.lock().map_err(|_| AppError::Other("state lock poisoned".into()))? = index.ok();
     *state.vault.lock().map_err(|_| AppError::Other("state lock poisoned".into()))? = Some(Arc::new(vault));
     Ok(info)
 }
@@ -89,21 +116,25 @@ pub async fn read_note(state: State<'_, AppState>, path: String) -> Result<Strin
 
 #[tauri::command]
 pub async fn write_note(state: State<'_, AppState>, path: String, content: String) -> Result<()> {
+    state.touch();
     state.current()?.write_note(&path, &content)
 }
 
 #[tauri::command]
 pub async fn create_note(state: State<'_, AppState>, parent: String, name: String) -> Result<String> {
+    state.touch();
     state.current()?.create_note(&parent, &name)
 }
 
 #[tauri::command]
 pub async fn create_folder(state: State<'_, AppState>, parent: String, name: String) -> Result<String> {
+    state.touch();
     state.current()?.create_folder(&parent, &name)
 }
 
 #[tauri::command]
 pub async fn create_box(state: State<'_, AppState>, input: NewBox) -> Result<BoxView> {
+    state.touch();
     let vault = state.current()?;
     boxes::create(&vault, input)
 }
@@ -116,12 +147,14 @@ pub async fn get_box(state: State<'_, AppState>, name: String) -> Result<BoxView
 
 #[tauri::command]
 pub async fn update_box(state: State<'_, AppState>, name: String, patch: BoxPatch) -> Result<BoxView> {
+    state.touch();
     let vault = state.current()?;
     boxes::update(&vault, &name, patch)
 }
 
 #[tauri::command]
 pub async fn append_timeline(state: State<'_, AppState>, name: String, kind: LogKind, text: String) -> Result<()> {
+    state.touch();
     let vault = state.current()?;
     boxes::log(&vault, &name, kind, &text)
 }
@@ -141,6 +174,7 @@ pub async fn preview_scan(text: String) -> Result<ScanPreview> {
 
 #[tauri::command]
 pub async fn import_scan(state: State<'_, AppState>, name: String, text: String) -> Result<ImportResult> {
+    state.touch();
     let vault = state.current()?;
     services::import(&vault, &name, &text, "pasted output")
 }
@@ -153,18 +187,21 @@ pub async fn get_guide(state: State<'_, AppState>, name: String, path: String) -
 
 #[tauri::command]
 pub async fn set_step_state(state: State<'_, AppState>, path: String, key: String, step_state: StepState) -> Result<()> {
+    state.touch();
     let vault = state.current()?;
     playbook::set_step_state(&vault, &path, &key, step_state)
 }
 
 #[tauri::command]
 pub async fn set_step_command(state: State<'_, AppState>, playbook: String, step: String, cmd: String) -> Result<()> {
+    state.touch();
     let vault = state.current()?;
     playbook::set_step_command(&vault, &playbook, &step, &cmd)
 }
 
 #[tauri::command]
 pub async fn seed_playbooks(state: State<'_, AppState>) -> Result<usize> {
+    state.touch();
     let vault = state.current()?;
     playbook::seed(&vault)
 }
@@ -251,6 +288,7 @@ pub async fn preview_inbox(app: AppHandle, state: State<'_, AppState>, file: Str
 
 #[tauri::command]
 pub async fn import_inbox(app: AppHandle, state: State<'_, AppState>, name: String, file: String) -> Result<ImportResult> {
+    state.touch();
     let inbox = open_inbox(&app, &state)?;
     let snapshot = state.inbox_snapshot.lock().map_err(|_| AppError::Other("state lock poisoned".into()))?.take();
     let text = match snapshot {
@@ -261,4 +299,40 @@ pub async fn import_inbox(app: AppHandle, state: State<'_, AppState>, name: Stri
     let result = services::import(&vault, &name, &text, &format!("inbox file {file}"))?;
     inbox.remove(&file)?;
     Ok(result)
+}
+
+// ---- M3: search, links, loot ----
+
+#[tauri::command]
+pub async fn search(state: State<'_, AppState>, query: String) -> Result<Vec<SearchHit>> {
+    if query.len() > 500 {
+        return Err(AppError::Rejected("search text is too long".into()));
+    }
+    state.with_index(|i| i.search(&query, 30))
+}
+
+#[tauri::command]
+pub async fn backlinks(state: State<'_, AppState>, path: String) -> Result<Vec<Backlink>> {
+    state.with_index(|i| i.backlinks(&path))
+}
+
+#[tauri::command]
+pub async fn resolve_link(state: State<'_, AppState>, target: String) -> Result<Option<String>> {
+    if target.len() > 300 {
+        return Ok(None);
+    }
+    state.with_index(|i| i.resolve(&target))
+}
+
+#[tauri::command]
+pub async fn get_loot(state: State<'_, AppState>, name: String) -> Result<LootView> {
+    let vault = state.current()?;
+    loot::get(&vault, &name)
+}
+
+#[tauri::command]
+pub async fn save_loot(state: State<'_, AppState>, name: String, loot: Loot) -> Result<LootView> {
+    state.touch();
+    let vault = state.current()?;
+    loot::save(&vault, &name, &loot)
 }
