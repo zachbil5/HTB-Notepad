@@ -10,7 +10,7 @@
     activePath: string | null;
     targetDir: string;
     onopen: (path: string) => void;
-    onselectdir: (path: string) => void;
+    onselectdir: (path: string, isBox: boolean) => void;
   }
 
   let { entries, depth = 0, expanded, activePath, targetDir, onopen, onselectdir }: Props = $props();
@@ -25,9 +25,12 @@
           class:target={targetDir === e.path}
           style:padding-left="{8 + depth * 14}px"
           aria-expanded={expanded.has(e.path)}
-          onclick={() => onselectdir(e.path)}
+          class:box={e.isBox}
+          title={e.isBox ? 'Box workspace' : undefined}
+          onclick={() => onselectdir(e.path, e.isBox)}
         >
           <span class="chev" class:open={expanded.has(e.path)}>▸</span>
+          {#if e.isBox}<span class="box-icon" aria-hidden="true">◆</span>{/if}
           <span class="name">{e.name}</span>
         </button>
         {#if expanded.has(e.path)}
@@ -84,6 +87,13 @@
   }
   .row.target {
     color: var(--accent);
+  }
+  .row.box {
+    font-weight: 600;
+  }
+  .box-icon {
+    color: var(--accent);
+    font-size: 10px;
   }
   .chev {
     display: inline-block;

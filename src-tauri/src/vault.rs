@@ -23,7 +23,14 @@ const WELCOME: &str = include_str!("../resources/Welcome.md");
 #[derive(Debug, Serialize)]
 #[serde(tag = "kind", rename_all = "lowercase")]
 pub enum Entry {
-    Dir { name: String, path: String, children: Vec<Entry> },
+    Dir {
+        name: String,
+        path: String,
+        /// Folder holds a box workspace (contains box.md).
+        #[serde(rename = "isBox")]
+        is_box: bool,
+        children: Vec<Entry>,
+    },
     File { name: String, path: String },
 }
 
@@ -48,7 +55,7 @@ fn is_md(name: &str) -> bool {
 }
 
 /// Bidi overrides and zero-width characters can disguise a name (DESIGN §6.5).
-fn is_deceptive(ch: char) -> bool {
+pub fn is_deceptive(ch: char) -> bool {
     matches!(ch, '\u{200B}'..='\u{200F}' | '\u{202A}'..='\u{202E}' | '\u{2066}'..='\u{2069}' | '\u{FEFF}')
 }
 
@@ -161,6 +168,25 @@ impl Vault {
         Ok(p)
     }
 
+    /// Create a file that must not exist yet (vault-relative, .md only).
+    pub fn create_file(&self, rel: &str, content: &str) -> Result<()> {
+        if !is_md(rel) {
+            return Err(AppError::Rejected("only .md notes can be created".into()));
+        }
+        let p = self.resolve(rel)?;
+        let mut f = OpenOptions::new().write(true).create_new(true).open(&p).map_err(|e| match e.kind() {
+            io::ErrorKind::AlreadyExists => AppError::Exists(rel.into()),
+            _ => e.into(),
+        })?;
+        f.write_all(content.as_bytes())?;
+        f.sync_all()?;
+        Ok(())
+    }
+
+    pub fn dir_exists(&self, rel: &str) -> bool {
+        self.resolve_dir(rel).is_ok()
+    }
+
     /// Resolve a folder; "" is the vault root.
     fn resolve_dir(&self, rel: &str) -> Result<PathBuf> {
         if rel.is_empty() {
@@ -190,6 +216,7 @@ impl Vault {
         }
         atomic_write(&self.root.join(".gitignore"), GITIGNORE.as_bytes())?;
         atomic_write(&self.root.join("Welcome.md"), WELCOME.as_bytes())?;
+        atomic_write(&self.root.join("templates").join("new-box.md"), crate::boxes::DEFAULT_TEMPLATE.as_bytes())?;
         Ok(true)
     }
 
@@ -297,8 +324,10 @@ fn walk(dir: &Path, prefix: &str, depth: usize, count: &mut usize) -> Result<Vec
         }
         let path = Vault::join_rel(prefix, &name);
         if meta.is_dir() {
-            let children = walk(&ent.path(), &path, depth + 1, count)?;
-            out.push(Entry::Dir { name, path, children });
+            let dir = ent.path();
+            let is_box = fs::symlink_metadata(dir.join("box.md")).is_ok_and(|m| m.is_file());
+            let children = walk(&dir, &path, depth + 1, count)?;
+            out.push(Entry::Dir { name, path, is_box, children });
         } else if meta.is_file() && is_md(&name) {
             out.push(Entry::File { name, path });
         }
@@ -349,6 +378,7 @@ mod tests {
         assert!(v.scaffold_if_empty().unwrap());
         assert!(v.root().join("boxes").is_dir());
         assert!(v.root().join("Welcome.md").is_file());
+        assert!(v.root().join("templates/new-box.md").is_file());
         assert!(!v.scaffold_if_empty().unwrap());
     }
 

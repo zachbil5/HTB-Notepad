@@ -1,8 +1,11 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod boxes;
 mod commands;
 mod config;
 mod error;
+mod frontmatter;
+mod validate;
 mod vault;
 
 use std::sync::atomic::Ordering;
@@ -27,6 +30,10 @@ fn main() {
             commands::write_note,
             commands::create_note,
             commands::create_folder,
+            commands::create_box,
+            commands::get_box,
+            commands::update_box,
+            commands::append_timeline,
             commands::close_window,
         ])
         .on_window_event(|window, event| {

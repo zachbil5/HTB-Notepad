@@ -10,6 +10,10 @@ fn main() {
             "write_note",
             "create_note",
             "create_folder",
+            "create_box",
+            "get_box",
+            "update_box",
+            "append_timeline",
             "close_window",
         ]),
     ))

@@ -1,9 +1,22 @@
 <script lang="ts">
-  import { onMount, tick } from 'svelte';
+  import { onMount, tick, untrack } from 'svelte';
   import { SvelteSet } from 'svelte/reactivity';
-  import { api, errorMessage, type Entry, type VaultInfo } from './lib/api';
+  import {
+    api,
+    boxOf,
+    errorMessage,
+    type BoxPatch,
+    type BoxView,
+    type Entry,
+    type LogKind,
+    type VaultInfo,
+  } from './lib/api';
   import FileTree from './lib/FileTree.svelte';
   import Editor, { type Note, type SaveStatus } from './lib/Editor.svelte';
+  import Modal from './lib/Modal.svelte';
+  import BoxHeader from './lib/box/BoxHeader.svelte';
+  import BoxForm, { type BoxFormValues } from './lib/box/BoxForm.svelte';
+  import QuickLog from './lib/box/QuickLog.svelte';
 
   let vault = $state<VaultInfo | null>(null);
   let tree = $state<Entry[]>([]);
@@ -11,19 +24,52 @@
   let targetDir = $state('');
   let status = $state<SaveStatus>('saved');
   let error = $state<string | null>(null);
+  let flash = $state<string | null>(null);
   let starting = $state(true);
   let creating = $state<'note' | 'folder' | null>(null);
   let newName = $state('');
   let nameInput = $state<HTMLInputElement>();
   let editor = $state<{ flush: () => Promise<void> }>();
+  let dialog = $state<'new-box' | 'edit-box' | 'log' | null>(null);
+  let box = $state<BoxView | null>(null);
+  let boxError = $state<string | null>(null);
   const expanded = new SvelteSet<string>();
+
+  /** The box the open note belongs to drives the box header. */
+  const boxName = $derived(boxOf(note?.path));
 
   const parentOf = (p: string) => (p.includes('/') ? p.slice(0, p.lastIndexOf('/')) : '');
   const fail = (e: unknown) => (error = errorMessage(e));
 
+  let flashTimer: ReturnType<typeof setTimeout> | undefined;
+  function showFlash(msg: string) {
+    flash = msg;
+    clearTimeout(flashTimer);
+    flashTimer = setTimeout(() => (flash = null), 2200);
+  }
+
   async function refresh() {
     tree = await api.listTree();
   }
+
+  async function loadBox(name: string | null) {
+    if (!name) {
+      box = null;
+      boxError = null;
+      return;
+    }
+    try {
+      const v = await api.getBox(name);
+      if (boxName === name) [box, boxError] = [v, null];
+    } catch (e) {
+      if (boxName === name) [box, boxError] = [null, errorMessage(e)];
+    }
+  }
+
+  $effect(() => {
+    const name = boxName;
+    untrack(() => void loadBox(name));
+  });
 
   async function useVault(info: VaultInfo | null) {
     if (!info) return;
@@ -52,15 +98,22 @@
       note = { path, text };
       status = 'saved';
       targetDir = parentOf(path);
+      for (let p = targetDir; p; p = parentOf(p)) expanded.add(p);
     } catch (e) {
       fail(e);
     }
   }
 
-  function selectDir(path: string) {
+  async function selectDir(path: string, isBox: boolean) {
     targetDir = path;
-    if (expanded.has(path)) expanded.delete(path);
-    else expanded.add(path);
+    if (isBox) {
+      expanded.add(path);
+      await openNote(`${path}/box.md`);
+    } else if (expanded.has(path)) {
+      expanded.delete(path);
+    } else {
+      expanded.add(path);
+    }
   }
 
   async function startCreate(kind: 'note' | 'folder') {
@@ -95,22 +148,106 @@
   async function save(path: string, text: string) {
     try {
       await api.writeNote(path, text);
+      // Hand edits to box.md frontmatter should show up in the header,
+      // including recovering from a previously broken box.md.
+      if (boxName && path === `boxes/${boxName}/box.md`) void loadBox(boxName);
     } catch (e) {
       fail(e);
       throw e;
     }
   }
 
-  function onKeydown(e: KeyboardEvent) {
-    if (!(e.ctrlKey || e.metaKey) || !vault) return;
-    const k = e.key.toLowerCase();
-    if (k === 'n') {
-      e.preventDefault();
-      void startCreate(e.shiftKey ? 'folder' : 'note');
-    } else if (k === 'o') {
-      e.preventDefault();
-      void pickVault();
+  /**
+   * Run a backend change that rewrites vault files. Pending editor edits are
+   * saved first, and the open note is reloaded if the change touched it.
+   */
+  async function mutate<T>(op: () => Promise<T>, touched: string[]): Promise<T> {
+    await editor?.flush();
+    const result = await op();
+    if (note && touched.includes(note.path)) note = { path: note.path, text: await api.readNote(note.path) };
+    return result;
+  }
+
+  async function updateBox(patch: BoxPatch): Promise<string | null> {
+    if (!box) return 'no box open';
+    const b = box;
+    try {
+      box = await mutate(() => api.updateBox(b.meta.name, patch), [b.notes, b.timeline]);
+      boxError = null;
+      return null;
+    } catch (e) {
+      return errorMessage(e);
     }
+  }
+
+  async function onHeaderUpdate(patch: BoxPatch) {
+    const err = await updateBox(patch);
+    if (err) error = err;
+    else if (patch.phase) showFlash(`Phase → ${patch.phase}`);
+    else if (patch.userOwned || patch.rootOwned) showFlash(`${patch.userOwned ? 'User' : 'Root'} owned ◆`);
+  }
+
+  async function saveBoxForm(v: BoxFormValues): Promise<string | null> {
+    const err = await updateBox({
+      ip: v.ip,
+      domain: v.domain,
+      hosts: v.hosts,
+      os: v.os,
+      difficulty: v.difficulty,
+      profile: v.profile,
+      retired: v.retired,
+      vars: v.vars,
+    });
+    if (!err) dialog = null;
+    return err;
+  }
+
+  async function createBox(v: BoxFormValues): Promise<string | null> {
+    try {
+      await editor?.flush();
+      const created = await api.createBox(v);
+      dialog = null;
+      await refresh();
+      await openNote(created.notes);
+      showFlash(`Box ${created.meta.name} created`);
+      return null;
+    } catch (e) {
+      return errorMessage(e);
+    }
+  }
+
+  async function logEntry(kind: LogKind, text: string): Promise<boolean> {
+    if (!box) return false;
+    const b = box;
+    try {
+      await mutate(() => api.appendTimeline(b.meta.name, kind, text), [b.timeline]);
+      dialog = null;
+      showFlash('Logged to timeline');
+      return true;
+    } catch (e) {
+      fail(e);
+      return false;
+    }
+  }
+
+  function openLog() {
+    if (box) dialog = 'log';
+    else showFlash(boxName ? 'Fix box.md before logging' : 'Open a box to log to its timeline');
+  }
+
+  // Capture phase so app shortcuts win over editor bindings (e.g. Ctrl+L).
+  function onKeydown(e: KeyboardEvent) {
+    if (!(e.ctrlKey || e.metaKey) || e.altKey || !vault || dialog) return;
+    const k = e.key.toLowerCase();
+    const run = (fn: () => void) => {
+      e.preventDefault();
+      e.stopPropagation();
+      fn();
+    };
+    if (k === 'n') run(() => void startCreate(e.shiftKey ? 'folder' : 'note'));
+    else if (k === 'o' && !e.shiftKey) run(() => void pickVault());
+    else if (k === 'b' && e.shiftKey) run(() => (dialog = 'new-box'));
+    else if (k === 'l' && !e.shiftKey) run(openLog);
   }
 
   onMount(() => {
@@ -126,6 +263,7 @@
       if (document.visibilityState === 'hidden') void editor?.flush();
     };
     document.addEventListener('visibilitychange', onHide);
+    window.addEventListener('keydown', onKeydown, { capture: true });
 
     api
       .openLastVault()
@@ -133,7 +271,10 @@
       .catch(fail)
       .finally(() => (starting = false));
 
-    return () => document.removeEventListener('visibilitychange', onHide);
+    return () => {
+      document.removeEventListener('visibilitychange', onHide);
+      window.removeEventListener('keydown', onKeydown, { capture: true });
+    };
   });
 
   const statusLabel: Record<SaveStatus, string> = {
@@ -143,8 +284,6 @@
     error: 'Save failed',
   };
 </script>
-
-<svelte:window onkeydown={onKeydown} />
 
 {#if starting}
   <div class="splash"></div>
@@ -166,6 +305,8 @@
           <button title="New folder (Ctrl+Shift+N)" aria-label="New folder" onclick={() => startCreate('folder')}>▣</button>
         </div>
       </header>
+
+      <button class="new-box" title="New box (Ctrl+Shift+B)" onclick={() => (dialog = 'new-box')}>◆ New box</button>
 
       {#if creating}
         <form
@@ -202,25 +343,57 @@
     </aside>
 
     <section class="main">
+      {#if box}
+        <BoxHeader
+          {box}
+          activePath={note?.path ?? null}
+          onopen={openNote}
+          onupdate={onHeaderUpdate}
+          onedit={() => (dialog = 'edit-box')}
+          onlog={openLog}
+        />
+      {:else if boxError}
+        <div class="box-error">
+          <b>{boxName}</b>: box.md can't be read: {boxError}
+        </div>
+      {/if}
+
       {#if note}
-        <div class="crumbs">{note.path.replace(/\.md$/i, '')}</div>
+        {#if !box}<div class="crumbs">{note.path.replace(/\.md$/i, '')}</div>{/if}
         <div class="editor-wrap">
           <Editor bind:this={editor} {note} {save} onstatus={(s) => (status = s)} />
         </div>
       {:else}
         <div class="empty">
-          <p>Select a note, or press <kbd>Ctrl</kbd>+<kbd>N</kbd> to create one.</p>
+          <p>Select a note, press <kbd>Ctrl</kbd>+<kbd>N</kbd> for a new note, or <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>B</kbd> for a new box.</p>
         </div>
       {/if}
       <footer class="statusbar">
         {#if error}
           <button class="error" title="Dismiss" onclick={() => (error = null)}>⚠ {error}</button>
+        {:else if flash}
+          <span class="flash">{flash}</span>
         {/if}
         <span class="spacer"></span>
+        {#if box}<span class="hint">Ctrl+L log</span>{/if}
         {#if note}<span class="status {status}">{statusLabel[status]}</span>{/if}
       </footer>
     </section>
   </div>
+
+  {#if dialog === 'new-box'}
+    <Modal title="New box" onclose={() => (dialog = null)}>
+      <BoxForm mode="new" onsubmit={createBox} oncancel={() => (dialog = null)} />
+    </Modal>
+  {:else if dialog === 'edit-box' && box}
+    <Modal title="Edit {box.meta.name}" onclose={() => (dialog = null)}>
+      <BoxForm mode="edit" initial={box.meta} onsubmit={saveBoxForm} oncancel={() => (dialog = null)} />
+    </Modal>
+  {:else if dialog === 'log' && box}
+    <Modal title="Log to {box.meta.name} timeline" width={640} onclose={() => (dialog = null)}>
+      <QuickLog phase={box.meta.phase} onsubmit={logEntry} oncancel={() => (dialog = null)} />
+    </Modal>
+  {/if}
 {/if}
 
 <style>
@@ -304,7 +477,6 @@
     text-overflow: ellipsis;
     cursor: pointer;
   }
-  .actions button,
   .vault-name:hover {
     background: var(--hover);
   }
@@ -325,6 +497,22 @@
   .actions button:hover {
     background: var(--hover);
     color: var(--accent);
+  }
+  .new-box {
+    margin: 2px 10px 10px;
+    padding: 6px 10px;
+    border: 1px dashed var(--accent-dim);
+    border-radius: 6px;
+    background: none;
+    color: var(--accent);
+    font: inherit;
+    font-size: 13px;
+    text-align: left;
+    cursor: pointer;
+  }
+  .new-box:hover {
+    border-style: solid;
+    background: var(--active);
   }
   .create {
     display: flex;
@@ -385,6 +573,13 @@
     overflow: hidden;
     text-overflow: ellipsis;
   }
+  .box-error {
+    padding: 10px 16px;
+    border-bottom: 1px solid var(--border);
+    background: rgba(255, 92, 92, 0.08);
+    color: var(--danger);
+    font-size: 13px;
+  }
   .editor-wrap {
     flex: 1;
     min-height: 0;
@@ -393,7 +588,9 @@
     flex: 1;
     display: grid;
     place-items: center;
+    padding: 24px;
     color: var(--muted);
+    text-align: center;
   }
   kbd {
     padding: 1px 5px;
@@ -405,7 +602,7 @@
   .statusbar {
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: 12px;
     height: 26px;
     padding: 0 12px;
     border-top: 1px solid var(--border);
@@ -414,6 +611,13 @@
   }
   .spacer {
     flex: 1;
+  }
+  .statusbar .hint {
+    color: var(--muted);
+    font-size: 11.5px;
+  }
+  .flash {
+    color: var(--accent);
   }
   .status {
     color: var(--muted);

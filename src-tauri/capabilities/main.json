@@ -11,6 +11,10 @@
     "allow-write-note",
     "allow-create-note",
     "allow-create-folder",
+    "allow-create-box",
+    "allow-get-box",
+    "allow-update-box",
+    "allow-append-timeline",
     "allow-close-window"
   ]
 }

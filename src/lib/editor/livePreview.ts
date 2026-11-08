@@ -52,12 +52,29 @@ function build(view: EditorView): DecorationSet {
   };
   const nextIsSpace = (pos: number) => doc.sliceString(pos, pos + 1) === ' ';
 
+  // YAML frontmatter at the top of the note: style as a properties block and
+  // keep markdown rules (e.g. "---" setext headings) from touching it.
+  let fmEnd = -1;
+  if (doc.lines > 1 && doc.line(1).text === '---') {
+    for (let i = 2; i <= Math.min(doc.lines, 500); i++) {
+      const t = doc.line(i).text;
+      if (t === '---' || t === '...') {
+        fmEnd = doc.line(i).to;
+        eachLine(0, fmEnd, (n, first, last) =>
+          n === first ? 'cm-lp-fm cm-lp-fm-start' : n === last ? 'cm-lp-fm cm-lp-fm-end' : 'cm-lp-fm',
+        );
+        break;
+      }
+    }
+  }
+
   const tree = syntaxTree(state);
   for (const { from, to } of view.visibleRanges) {
     tree.iterate({
       from,
       to,
       enter: (node) => {
+        if (node.from < fmEnd) return node.to <= fmEnd ? false : undefined;
         const name = node.name;
         const heading = /^(?:ATX|Setext)Heading(\d)$/.exec(name);
         if (heading) {

@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-update-box"
+description = "Enables the update_box command without any pre-configured scope."
+commands.allow = ["update_box"]
+
+[[permission]]
+identifier = "deny-update-box"
+description = "Denies the update_box command without any pre-configured scope."
+commands.deny = ["update_box"]

@@ -177,10 +177,22 @@
       "description": "Permission identifier",
       "oneOf": [
         {
+          "description": "Enables the append_timeline command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-append-timeline",
+          "markdownDescription": "Enables the append_timeline command without any pre-configured scope."
+        },
+        {
           "description": "Enables the close_window command without any pre-configured scope.",
           "type": "string",
           "const": "allow-close-window",
           "markdownDescription": "Enables the close_window command without any pre-configured scope."
+        },
+        {
+          "description": "Enables the create_box command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-create-box",
+          "markdownDescription": "Enables the create_box command without any pre-configured scope."
         },
         {
           "description": "Enables the create_folder command without any pre-configured scope.",
@@ -193,6 +205,12 @@
           "type": "string",
           "const": "allow-create-note",
           "markdownDescription": "Enables the create_note command without any pre-configured scope."
+        },
+        {
+          "description": "Enables the get_box command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-get-box",
+          "markdownDescription": "Enables the get_box command without any pre-configured scope."
         },
         {
           "description": "Enables the list_tree command without any pre-configured scope.",
@@ -219,16 +237,34 @@
           "markdownDescription": "Enables the read_note command without any pre-configured scope."
         },
         {
+          "description": "Enables the update_box command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-update-box",
+          "markdownDescription": "Enables the update_box command without any pre-configured scope."
+        },
+        {
           "description": "Enables the write_note command without any pre-configured scope.",
           "type": "string",
           "const": "allow-write-note",
           "markdownDescription": "Enables the write_note command without any pre-configured scope."
         },
         {
+          "description": "Denies the append_timeline command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-append-timeline",
+          "markdownDescription": "Denies the append_timeline command without any pre-configured scope."
+        },
+        {
           "description": "Denies the close_window command without any pre-configured scope.",
           "type": "string",
           "const": "deny-close-window",
           "markdownDescription": "Denies the close_window command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the create_box command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-create-box",
+          "markdownDescription": "Denies the create_box command without any pre-configured scope."
         },
         {
           "description": "Denies the create_folder command without any pre-configured scope.",
@@ -241,6 +277,12 @@
           "type": "string",
           "const": "deny-create-note",
           "markdownDescription": "Denies the create_note command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the get_box command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-get-box",
+          "markdownDescription": "Denies the get_box command without any pre-configured scope."
         },
         {
           "description": "Denies the list_tree command without any pre-configured scope.",
@@ -265,6 +307,12 @@
           "type": "string",
           "const": "deny-read-note",
           "markdownDescription": "Denies the read_note command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the update_box command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-update-box",
+          "markdownDescription": "Denies the update_box command without any pre-configured scope."
         },
         {
           "description": "Denies the write_note command without any pre-configured scope.",

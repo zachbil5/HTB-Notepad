@@ -19,7 +19,7 @@ A local-first, methodology-driven notebook for HackTheBox: guided enumeration, s
 ## 2. Core concepts
 
 - **Box:** one workspace per machine. Holds IP, domain, OS, difficulty, status and current phase.
-- **Phases:** Recon → Service Enum → Foothold → User → PrivEsc → Root → Retrospective.
+- **Phases and milestones:** phases are what you're working on (`recon` → `enum` → `foothold` → `privesc` → `retro`). User and Root are milestones you tick off between them, each stamped with the time you got it. The tracker shows Recon · Enum · Foothold · ◆User · PrivEsc · ◆Root · Retro.
 - **Variables:** `{{IP}}`, `{{DOMAIN}}`, `{{LHOST}}`, `{{WL_*}}` and so on, set once per box (LHOST and wordlists set globally).
 - **Service cards:** one per open port, created from nmap import, each with the matching playbook attached.
 - **Playbooks:** rule-triggered checklists of steps with copy-ready commands. Each step can be marked `todo`, `done`, `skipped` or `found`. Marking `found` prompts a short note that goes into the timeline.
@@ -66,6 +66,46 @@ vault/
 ```
 
 Saves are atomic: write to a temp file, fsync, then rename.
+
+### 4.1 box.md frontmatter (M1)
+
+```yaml
+---
+type: box
+name: Lame
+ip: 10.10.10.3
+domain: lame.htb
+hosts: [dev.lame.htb]
+os: linux            # linux | windows | other
+difficulty: easy     # easy | medium | hard | insane | unknown
+profile: parrot      # parrot | kali
+phase: foothold      # recon | enum | foothold | privesc | retro
+user_owned: 2026-11-08T02:19:26-05:00   # empty until owned
+root_owned:
+retired: false
+created: 2026-11-08T02:19:25-05:00
+vars:
+  LPORT: 4444
+---
+```
+
+- **Strict subset:** frontmatter is parsed by a strict YAML subset (`src-tauri/src/frontmatter.rs`): scalars, inline lists, and one-level maps or lists. Anchors, aliases, tags and multi-line strings are rejected, so YAML bombs aren't possible.
+- **Validation on read:** every value is re-validated each time the file is read, so a bad hand edit (e.g. `ip: 10.10.10.3;id`) shows an error banner instead of reaching a command. Fixing the file clears it.
+- **Hand edits are kept:** keys you add yourself survive app updates.
+- **Templates:** the body comes from `templates/new-box.md` if the vault has one (placeholders `{{NAME}} {{IP}} {{DOMAIN}} {{OS}} {{DIFFICULTY}} {{DATE}}`), otherwise from a built-in template.
+
+### 4.2 timeline.md (M1)
+
+Append-only from the app; you can still edit it by hand. Each entry looks like this:
+
+```
+### 2026-11-08 02:19 · foothold · output
+
+<text, or a code block for command/output>
+```
+
+- **Kinds:** `created`, `phase`, `milestone` (automatic) and `note`, `finding`, `dead end`, `command`, `output` (quick log, Ctrl+L).
+- **Pasted output:** stripped of ANSI/OSC escape sequences and control characters, and wrapped in a fence longer than any backtick run inside it, so it can't break out of the code block.
 
 ## 5. Playbook format
 
@@ -210,7 +250,7 @@ When you add a command, update all four of the first places, or the call is refu
 ## 8. Milestones
 
 - **M0 Skeleton (done):** Tauri v2 + Svelte 5 scaffold, CSP and capabilities locked down from day one, open vault, file tree, CodeMirror live-preview editor, atomic autosave.
-- **M1 Box workspace:** new-box wizard, typed variables, phase tracker, timeline with a quick-log hotkey.
+- **M1 Box workspace (done):** new-box wizard (Ctrl+Shift+B), box header with copyable IP, hosts, `/etc/hosts` line and variables, typed and validated variables, phase and milestone tracker that logs automatically, timeline quick-log (Ctrl+L) with paste sanitizing.
 - **M2 Enumeration engine:** nmap import (paste and file), hardened inbox ingest, service cards, seeded playbooks, Parrot/Kali environment profiles, safe templating.
 - **M3 Knowledge:** loot panels, wikilinks and backlinks, FTS search, command palette.
 - **M4 Learning loop:** retrospectives, technique stats, writeup export with loot stripping and the active-box guard.

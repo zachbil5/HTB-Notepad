@@ -1,4 +1,4 @@
-import { EditorState, type Extension } from '@codemirror/state';
+import { Annotation, EditorState, type Extension } from '@codemirror/state';
 import {
   EditorView,
   drawSelection,
@@ -64,6 +64,18 @@ const theme = EditorView.theme(
     '.cm-lp-link': { color: 'var(--link)', textDecoration: 'underline', textUnderlineOffset: '3px' },
     // Descendant selectors so inner syntax-highlight spans don't override the colour.
     '.cm-lp-wikilink, .cm-lp-wikilink *': { color: 'var(--accent)' },
+    // Frontmatter (properties): small, muted, monospace; overrides markdown styling inside it.
+    '.cm-lp-fm, .cm-lp-fm *': {
+      fontFamily: 'var(--font-mono)',
+      fontSize: '12.5px',
+      fontWeight: '400',
+      fontStyle: 'normal',
+      color: 'var(--muted)',
+      textDecoration: 'none',
+    },
+    '.cm-lp-fm': { backgroundColor: 'var(--code-bg)', padding: '0 14px', lineHeight: '1.6' },
+    '.cm-lp-fm-start': { borderRadius: '6px 6px 0 0', paddingTop: '4px' },
+    '.cm-lp-fm-end': { borderRadius: '0 0 6px 6px', paddingBottom: '4px', marginBottom: '8px' },
     '.cm-lp-listmark, .cm-lp-listmark *': { color: 'var(--accent)' },
     // Control / zero-width / bidi characters are drawn visibly (see DESIGN §6.5).
     '.cm-specialChar': { color: 'var(--danger)', backgroundColor: 'rgba(255, 92, 92, 0.15)' },
@@ -73,6 +85,9 @@ const theme = EditorView.theme(
   },
   { dark: true },
 );
+
+/** Marks transactions that load content changed outside the editor (not user edits). */
+export const external = Annotation.define<boolean>();
 
 export interface EditorHooks {
   onChange: () => void;
@@ -103,7 +118,7 @@ function extensions(hooks: EditorHooks): Extension[] {
       indentWithTab,
     ]),
     EditorView.updateListener.of((u) => {
-      if (u.docChanged) hooks.onChange();
+      if (u.docChanged && !u.transactions.some((t) => t.annotation(external))) hooks.onChange();
     }),
   ];
 }

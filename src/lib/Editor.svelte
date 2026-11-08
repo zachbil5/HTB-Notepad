@@ -9,7 +9,8 @@
 <script lang="ts">
   import { onMount, untrack } from 'svelte';
   import type { EditorView } from '@codemirror/view';
-  import { createState, createView, type EditorHooks } from './editor/setup';
+  import { Transaction } from '@codemirror/state';
+  import { createState, createView, external, type EditorHooks } from './editor/setup';
 
   interface Props {
     note: Note;
@@ -64,8 +65,24 @@
 
   function load(n: Note) {
     if (!view || n === loaded) return;
+    const samePath = loaded?.path === n.path;
     loaded = n;
     dirty = false;
+    if (samePath) {
+      // Same note changed on disk (e.g. a timeline append): swap the text in
+      // place, keep the cursor, and don't treat it as an edit to save.
+      const doc = view.state.doc;
+      if (doc.toString() !== n.text) {
+        const sel = view.state.selection.main;
+        const len = n.text.length;
+        view.dispatch({
+          changes: { from: 0, to: doc.length, insert: n.text },
+          selection: { anchor: Math.min(sel.anchor, len), head: Math.min(sel.head, len) },
+          annotations: [external.of(true), Transaction.addToHistory.of(false)],
+        });
+      }
+      return;
+    }
     view.setState(createState(n.text, hooks)); // fresh state: undo history is per note
     view.focus();
   }

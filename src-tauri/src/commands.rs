@@ -9,6 +9,7 @@ use serde::Serialize;
 use tauri::{AppHandle, State};
 use tauri_plugin_dialog::DialogExt;
 
+use crate::boxes::{self, BoxPatch, BoxView, LogKind, NewBox};
 use crate::config;
 use crate::error::{AppError, Result};
 use crate::vault::{Entry, Vault};
@@ -90,6 +91,30 @@ pub async fn create_note(state: State<'_, AppState>, parent: String, name: Strin
 #[tauri::command]
 pub async fn create_folder(state: State<'_, AppState>, parent: String, name: String) -> Result<String> {
     state.current()?.create_folder(&parent, &name)
+}
+
+#[tauri::command]
+pub async fn create_box(state: State<'_, AppState>, input: NewBox) -> Result<BoxView> {
+    let vault = state.current()?;
+    boxes::create(&vault, input)
+}
+
+#[tauri::command]
+pub async fn get_box(state: State<'_, AppState>, name: String) -> Result<BoxView> {
+    let vault = state.current()?;
+    boxes::get(&vault, &name)
+}
+
+#[tauri::command]
+pub async fn update_box(state: State<'_, AppState>, name: String, patch: BoxPatch) -> Result<BoxView> {
+    let vault = state.current()?;
+    boxes::update(&vault, &name, patch)
+}
+
+#[tauri::command]
+pub async fn append_timeline(state: State<'_, AppState>, name: String, kind: LogKind, text: String) -> Result<()> {
+    let vault = state.current()?;
+    boxes::log(&vault, &name, kind, &text)
 }
 
 /// Called by the frontend once pending edits are flushed.
