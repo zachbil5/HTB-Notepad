@@ -1,0 +1,16 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "main",
+  "description": "The main window may call only the app's own vault commands. No core, fs, shell or dialog permissions are exposed to the webview.",
+  "windows": ["main"],
+  "permissions": [
+    "allow-pick-vault",
+    "allow-open-last-vault",
+    "allow-list-tree",
+    "allow-read-note",
+    "allow-write-note",
+    "allow-create-note",
+    "allow-create-folder",
+    "allow-close-window"
+  ]
+}

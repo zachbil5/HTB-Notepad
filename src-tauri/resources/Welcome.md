@@ -1,0 +1,27 @@
+# Welcome to HTB Notepad
+
+This vault is a plain folder of **markdown** files, so you own your notes.
+
+## Layout
+
+- `boxes/`: one folder per machine (workspace, timeline, loot)
+- `techniques/`: reusable knowledge, linked with [[Wikilinks]]
+- `playbooks/`: enumeration checklists (seeded in M2)
+- `profiles/`: Parrot / Kali environment settings
+- `templates/`: new-box and retrospective templates
+
+## Shortcuts
+
+- `Ctrl+N`: new note in the selected folder
+- `Ctrl+Shift+N`: new folder
+- `Ctrl+S`: save now (autosave runs as you type)
+- `Ctrl+F`: find in note
+- `Ctrl+O`: open another vault
+
+> Keep this vault out of cloud-sync folders, and never share it with your attack VM.
+
+---
+
+```bash
+nmap -sC -sV -oA scans/initial 10.10.10.10
+```
