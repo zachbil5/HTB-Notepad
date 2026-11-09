@@ -274,7 +274,9 @@ fn quote(s: &str) -> String {
     let plain = !s.is_empty()
         && s.chars().next().is_some_and(|c| c.is_ascii_alphanumeric())
         && s.chars().all(|c| c.is_ascii_alphanumeric() || "._/@+-:".contains(c))
-        && !s.contains("://");
+        && !s.contains("://")
+        // A plain `null` reads back as empty (parse_scalar), so the text "null" is quoted.
+        && s != "null";
     if plain {
         return s.to_string();
     }
@@ -385,6 +387,18 @@ mod tests {
         let doc = format!("{}body\n", serialize(&fm));
         let (back, _) = split(&doc).unwrap_or_else(|e| panic!("{e}: {doc}"));
         assert_eq!(back, Some(fm));
+    }
+
+    /// Found by fuzzing: `'null'` (the text) was written back as a plain
+    /// `null`, which reads as an empty value.
+    #[test]
+    fn null_text_roundtrips() {
+        let doc = "---\nk: 'null'\nl: ['null', null]\nm:\n  x: \"null\"\n---\nbody\n";
+        let (fm, _) = split(doc).unwrap();
+        let fm = fm.unwrap();
+        assert_eq!(fm.get("k"), Some(&Value::Scalar("null".into())));
+        let again = format!("{}body\n", serialize(&fm));
+        assert_eq!(split(&again).unwrap().0, Some(fm), "{again}");
     }
 
     proptest::proptest! {
