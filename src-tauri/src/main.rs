@@ -1,6 +1,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod boxes;
+mod clock;
 mod commands;
 mod config;
 mod error;
@@ -9,11 +10,13 @@ mod frontmatter;
 mod inbox;
 mod index;
 mod loot;
+mod markdown;
 mod playbook;
 mod references;
 mod scan;
 mod services;
 mod template;
+mod text;
 mod validate;
 mod vault;
 

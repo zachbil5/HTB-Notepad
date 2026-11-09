@@ -14,6 +14,7 @@ use rusqlite::{params, Connection, OptionalExtension};
 use serde::Serialize;
 
 use crate::error::{AppError, Result};
+use crate::markdown::{heading, CodeBlocks};
 use crate::vault::{is_link, Vault};
 
 const SCHEMA_VERSION: &str = "2"; // 2: loot.md indexed by title only
@@ -91,14 +92,9 @@ pub fn normalize_target(t: &str) -> String {
 /// Wikilinks in a note (outside code fences), with the line they're on.
 pub fn extract_links(text: &str) -> Vec<(String, String)> {
     let mut out: Vec<(String, String)> = Vec::new();
-    let mut in_fence = false;
+    let mut code = CodeBlocks::default();
     for line in text.lines() {
-        let t = line.trim_start();
-        if t.starts_with("```") || t.starts_with("~~~") {
-            in_fence = !in_fence;
-            continue;
-        }
-        if in_fence {
+        if code.in_code(line) {
             continue;
         }
         let mut rest = line;
@@ -121,8 +117,12 @@ fn title_of(path: &str, text: &str) -> String {
         Ok((_, body)) => body,
         Err(_) => text,
     };
+    let mut code = CodeBlocks::default();
     body.lines()
-        .find_map(|l| l.strip_prefix("# "))
+        .find_map(|l| {
+            let in_code = code.in_code(l); // every line, so fences are tracked
+            heading(l).filter(|(level, _)| *level == 1 && !in_code).map(|(_, t)| t)
+        })
         .map(|t| t.trim().chars().take(200).collect())
         .unwrap_or_else(|| stem(path).to_string())
 }
@@ -382,6 +382,16 @@ mod tests {
         let links = extract_links("a [[One]] b [[two#h|alias]] [[One]]\n```\n[[x]]\n```\n[[ Dir\\Three.md ]]");
         let targets: Vec<_> = links.iter().map(|(t, _)| t.as_str()).collect();
         assert_eq!(targets, ["one", "two", "dir/three"]);
+
+        // Pasted output is stored in a longer fence that may hold ``` lines;
+        // links inside it are still code (regression: the old toggle closed early).
+        let pasted = crate::markdown::fenced("", "```
+[[inside]]
+```");
+        let links = extract_links(&format!("{pasted}
+[[after]]"));
+        let targets: Vec<_> = links.iter().map(|(t, _)| t.as_str()).collect();
+        assert_eq!(targets, ["after"]);
     }
 
     #[test]

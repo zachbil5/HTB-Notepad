@@ -5,11 +5,13 @@
 
 use std::collections::BTreeMap;
 
-use chrono::{DateTime, Local};
 use serde::{Deserialize, Serialize};
 
+use crate::clock::{self, now_iso};
 use crate::error::{AppError, Result};
 use crate::frontmatter::{self, Frontmatter, Value};
+use crate::markdown::fenced;
+use crate::text::{capitalize, sanitize};
 use crate::validate;
 use crate::vault::Vault;
 
@@ -204,16 +206,6 @@ pub fn list_names(vault: &Vault) -> Vec<String> {
 }
 
 /// "3h 12m" / "2d 4h" between two RFC 3339 timestamps.
-pub fn elapsed(from: &str, to: &str) -> Option<String> {
-    let a = DateTime::parse_from_rfc3339(from).ok()?;
-    let b = DateTime::parse_from_rfc3339(to).ok()?;
-    let mins = (b - a).num_minutes();
-    if mins < 0 {
-        return None;
-    }
-    Some(if mins >= 1440 { format!("{}d {}h", mins / 1440, mins % 1440 / 60) } else { format!("{}h {}m", mins / 60, mins % 60) })
-}
-
 /// Create retro.md (once) with the box's numbers filled in.
 fn ensure_retro(vault: &Vault, meta: &BoxMeta) -> Result<bool> {
     let p = paths(&meta.name);
@@ -223,7 +215,7 @@ fn ensure_retro(vault: &Vault, meta: &BoxMeta) -> Result<bool> {
     let timeline = vault.read_note(&p.timeline).unwrap_or_default();
     let count = |kind: &str| timeline.lines().filter(|l| l.starts_with("### ") && l.ends_with(&format!("· {kind}"))).count();
     let since = |t: &Option<String>| match (&meta.created, t) {
-        (Some(c), Some(t)) => elapsed(c, t).unwrap_or_else(|| "—".into()),
+        (Some(c), Some(t)) => clock::elapsed(c, t).unwrap_or_else(|| "—".into()),
         (_, Some(_)) => "—".into(),
         _ => "not yet".into(),
     };
@@ -246,10 +238,6 @@ fn ensure_retro(vault: &Vault, meta: &BoxMeta) -> Result<bool> {
 /// Folder holding a box's service notes.
 pub fn services_dir(name: &str) -> String {
     format!("{}/services", paths(name).dir)
-}
-
-fn now_iso() -> String {
-    Local::now().format("%Y-%m-%dT%H:%M:%S%:z").to_string()
 }
 
 fn optional(s: &str, check: fn(&str) -> Result<String>) -> Result<Option<String>> {
@@ -278,13 +266,9 @@ fn check_vars(vars: &BTreeMap<String, String>) -> Result<BTreeMap<String, String
     vars.iter().map(|(k, v)| Ok((validate::var_name(k)?, validate::var_value(v)?))).collect()
 }
 
+/// A single box.md value, with box.md named in the error.
 fn scalar<'a>(fm: &'a Frontmatter, key: &str) -> Result<Option<&'a str>> {
-    match fm.get(key) {
-        None => Ok(None),
-        Some(Value::Scalar(s)) if s.is_empty() => Ok(None),
-        Some(Value::Scalar(s)) => Ok(Some(s)),
-        Some(_) => Err(AppError::Rejected(format!("box.md: `{key}` must be a single value"))),
-    }
+    fm.scalar(key).map_err(|e| AppError::Rejected(format!("box.md: {e}")))
 }
 
 fn truthy(s: &str) -> bool {
@@ -350,11 +334,6 @@ fn to_frontmatter(meta: &BoxMeta, mut fm: Frontmatter) -> Frontmatter {
     fm
 }
 
-fn capitalize(s: &str) -> String {
-    let mut c = s.chars();
-    c.next().map(|f| f.to_uppercase().chain(c).collect()).unwrap_or_default()
-}
-
 fn render(template: &str, m: &BoxMeta) -> String {
     template
         .replace("{{NAME}}", &m.name)
@@ -362,64 +341,11 @@ fn render(template: &str, m: &BoxMeta) -> String {
         .replace("{{DOMAIN}}", m.domain.as_deref().unwrap_or(""))
         .replace("{{OS}}", &capitalize(m.os.as_str()))
         .replace("{{DIFFICULTY}}", &capitalize(m.difficulty.as_str()))
-        .replace("{{DATE}}", &Local::now().format("%Y-%m-%d").to_string())
-}
-
-/// Remove ANSI escape sequences and control characters from pasted text
-/// (DESIGN §6.5). Newlines and tabs survive; CRLF and lone CR become LF.
-pub fn sanitize(s: &str) -> String {
-    let mut out = String::with_capacity(s.len());
-    let mut chars = s.chars().peekable();
-    while let Some(c) = chars.next() {
-        match c {
-            '\u{1b}' => match chars.next() {
-                // CSI: ESC [ params... final byte (0x40-0x7E)
-                Some('[') => {
-                    for n in chars.by_ref() {
-                        if ('\u{40}'..='\u{7e}').contains(&n) {
-                            break;
-                        }
-                    }
-                }
-                // OSC: ESC ] ... terminated by BEL or ESC \
-                Some(']') => {
-                    while let Some(n) = chars.next() {
-                        if n == '\u{7}' {
-                            break;
-                        }
-                        if n == '\u{1b}' {
-                            if chars.peek() == Some(&'\\') {
-                                chars.next();
-                            }
-                            break;
-                        }
-                    }
-                }
-                _ => {} // two-character escape: drop both
-            },
-            '\r' => {
-                if chars.peek() != Some(&'\n') {
-                    out.push('\n');
-                }
-            }
-            '\n' | '\t' => out.push(c),
-            c if c.is_control() => {}
-            c => out.push(c),
-        }
-    }
-    out
-}
-
-/// Wrap text in a code fence longer than any backtick run inside it, so
-/// pasted output can never close the fence early.
-pub(crate) fn fenced(lang: &str, text: &str) -> String {
-    let longest = text.split(|c| c != '`').map(str::len).max().unwrap_or(0);
-    let fence = "`".repeat(longest.max(2) + 1);
-    format!("{fence}{lang}\n{text}\n{fence}")
+        .replace("{{DATE}}", &clock::today())
 }
 
 pub(crate) fn entry(phase: Phase, kind: &str, body: &str) -> String {
-    format!("### {} · {} · {}\n\n{}\n\n", Local::now().format("%Y-%m-%d %H:%M"), phase.as_str(), kind, body.trim_end())
+    format!("### {} · {} · {}\n\n{}\n\n", clock::Moment::now().minute(), phase.as_str(), kind, body.trim_end())
 }
 
 pub(crate) fn append(vault: &Vault, timeline: &str, name: &str, entry: &str) -> Result<()> {
@@ -708,13 +634,6 @@ mod tests {
         update(&v, "Lame", BoxPatch { phase: Some(Phase::Retro), ..Default::default() }).unwrap();
         assert_eq!(v.read_note(&retro).unwrap(), "# mine\n", "never overwritten");
         assert_eq!(v.read_note(&b.timeline).unwrap().matches("Retrospective started").count(), 1);
-    }
-
-    #[test]
-    fn elapsed_formats() {
-        assert_eq!(elapsed("2026-11-08T10:00:00+00:00", "2026-11-08T13:25:00+00:00").as_deref(), Some("3h 25m"));
-        assert_eq!(elapsed("2026-11-08T10:00:00+00:00", "2026-11-10T14:00:00+00:00").as_deref(), Some("2d 4h"));
-        assert_eq!(elapsed("2026-11-08T10:00:00+00:00", "2026-11-07T10:00:00+00:00"), None);
     }
 
     #[test]

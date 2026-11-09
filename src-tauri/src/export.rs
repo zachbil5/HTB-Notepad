@@ -10,10 +10,12 @@
 //! - Lines that still look like `password: …` are listed as warnings.
 //! - Frontmatter is dropped and [[wikilinks]] become plain text.
 
-use chrono::Local;
 use serde::{Deserialize, Serialize};
 
 use crate::boxes;
+use crate::clock;
+use crate::markdown::{heading, CodeBlocks};
+use crate::text::capitalize;
 use crate::error::{AppError, Result};
 use crate::frontmatter;
 use crate::loot;
@@ -78,26 +80,15 @@ fn body(vault: &Vault, path: &str, levels: usize) -> String {
         Err(_) => doc,
     };
     let mut out = Vec::new();
-    let mut in_fence = false;
+    let mut code = CodeBlocks::default();
     let mut dropped_h1 = false;
     for line in body.lines() {
-        let t = line.trim_start();
-        if t.starts_with("```") || t.starts_with("~~~") {
-            in_fence = !in_fence;
+        let in_code = code.in_code(line); // every line, so fences are tracked
+        match heading(line).filter(|_| !in_code) {
+            Some((1, _)) if !dropped_h1 => dropped_h1 = true,
+            Some((level, text)) => out.push(format!("{} {text}", "#".repeat((level + levels).min(6)))),
+            None => out.push(line.to_string()),
         }
-        if !in_fence && !dropped_h1 && line.starts_with("# ") {
-            dropped_h1 = true;
-            continue;
-        }
-        if !in_fence && line.starts_with('#') {
-            let hashes = line.chars().take_while(|c| *c == '#').count();
-            if line[hashes..].starts_with(' ') {
-                let new = (hashes + levels).min(6);
-                out.push(format!("{}{}", "#".repeat(new), &line[hashes..]));
-                continue;
-            }
-        }
-        out.push(line.to_string());
     }
     prune_empty_sections(&mut out);
     out.join("\n").trim().to_string()
@@ -106,17 +97,10 @@ fn body(vault: &Vault, path: &str, levels: usize) -> String {
 /// Drop headings with nothing under them (unfilled template sections).
 /// Bottom-up, so a parent whose only children were empty goes too.
 fn prune_empty_sections(lines: &mut Vec<String>) {
-    let mut in_fence = false;
-    let mut level: Vec<Option<usize>> = Vec::with_capacity(lines.len());
-    for line in lines.iter() {
-        let t = line.trim_start();
-        if t.starts_with("```") || t.starts_with("~~~") {
-            in_fence = !in_fence;
-        }
-        let hashes = line.chars().take_while(|c| *c == '#').count();
-        let is_heading = !in_fence && (1..=6).contains(&hashes) && line[hashes..].starts_with(' ');
-        level.push(is_heading.then_some(hashes));
-    }
+    let mut code = CodeBlocks::default();
+    let level: Vec<Option<usize>> =
+        lines.iter().map(|line| if code.in_code(line) { None } else { heading(line).map(|(l, _)| l) }).collect();
+    let mut level = level;
     for i in (0..lines.len()).rev() {
         let Some(l) = level[i] else { continue };
         let next = (i + 1..lines.len()).find(|&j| !lines[j].trim().is_empty());
@@ -374,16 +358,12 @@ pub fn build(vault: &Vault, name: &str, opts: ExportOptions) -> Result<ExportPre
             m.name
         )));
     }
-    let cap = |s: &str| {
-        let mut c = s.chars();
-        c.next().map(|f| f.to_uppercase().chain(c).collect::<String>()).unwrap_or_default()
-    };
     let mut doc = format!(
         "# {} · writeup\n\n> {} · {} · retired · exported {}\n",
         m.name,
-        cap(m.os.as_str()),
-        cap(m.difficulty.as_str()),
-        Local::now().format("%Y-%m-%d")
+        capitalize(m.os.as_str()),
+        capitalize(m.difficulty.as_str()),
+        clock::today()
     );
     let mut section = |title: &str, text: String| {
         if !text.trim().is_empty() {
@@ -499,6 +479,24 @@ mod tests {
 
         let lean = build(&v, "Lame", ExportOptions { services: false, timeline: false, retro: false }).unwrap();
         assert!(!lean.text.contains("## Services") && !lean.text.contains("## Timeline") && !lean.text.contains("## Retrospective"));
+    }
+
+    #[test]
+    fn headings_inside_nested_fences_are_left_alone() {
+        let dir = tempfile::tempdir().unwrap();
+        let v = Vault::open(dir.path()).unwrap();
+        let pasted = crate::markdown::fenced("", "```
+# root shell banner
+```");
+        v.create_file("n.md", &format!("# N
+
+## Shell
+
+{pasted}
+")).unwrap();
+        assert_eq!(body(&v, "n.md", 1), format!("### Shell
+
+{pasted}"));
     }
 
     #[test]

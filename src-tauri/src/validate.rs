@@ -5,7 +5,8 @@
 use std::net::IpAddr;
 
 use crate::error::{AppError, Result};
-use crate::vault::{is_deceptive, validate_component};
+use crate::text::is_deceptive;
+use crate::vault::validate_component;
 
 fn invalid(field: &str, why: String) -> AppError {
     AppError::Rejected(format!("{field}: {why}"))

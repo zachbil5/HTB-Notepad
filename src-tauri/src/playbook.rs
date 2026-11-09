@@ -26,14 +26,16 @@ use std::collections::BTreeMap;
 
 use serde::{Deserialize, Serialize};
 
-use crate::boxes::{self, sanitize, Profile};
+use crate::boxes::{self, Profile};
 use crate::error::{AppError, Result};
 use crate::frontmatter::{self, Frontmatter, Value};
 use crate::references;
 use crate::services::{self, ServiceSummary};
 use crate::template::{self, Rendered, Var};
 use crate::validate;
-use crate::vault::{is_deceptive, Vault};
+use crate::markdown::{self, Fence};
+use crate::text::{is_deceptive, sanitize};
+use crate::vault::Vault;
 
 pub const PLAYBOOKS_DIR: &str = "playbooks";
 const MAX_CMD_BYTES: usize = 4096;
@@ -129,21 +131,7 @@ pub fn slug(s: &str) -> String {
 }
 
 fn list_value(fm: &Frontmatter, key: &str) -> Vec<String> {
-    let items = match fm.get(key) {
-        Some(Value::List(l)) => l.clone(),
-        Some(Value::Scalar(s)) if !s.is_empty() => vec![s.clone()],
-        _ => Vec::new(),
-    };
-    items.iter().map(|s| s.trim().to_ascii_lowercase()).filter(|s| !s.is_empty()).collect()
-}
-
-fn fence_len(line: &str) -> Option<usize> {
-    let n = line.trim_start().chars().take_while(|c| *c == '`').count();
-    (n >= 3).then_some(n)
-}
-
-fn closes(line: &str, open: usize) -> bool {
-    fence_len(line).is_some_and(|m| m >= open) && line.trim().chars().all(|c| c == '`')
+    fm.list(key).iter().map(|s| s.trim().to_ascii_lowercase()).collect()
 }
 
 fn parse_learn(s: &str) -> Vec<String> {
@@ -166,14 +154,8 @@ pub fn parse(path: &str, doc: &str) -> Result<Playbook> {
     let (fm, body) = frontmatter::split(doc).map_err(|e| AppError::Rejected(format!("{path}: {e}")))?;
     let fm = fm.unwrap_or_default();
     let stem = path.rsplit('/').next().unwrap_or(path).trim_end_matches(".md");
-    let id = match fm.get("id") {
-        Some(Value::Scalar(s)) if !s.is_empty() => slug(s),
-        _ => slug(stem),
-    };
-    let mut title = match fm.get("title") {
-        Some(Value::Scalar(s)) if !s.is_empty() => Some(s.clone()),
-        _ => None,
-    };
+    let id = slug(Some(fm.text("id")).filter(|s| !s.is_empty()).unwrap_or(stem));
+    let mut title = Some(fm.text("title")).filter(|s| !s.is_empty()).map(str::to_string);
 
     let fm_lines = doc[..doc.len() - body.len()].lines().count();
     let lines: Vec<&str> = doc.lines().collect();
@@ -182,7 +164,8 @@ pub fn parse(path: &str, doc: &str) -> Result<Playbook> {
     let mut i = fm_lines;
     while i < lines.len() {
         let line = lines[i];
-        if let Some(h) = line.strip_prefix("## ") {
+        let heading = markdown::heading(line);
+        if let Some((2, h)) = heading {
             if let Some(mut s) = cur.take() {
                 s.end = i;
                 steps.push(s);
@@ -197,13 +180,13 @@ pub fn parse(path: &str, doc: &str) -> Result<Playbook> {
                 end: lines.len(),
                 fence: None,
             });
-        } else if let Some(h) = line.strip_prefix("# ") {
+        } else if let Some((1, h)) = heading {
             if cur.is_none() && title.is_none() {
                 title = Some(h.trim().to_string());
             }
-        } else if let Some(n) = fence_len(line) {
+        } else if let Some(fence) = Fence::open(line) {
             let mut j = i + 1;
-            while j < lines.len() && !closes(lines[j], n) {
+            while j < lines.len() && !fence.is_closed_by(lines[j]) {
                 j += 1;
             }
             if let Some(s) = cur.as_mut().filter(|s| s.fence.is_none()) {
@@ -498,9 +481,7 @@ pub fn set_step_command(vault: &Vault, playbook_id: &str, step_id: &str, cmd: &s
     let block: Vec<String> = if cmd.trim().is_empty() {
         Vec::new()
     } else {
-        let longest = cmd.split(|c| c != '`').map(str::len).max().unwrap_or(0);
-        let fence = "`".repeat(longest.max(2) + 1);
-        std::iter::once(format!("{fence}bash")).chain(cmd.lines().map(str::to_string)).chain(std::iter::once(fence)).collect()
+        markdown::fenced("bash", cmd).lines().map(str::to_string).collect()
     };
     match step.fence {
         Some((a, b)) => {

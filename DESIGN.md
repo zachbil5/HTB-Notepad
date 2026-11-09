@@ -287,6 +287,8 @@ Take VM snapshots (Parrot or Kali) before each box, use a host-only network plus
 | Isolation hook (command allowlist) | `isolation/index.js` |
 | nmap parsing (DOCTYPE refusal, depth and size caps, field cleaning) | `src-tauri/src/scan.rs` |
 | Inbox (no link following, snapshot read) | `src-tauri/src/inbox.rs` |
+| Paste and banner cleaning (escape codes, controls, bidi/zero-width) | `src-tauri/src/text.rs` |
+| Code fences that pasted output can't break out of | `src-tauri/src/markdown.rs` |
 | Shell-safe templating | `src-tauri/src/template.rs` |
 | Reference URL allowlist | `src-tauri/src/references.rs` |
 | Search index (parameterised SQL, neutralised FTS queries) | `src-tauri/src/index.rs` |
@@ -407,16 +409,17 @@ Comments explain why, not what. Security-relevant choices name the DESIGN sectio
 
 Each phase is one commit, verified by the tests, the type check and an in-app smoke run.
 
-1. **Principles** (this section).
-2. **Rust shared helpers:**
-   - `markdown.rs` for code-fence and heading handling, now repeated in `index.rs`, `export.rs` and `playbook.rs`
-   - `text.rs` for cleaning and capitalising, now in `boxes.rs`, `scan.rs`, `loot.rs` and `export.rs`
-   - `clock.rs` for timestamps
-   - value getters on the frontmatter type, replacing the `scalar` copies in `boxes.rs` and `services.rs`
+1. **Principles** (this section). Done.
+2. **Rust shared helpers.** Done:
+   - `markdown.rs` holds code fences, headings and fence writing, which used to be repeated in `index.rs`, `export.rs`, `playbook.rs` and `boxes.rs`.
+   - Using one fence rule fixed a bug. The index and export used to toggle on any ```` ``` ```` line, so a ```` ``` ```` inside a longer fence (how pasted output is stored) ended the block early: headings in pasted output were demoted on export, and `[[links]]` inside code were indexed. Regression tests cover both.
+   - `text.rs` holds cleaning and capitalizing, which used to be in `boxes.rs`, `scan.rs`, `loot.rs`, `vault.rs` and `export.rs`.
+   - `clock.rs` holds timestamps and durations.
+   - `Frontmatter::scalar`, `text` and `list` replace the getter copies in `boxes.rs`, `services.rs` and `playbook.rs`.
 3. **Rust feature folders:**
    - split `boxes/`, `playbook/`, `scan/`, `vault/` and `commands/` into focused files
    - move redaction into `export/redact.rs` and starter content into `starter.rs`
-   - structure only; the existing tests check that behaviour stays the same
+   - structure only; the existing tests check that behavior stays the same
 4. **UI state modules:** move vault, note, box and UI state into `src/lib/state/*.svelte.ts`, leaving `App.svelte` as layout and wiring.
 5. **Component splits and shared UI classes:**
    - split `ImportScan` (paste and inbox tabs), `PlaybookPanel` (step), `LootPanel` (sections) and `BoxHeader` (chips, stepper, tabs)

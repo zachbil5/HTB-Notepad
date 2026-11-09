@@ -24,10 +24,10 @@
 
 use serde::{Deserialize, Serialize};
 
-use crate::boxes::{self, sanitize, BoxPatch};
+use crate::boxes::{self, BoxPatch};
 use crate::error::{AppError, Result};
 use crate::validate;
-use crate::vault::is_deceptive;
+use crate::text;
 
 const MAX_ROWS: usize = 1000;
 
@@ -71,9 +71,7 @@ pub struct LootView {
 /// One table cell / list item: no control or invisible characters, single
 /// line, length-capped.
 fn clean(s: &str, max: usize) -> String {
-    let s = sanitize(s);
-    let s: String = s.chars().filter(|c| !is_deceptive(*c)).map(|c| if c == '\n' || c == '\t' { ' ' } else { c }).collect();
-    s.trim().chars().take(max).collect()
+    text::one_line(s, max)
 }
 
 fn flag(s: &str) -> Result<String> {

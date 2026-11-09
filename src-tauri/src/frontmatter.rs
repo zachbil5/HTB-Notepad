@@ -30,6 +30,35 @@ impl Frontmatter {
         self.entries.iter().find(|(k, _)| k == key).map(|(_, v)| v)
     }
 
+    /// A single value; None when missing or empty. A list or map is an error
+    /// (for strictly checked notes such as box.md).
+    pub fn scalar(&self, key: &str) -> Result<Option<&str>, String> {
+        match self.get(key) {
+            None => Ok(None),
+            Some(Value::Scalar(s)) if s.is_empty() => Ok(None),
+            Some(Value::Scalar(s)) => Ok(Some(s)),
+            Some(_) => Err(format!("`{key}` must be a single value")),
+        }
+    }
+
+    /// A single value as text; "" when missing or not a single value (for
+    /// lenient reads, where a bad field just means "not set").
+    pub fn text(&self, key: &str) -> &str {
+        match self.get(key) {
+            Some(Value::Scalar(s)) => s,
+            _ => "",
+        }
+    }
+
+    /// A list, or a single value as a one-item list; empty items dropped.
+    pub fn list(&self, key: &str) -> Vec<&str> {
+        match self.get(key) {
+            Some(Value::List(l)) => l.iter().map(String::as_str).filter(|s| !s.trim().is_empty()).collect(),
+            Some(Value::Scalar(s)) if !s.trim().is_empty() => vec![s.as_str()],
+            _ => Vec::new(),
+        }
+    }
+
     /// Replace in place (keeping the key's position) or append.
     pub fn set(&mut self, key: &str, value: Value) {
         match self.entries.iter_mut().find(|(k, _)| k == key) {
@@ -108,14 +137,14 @@ pub fn parse(src: &str) -> Result<Frontmatter, String> {
                 if t == "-" {
                     list.push(String::new());
                 } else if let Some(item) = t.strip_prefix("- ") {
-                    list.push(scalar(item.trim(), n)?);
+                    list.push(parse_scalar(item.trim(), n)?);
                 } else {
                     let (k, v) = t.split_once(':').ok_or_else(|| format!("line {n}: expected `- item` or `key: value`"))?;
                     let k = k.trim();
                     if !valid_key(k) {
                         return Err(format!("line {n}: invalid key {k:?}"));
                     }
-                    map.push((k.to_string(), scalar(v.trim(), n)?));
+                    map.push((k.to_string(), parse_scalar(v.trim(), n)?));
                 }
             }
             match (list.is_empty(), map.is_empty()) {
@@ -127,7 +156,7 @@ pub fn parse(src: &str) -> Result<Frontmatter, String> {
         } else if rest.starts_with('[') {
             Value::List(inline_list(rest, lno)?)
         } else {
-            Value::Scalar(scalar(rest, lno)?)
+            Value::Scalar(parse_scalar(rest, lno)?)
         };
         fm.entries.push((key.to_string(), value));
     }
@@ -135,7 +164,7 @@ pub fn parse(src: &str) -> Result<Frontmatter, String> {
 }
 
 /// Parse a scalar: "double" (with \" \\ \n \t escapes), 'single' ('' escape) or plain.
-fn scalar(s: &str, lno: usize) -> Result<String, String> {
+fn parse_scalar(s: &str, lno: usize) -> Result<String, String> {
     let after_quote = |rest: &str| {
         let rest = rest.trim();
         if rest.is_empty() || rest.starts_with('#') {
@@ -214,7 +243,7 @@ fn inline_list(s: &str, lno: usize) -> Result<Vec<String>, String> {
                 cur.push(c);
             }
             (None, ',') => {
-                items.push(scalar(cur.trim(), lno)?);
+                items.push(parse_scalar(cur.trim(), lno)?);
                 cur.clear();
             }
             (_, c) => cur.push(c),
@@ -224,7 +253,7 @@ fn inline_list(s: &str, lno: usize) -> Result<Vec<String>, String> {
         return Err(format!("line {lno}: unterminated quote in list"));
     }
     if !cur.trim().is_empty() || !items.is_empty() {
-        items.push(scalar(cur.trim(), lno)?);
+        items.push(parse_scalar(cur.trim(), lno)?);
     }
     Ok(items)
 }

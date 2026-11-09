@@ -9,10 +9,9 @@ use quick_xml::events::{BytesStart, Event};
 use quick_xml::{Reader, XmlVersion};
 use serde::Serialize;
 
-use crate::boxes::sanitize;
 use crate::error::{AppError, Result};
 use crate::validate;
-use crate::vault::is_deceptive;
+use crate::text;
 
 pub const MAX_SCAN_BYTES: usize = 20 * 1024 * 1024;
 const MAX_XML_DEPTH: usize = 64;
@@ -61,10 +60,8 @@ pub struct ScanPreview {
 /// Banner text: strip escapes, control, invisible and backtick characters,
 /// collapse whitespace and cap the length.
 fn clean(s: &str, max: usize) -> String {
-    let s = sanitize(s);
-    let s: String = s.chars().filter(|c| !is_deceptive(*c) && *c != '`').collect();
-    let s = s.split_whitespace().collect::<Vec<_>>().join(" ");
-    s.chars().take(max).collect()
+    let s = text::one_line(s, usize::MAX).replace('`', "");
+    text::collapse_whitespace(&s).chars().take(max).collect()
 }
 
 /// nmap service names: lowercase [a-z0-9_-], "ssl/http" and tunnel=ssl → "https".

@@ -1,14 +1,15 @@
 //! Service notes (`boxes/<Name>/services/<port>-<service>.md`) and importing
 //! nmap results into a box.
 
-use chrono::Local;
 use serde::Serialize;
 
 use crate::boxes::{self, BoxPatch};
+use crate::clock::Moment;
 use crate::error::{AppError, Result};
 use crate::frontmatter::{self, Frontmatter, Value};
 use crate::scan::{self, Host, Service};
 use crate::vault::{Vault, MAX_NOTE_BYTES};
+use crate::{markdown, text};
 
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -29,28 +30,21 @@ pub struct ImportResult {
     pub scan_note: Option<String>,
 }
 
-fn scalar(fm: &Frontmatter, key: &str) -> String {
-    match fm.get(key) {
-        Some(Value::Scalar(s)) => s.clone(),
-        _ => String::new(),
-    }
-}
-
 /// Read one service note's frontmatter; `None` if it isn't a service note.
 pub fn read(vault: &Vault, path: &str) -> Option<ServiceSummary> {
     let doc = vault.read_note(path).ok()?;
     let (fm, _) = frontmatter::split(&doc).ok()?;
     let fm = fm?;
-    if scalar(&fm, "type") != "service" {
+    if fm.text("type") != "service" {
         return None;
     }
     let service = Service {
-        port: scalar(&fm, "port").parse().ok()?,
-        proto: scalar(&fm, "proto"),
-        service: scalar(&fm, "service"),
-        product: scalar(&fm, "product"),
-        version: scalar(&fm, "version"),
-        extra: scalar(&fm, "extra"),
+        port: fm.text("port").to_string().parse().ok()?,
+        proto: fm.text("proto").to_string(),
+        service: fm.text("service").to_string(),
+        product: fm.text("product").to_string(),
+        version: fm.text("version").to_string(),
+        extra: fm.text("extra").to_string(),
     };
     // Hand-edited values are re-normalised the same way scan input is.
     let clean = scan::normalise(service)?;
@@ -166,15 +160,15 @@ pub fn import(vault: &Vault, box_name: &str, raw: &str, source: &str) -> Result<
     }
 
     // Keep the raw output for reference (sanitized, fenced).
-    let stamp = Local::now();
-    let body = boxes::fenced("", boxes::sanitize(raw).trim_end());
+    let stamp = Moment::now();
+    let body = markdown::fenced("", text::sanitize(raw).trim_end());
     let scan_note = if body.len() + 512 < MAX_NOTE_BYTES as usize {
         let scans = format!("boxes/{}/scans", bx.meta.name);
         if !vault.dir_exists(&scans) {
             vault.create_folder(&format!("boxes/{}", bx.meta.name), "scans")?;
         }
-        let doc = format!("# nmap · {}\n\nSource: {source} ({} format)\n\n{body}\n", stamp.format("%Y-%m-%d %H:%M"), preview.format);
-        let base = format!("{scans}/{}-nmap", stamp.format("%Y%m%d-%H%M%S"));
+        let doc = format!("# nmap · {}\n\nSource: {source} ({} format)\n\n{body}\n", stamp.minute(), preview.format);
+        let base = format!("{scans}/{}-nmap", stamp.file_stamp());
         let mut saved = None;
         for n in 1..=50 {
             let path = if n == 1 { format!("{base}.md") } else { format!("{base}-{n}.md") };

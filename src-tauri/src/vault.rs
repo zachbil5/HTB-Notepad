@@ -10,6 +10,7 @@ use std::time::{Duration, SystemTime, UNIX_EPOCH};
 use serde::Serialize;
 
 use crate::error::{AppError, Result};
+use crate::text::is_deceptive;
 
 pub const MAX_NOTE_BYTES: u64 = 10 * 1024 * 1024;
 const MAX_REL_PATH: usize = 1024;
@@ -54,11 +55,6 @@ pub fn is_link(meta: &Metadata) -> bool {
 
 fn is_md(name: &str) -> bool {
     name.to_ascii_lowercase().ends_with(".md")
-}
-
-/// Bidi overrides and zero-width characters can disguise a name (DESIGN §6.5).
-pub fn is_deceptive(ch: char) -> bool {
-    matches!(ch, '\u{200B}'..='\u{200F}' | '\u{202A}'..='\u{202E}' | '\u{2066}'..='\u{2069}' | '\u{FEFF}')
 }
 
 /// Validate a single path component (file or folder name).
