@@ -343,3 +343,82 @@ Notes:
   - `schema_matches_frontend`: `schema.ts` and `paths.ts`.
   - `api_types_match_rust_json`: every response type's JSON fields equal its interface in `api.ts`, built from real calls on a temporary vault.
 - `npm audit` reports 2 low-severity advisories in `deepmerge`, pulled in by `@sveltejs/vite-plugin-svelte`. It's build-time only, nothing in the shipped app uses it, and there's no fix upstream yet. Re-check on upgrades.
+
+## 10. Code organization
+
+The aim is a repo you can read one file at a time: each file has one clear job, every rule lives in one place, and the code follows the conventions Svelte 5 is built around. New code follows these rules, and existing code is brought in line in phases (§10.9).
+
+### 10.1 One job per file
+
+- A file's name says what it does, and it opens with a one-line comment stating its purpose and what it doesn't own.
+- A file over about 300 lines of code (tests not counted) is a sign it does more than one job: split it.
+
+### 10.2 One home for every rule
+
+- Each piece of logic lives in exactly one module, and everything else imports it.
+- Copy-paste is allowed once: the second time something is needed, it moves into a shared module.
+- Rules shared between Rust and the UI (choice lists, paths, IPC commands, response types) are kept in step by contract tests (§9), not by care.
+
+### 10.3 Layers, with dependencies pointing one way
+
+- **Rust:**
+  - pure core (parsing, validation, rendering; no file access)
+  - → vault storage (the only code that touches files)
+  - → features (boxes, playbooks, scans, loot, export)
+  - → `commands/` (the IPC layer)
+- **UI:**
+  - `api/` (typed calls to Rust)
+  - → `state/` (shared reactive state)
+  - → components
+  - → `App.svelte` (puts it together)
+- Lower layers never import higher ones.
+
+### 10.4 Group by feature
+
+When a feature grows past one file it becomes a folder of focused files (for example `boxes/model.rs`, `boxes/store.rs`, `boxes/timeline.rs`; `components/box/…`), not a folder of "all the parsers" or "all the helpers".
+
+### 10.5 Thin edges
+
+- IPC commands only check input, call one feature function and convert errors. Business logic never lives in a command.
+- Components only show state and report what the user did through callback props. The work happens in state modules and in Rust.
+
+### 10.6 Svelte 5 conventions
+
+- Runes only: `$state`, `$derived`, `$props`, `$bindable`. No stores or `createEventDispatcher` in new code.
+- `$derived` for anything computed. `$effect` only to sync with the outside world (loading from Rust, timers, DOM APIs), with `untrack` where a dependency must not re-trigger it.
+- Shared state lives in `.svelte.ts` modules (classes with `$state` fields) instead of being passed down through layers of props.
+- Components take props in and report out through callback props (`onsave`, `onopen`). Composition uses snippets.
+- Styling:
+  - colours and sizes are variables in `app.css`, so themes work everywhere
+  - shared classes (buttons, badges, form rows) live in `app.css`
+  - components keep only the scoped styles that are theirs
+
+### 10.7 Tests
+
+- Tests sit next to the code they test (`#[cfg(test)] mod tests`), moving to a sibling `tests.rs` when long.
+- Pure core functions are tested without a vault; features are tested on a temporary vault.
+- Boundaries between Rust and the UI have contract tests.
+
+### 10.8 Comments
+
+Comments explain why, not what. Security-relevant choices name the DESIGN section that motivates them (for example "DESIGN §6.5").
+
+### 10.9 Bringing the current code in line
+
+Each phase is one commit, verified by the tests, the type check and an in-app smoke run.
+
+1. **Principles** (this section).
+2. **Rust shared helpers:**
+   - `markdown.rs` for code-fence and heading handling, now repeated in `index.rs`, `export.rs` and `playbook.rs`
+   - `text.rs` for cleaning and capitalising, now in `boxes.rs`, `scan.rs`, `loot.rs` and `export.rs`
+   - `clock.rs` for timestamps
+   - value getters on the frontmatter type, replacing the `scalar` copies in `boxes.rs` and `services.rs`
+3. **Rust feature folders:**
+   - split `boxes/`, `playbook/`, `scan/`, `vault/` and `commands/` into focused files
+   - move redaction into `export/redact.rs` and starter content into `starter.rs`
+   - structure only; the existing tests check that behaviour stays the same
+4. **UI state modules:** move vault, note, box and UI state into `src/lib/state/*.svelte.ts`, leaving `App.svelte` as layout and wiring.
+5. **Component splits and shared UI classes:**
+   - split `ImportScan` (paste and inbox tabs), `PlaybookPanel` (step), `LootPanel` (sections) and `BoxHeader` (chips, stepper, tabs)
+   - move `.badge`, `.check`, `.muted`, `.error` and the dialog footer into `app.css`
+6. **Folder layout:** arrange `src/lib/` as `api/`, `state/` and `components/{app,box,editor,fx,common}/`, add a `$lib` import alias, and split `api.ts` into types and calls.
