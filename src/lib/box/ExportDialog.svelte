@@ -70,14 +70,26 @@
       <label class="check"><input type="checkbox" bind:checked={options.timeline} /><span>Timeline</span></label>
     </div>
     <p class="muted small">
-      Never included: loot.md. Redacted everywhere: every password, hash, cracked value and flag from your loot, plus any
-      32-character hex string.
+      Never included: loot.md. Redacted everywhere: every password, hash, cracked value and flag from your loot, plus
+      private keys, crypt/Kerberos/NetNTLM hashes and hex hashes or flags, even if they aren't in your loot.
     </p>
     {#if preview}
       <div class="meta">
         <span>{words} words</span>
-        <span class:hot={preview.redactions > 0}>{preview.redactions} value{preview.redactions === 1 ? '' : 's'} redacted</span>
+        <span class:hot={preview.redactions > 0}>
+          {preview.redactions} value{preview.redactions === 1 ? '' : 's'} redacted{preview.kinds.length
+            ? ` (${preview.kinds.map(([k, n]) => `${k} ×${n}`).join(', ')})`
+            : ''}
+        </span>
       </div>
+      {#if preview.warnings.length}
+        <div class="warnings" role="note">
+          <b>Check before publishing:</b>
+          <ul>
+            {#each preview.warnings as w (w)}<li>{w}</li>{/each}
+          </ul>
+        </div>
+      {/if}
       <pre class="preview">{preview.text}</pre>
     {/if}
     {#if error}<p class="error">{error}</p>{/if}
@@ -99,6 +111,20 @@
   }
   .muted {
     color: var(--muted);
+  }
+  .warnings {
+    margin: 0 0 8px;
+    padding: 8px 10px;
+    border: 1px solid color-mix(in srgb, var(--danger) 45%, transparent);
+    border-radius: 6px;
+    background: color-mix(in srgb, var(--danger) 8%, transparent);
+    font-size: 12px;
+  }
+  .warnings ul {
+    margin: 4px 0 0;
+    padding-left: 18px;
+    font-family: var(--font-mono);
+    overflow-wrap: anywhere;
   }
   .small {
     font-size: 12px;

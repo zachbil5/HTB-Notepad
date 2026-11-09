@@ -32,12 +32,27 @@ pub struct AppState {
     inbox_snapshot: Mutex<Option<(String, String)>>,
     /// Search/link index for the open vault (None if it couldn't be opened).
     index: Mutex<Option<Index>>,
+    /// Serialises every command that changes vault files. They read a note,
+    /// change it and write it back, so two at once could lose an update.
+    writes: Mutex<()>,
     pub closing: AtomicBool,
 }
 
 impl AppState {
     fn current(&self) -> Result<Arc<Vault>> {
         self.vault.lock().map_err(|_| AppError::Other("state lock poisoned".into()))?.clone().ok_or(AppError::NoVault)
+    }
+
+    /// Run a change to vault files: one at a time, and the index is marked
+    /// stale *after* the write so a query can't cache the old content.
+    fn mutate<T>(&self, f: impl FnOnce(&Vault) -> Result<T>) -> Result<T> {
+        let vault = self.current()?;
+        let result = {
+            let _one_at_a_time = self.writes.lock().map_err(|_| AppError::Other("state lock poisoned".into()))?;
+            f(&vault)
+        };
+        self.touch();
+        result
     }
 
     /// The vault changed: the index re-syncs before its next query.
@@ -118,27 +133,22 @@ pub async fn read_note(state: State<'_, AppState>, path: String) -> Result<Strin
 
 #[tauri::command]
 pub async fn write_note(state: State<'_, AppState>, path: String, content: String) -> Result<()> {
-    state.touch();
-    state.current()?.write_note(&path, &content)
+    state.mutate(|v| v.write_note(&path, &content))
 }
 
 #[tauri::command]
 pub async fn create_note(state: State<'_, AppState>, parent: String, name: String) -> Result<String> {
-    state.touch();
-    state.current()?.create_note(&parent, &name)
+    state.mutate(|v| v.create_note(&parent, &name))
 }
 
 #[tauri::command]
 pub async fn create_folder(state: State<'_, AppState>, parent: String, name: String) -> Result<String> {
-    state.touch();
-    state.current()?.create_folder(&parent, &name)
+    state.mutate(|v| v.create_folder(&parent, &name))
 }
 
 #[tauri::command]
 pub async fn create_box(state: State<'_, AppState>, input: NewBox) -> Result<BoxView> {
-    state.touch();
-    let vault = state.current()?;
-    boxes::create(&vault, input)
+    state.mutate(|v| boxes::create(v, input))
 }
 
 #[tauri::command]
@@ -149,16 +159,12 @@ pub async fn get_box(state: State<'_, AppState>, name: String) -> Result<BoxView
 
 #[tauri::command]
 pub async fn update_box(state: State<'_, AppState>, name: String, patch: BoxPatch) -> Result<BoxView> {
-    state.touch();
-    let vault = state.current()?;
-    boxes::update(&vault, &name, patch)
+    state.mutate(|v| boxes::update(v, &name, patch))
 }
 
 #[tauri::command]
 pub async fn append_timeline(state: State<'_, AppState>, name: String, kind: LogKind, text: String) -> Result<()> {
-    state.touch();
-    let vault = state.current()?;
-    boxes::log(&vault, &name, kind, &text)
+    state.mutate(|v| boxes::log(v, &name, kind, &text))
 }
 
 /// Called by the frontend once pending edits are flushed.
@@ -176,9 +182,7 @@ pub async fn preview_scan(text: String) -> Result<ScanPreview> {
 
 #[tauri::command]
 pub async fn import_scan(state: State<'_, AppState>, name: String, text: String) -> Result<ImportResult> {
-    state.touch();
-    let vault = state.current()?;
-    services::import(&vault, &name, &text, "pasted output")
+    state.mutate(|v| services::import(v, &name, &text, "pasted output"))
 }
 
 #[tauri::command]
@@ -189,23 +193,17 @@ pub async fn get_guide(state: State<'_, AppState>, name: String, path: String) -
 
 #[tauri::command]
 pub async fn set_step_state(state: State<'_, AppState>, path: String, key: String, step_state: StepState) -> Result<()> {
-    state.touch();
-    let vault = state.current()?;
-    playbook::set_step_state(&vault, &path, &key, step_state)
+    state.mutate(|v| playbook::set_step_state(v, &path, &key, step_state))
 }
 
 #[tauri::command]
 pub async fn set_step_command(state: State<'_, AppState>, playbook: String, step: String, cmd: String) -> Result<()> {
-    state.touch();
-    let vault = state.current()?;
-    playbook::set_step_command(&vault, &playbook, &step, &cmd)
+    state.mutate(|v| playbook::set_step_command(v, &playbook, &step, &cmd))
 }
 
 #[tauri::command]
 pub async fn seed_playbooks(state: State<'_, AppState>) -> Result<usize> {
-    state.touch();
-    let vault = state.current()?;
-    playbook::seed(&vault)
+    state.mutate(playbook::seed)
 }
 
 /// Open a built-in reference in the system browser. Only URLs from the
@@ -290,15 +288,13 @@ pub async fn preview_inbox(app: AppHandle, state: State<'_, AppState>, file: Str
 
 #[tauri::command]
 pub async fn import_inbox(app: AppHandle, state: State<'_, AppState>, name: String, file: String) -> Result<ImportResult> {
-    state.touch();
     let inbox = open_inbox(&app, &state)?;
     let snapshot = state.inbox_snapshot.lock().map_err(|_| AppError::Other("state lock poisoned".into()))?.take();
     let text = match snapshot {
         Some((f, text)) if f == file => text,
         _ => return Err(AppError::Rejected("preview the file before importing it".into())),
     };
-    let vault = state.current()?;
-    let result = services::import(&vault, &name, &text, &format!("inbox file {file}"))?;
+    let result = state.mutate(|v| services::import(v, &name, &text, &format!("inbox file {file}")))?;
     inbox.remove(&file)?;
     Ok(result)
 }
@@ -334,9 +330,7 @@ pub async fn get_loot(state: State<'_, AppState>, name: String) -> Result<LootVi
 
 #[tauri::command]
 pub async fn save_loot(state: State<'_, AppState>, name: String, loot: Loot) -> Result<LootView> {
-    state.touch();
-    let vault = state.current()?;
-    loot::save(&vault, &name, &loot)
+    state.mutate(|v| loot::save(v, &name, &loot))
 }
 
 // ---- M4: progress, writeup export ----
@@ -396,4 +390,45 @@ pub async fn export_save(app: AppHandle, state: State<'_, AppState>, name: Strin
     }
     crate::vault::atomic_write(&path, preview.text.as_bytes())?;
     Ok(Some(display_path(&path)))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::collections::BTreeMap;
+
+    #[test]
+    fn concurrent_changes_are_not_lost() {
+        let dir = tempfile::tempdir().unwrap();
+        let vault = Vault::open(dir.path()).unwrap();
+        let input = NewBox {
+            name: "Lame".into(),
+            ip: "10.10.10.3".into(),
+            domain: String::new(),
+            hosts: vec![],
+            os: boxes::Os::Linux,
+            difficulty: boxes::Difficulty::Easy,
+            profile: boxes::Profile::Parrot,
+            vars: BTreeMap::new(),
+        };
+        boxes::create(&vault, input).unwrap();
+        let state = Arc::new(AppState::default());
+        *state.vault.lock().unwrap() = Some(Arc::new(vault));
+
+        let threads: Vec<_> = (0..8)
+            .map(|t| {
+                let state = Arc::clone(&state);
+                std::thread::spawn(move || {
+                    for i in 0..25 {
+                        state.mutate(|v| boxes::log(v, "Lame", LogKind::Note, &format!("entry {t}-{i}"))).unwrap();
+                    }
+                })
+            })
+            .collect();
+        for t in threads {
+            t.join().unwrap();
+        }
+        let timeline = state.current().unwrap().read_note("boxes/Lame/timeline.md").unwrap();
+        assert_eq!(timeline.matches("entry ").count(), 200, "every entry survives");
+    }
 }

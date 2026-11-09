@@ -65,7 +65,7 @@ vault/
   .index/index.db     cache (gitignored, rebuildable)
 ```
 
-Saves are atomic: write to a temp file, fsync, then rename.
+Saves are atomic: write to a temp file, fsync, then rename. Commands that change vault files run one at a time (a vault-wide write lock), because most of them read a note, change it and write it back.
 
 ### 4.1 box.md frontmatter (M1)
 
@@ -156,6 +156,7 @@ Later: per-tool fallbacks and a copy-paste "verify environment" check (deferred 
 - **Search (Ctrl+K):** one palette for note names, commands and full-text matches.
   - Full text comes from SQLite FTS5 in `.index/index.db`. It's a cache: delete it any time and it rebuilds. It updates incrementally (only notes whose mtime or size changed are re-read) and re-syncs before queries, so edits made in Obsidian are picked up too.
   - What you type is turned into quoted prefix terms, so FTS syntax in a query can't do anything. Every query is parameterised.
+  - `loot.md` is indexed by title only, so search snippets and backlink context never show secrets.
 - **Wikilinks:**
   - **Ctrl+click** (or Ctrl+Enter) follows `[[Name]]`, `[[folder/Name]]`, `[[Name#heading|alias]]`.
   - A link to a note that doesn't exist yet creates `techniques/Name.md` from a short template.
@@ -175,7 +176,9 @@ Later: per-tool fallbacks and a copy-paste "verify environment" check (deferred 
 - **Writeup export (⇪ Export):**
   - Only for boxes marked **retired**, and marking one retired requires ticking an explicit "I've checked it's retired on HTB" box.
   - Includes the box notes and optionally service notes, the retrospective and the timeline. Frontmatter is dropped, wikilinks become plain text, and empty template sections are removed.
-  - `loot.md` is never included. Every loot value (passwords, hashes, cracked values, flags) and any 32-char hex string is replaced with `[REDACTED]`.
+  - `loot.md` is never included. Every loot value (passwords, hashes, cracked values, flags) is replaced with `[REDACTED]`: values of 4+ characters wherever they appear, 3-character values as whole words. Shorter ones are listed as a warning.
+  - Secret-shaped text is redacted even if it isn't in the loot: private-key blocks, crypt/Kerberos hashes (`$6$…`, `$krb5tgs$…`), NetNTLM responses, and 32/40/64/128-character hex (flags, MD5/NTLM, SHA).
+  - The preview shows what kinds were redacted and lists lines that still look like `password: value`, so you can check them before publishing.
   - The preview shows the redaction count. Saving uses a native Save dialog in Rust; the webview still has no file-write access.
 
 ## 5.5 Effects and themes (M5)
@@ -287,7 +290,7 @@ Take VM snapshots (Parrot or Kali) before each box, use a host-only network plus
 | Writeup export (retired-only guard, redaction) | `src-tauri/src/export.rs` |
 | CSP | `src-tauri/tauri.conf.json` |
 
-When you add a command, update all four of the first places, or the call is refused.
+When you add a command, add it to `main.rs`, `build.rs`, `capabilities/main.json`, `isolation/index.js` and `src/lib/api.ts`. The `command_lists_agree` test fails if any of them disagree.
 
 ## 7. Performance budgets
 

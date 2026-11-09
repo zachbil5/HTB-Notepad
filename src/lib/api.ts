@@ -60,6 +60,10 @@ export interface ExportOptions {
 export interface ExportPreview {
   text: string;
   redactions: number;
+  /** What was redacted: [kind, count]. */
+  kinds: [string, number][];
+  /** Lines worth checking by hand before publishing. */
+  warnings: string[];
   fileName: string;
 }
 

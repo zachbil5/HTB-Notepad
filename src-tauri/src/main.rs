@@ -85,3 +85,62 @@ fn main() {
         .run(tauri::generate_context!())
         .expect("error while running HTB Notepad");
 }
+
+/// The IPC surface is declared in five places (DESIGN §6.9). A command that is
+/// missing from any of them fails only at runtime, so check they all agree.
+#[cfg(test)]
+mod command_list_tests {
+    use std::collections::BTreeSet;
+
+    fn between<'a>(text: &'a str, start: &str, end: &str) -> &'a str {
+        let from = text.find(start).unwrap_or_else(|| panic!("{start:?} not found")) + start.len();
+        let to = text[from..].find(end).unwrap_or_else(|| panic!("{end:?} not found")) + from;
+        &text[from..to]
+    }
+
+    /// Every '…' or "…" string in `text`.
+    fn quoted(text: &str) -> BTreeSet<String> {
+        let mut out = BTreeSet::new();
+        let mut chars = text.char_indices();
+        while let Some((i, c)) = chars.next() {
+            if c == '\'' || c == '"' {
+                if let Some(len) = text[i + 1..].find(c) {
+                    out.insert(text[i + 1..i + 1 + len].to_string());
+                    chars.nth(len);
+                }
+            }
+        }
+        out
+    }
+
+    #[test]
+    fn command_lists_agree() {
+        let handler: BTreeSet<String> = between(include_str!("main.rs"), "generate_handler![", "]")
+            .split(',')
+            .filter_map(|c| c.trim().strip_prefix("commands::").map(str::to_string))
+            .collect();
+        let build = quoted(between(include_str!("../build.rs"), ".commands(&[", "]"));
+        let caps: BTreeSet<String> = quoted(between(include_str!("../capabilities/main.json"), "\"permissions\"", "]"))
+            .into_iter()
+            .filter(|p| p != ": [")
+            .filter_map(|p| p.strip_prefix("allow-").map(|c| c.replace('-', "_")))
+            .collect();
+        let isolation = quoted(between(include_str!("../../isolation/index.js"), "new Set([", "])"));
+        let api_src = include_str!("../../src/lib/api.ts");
+        let api: BTreeSet<String> = api_src
+            .match_indices("invoke")
+            .filter_map(|(i, _)| {
+                let rest = &api_src[i + "invoke".len()..];
+                let rest = if rest.starts_with('<') { &rest[rest.find(">('")? + 1..] } else { rest };
+                let name = rest.strip_prefix("('")?;
+                Some(name[..name.find('\'')?].to_string())
+            })
+            .collect();
+
+        assert!(handler.len() > 20, "parsed {} handler commands", handler.len());
+        assert_eq!(build, handler, "build.rs AppManifest vs main.rs generate_handler!");
+        assert_eq!(caps, handler, "capabilities/main.json vs main.rs");
+        assert_eq!(isolation, handler, "isolation/index.js ALLOWED vs main.rs");
+        assert_eq!(api, handler, "src/lib/api.ts invoke calls vs main.rs");
+    }
+}

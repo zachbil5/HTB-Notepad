@@ -16,7 +16,7 @@ use serde::Serialize;
 use crate::error::{AppError, Result};
 use crate::vault::{is_link, Vault};
 
-const SCHEMA_VERSION: &str = "1";
+const SCHEMA_VERSION: &str = "2"; // 2: loot.md indexed by title only
 const RESYNC_AFTER: Duration = Duration::from_secs(2);
 const MAX_TERMS: usize = 10;
 
@@ -65,6 +65,12 @@ fn box_of(path: &str) -> Option<String> {
         (Some("boxes"), Some(name), Some(_)) => Some(name.to_string()),
         _ => None,
     }
+}
+
+/// Loot notes hold secrets: they're indexed by title only, so search
+/// snippets and backlink context never show passwords or flags.
+fn is_loot(path: &str) -> bool {
+    box_of(path).is_some() && path.rsplit('/').next().is_some_and(|f| f.eq_ignore_ascii_case("loot.md"))
 }
 
 fn stem(path: &str) -> &str {
@@ -215,6 +221,7 @@ impl Index {
             let Ok(text) = vault.read_note(path) else { continue }; // unreadable or too large
             let text: String = text.chars().filter(|c| *c != '\u{2}' && *c != '\u{3}').collect();
             let title = title_of(path, &text);
+            let text = if is_loot(path) { String::new() } else { text };
             let id = match existing {
                 Some((id, _, _)) => {
                     tx.execute(
@@ -416,6 +423,27 @@ mod tests {
         let summary: Vec<(&str, Vec<&str>)> =
             usage.iter().map(|t| (t.title.as_str(), t.boxes.iter().map(String::as_str).collect())).collect();
         assert_eq!(summary, [("SUID abuse", vec!["Active", "Lame"]), ("Kerberoasting", vec!["Active"])]);
+    }
+
+    #[test]
+    fn loot_is_not_searchable() {
+        let (_d, v, mut idx) = setup();
+        v.create_file(
+            "boxes/Lame/loot.md",
+            "# Lame · Loot
+
+| smb | makis | Hunter2Secret | share |
+
+See [[SUID abuse]].
+",
+        )
+        .unwrap();
+        idx.sync(&v).unwrap();
+        assert!(idx.search("Hunter2Secret", 10).unwrap().is_empty());
+        assert!(idx.search("makis", 10).unwrap().is_empty());
+        let titles: Vec<_> = idx.search("loot", 10).unwrap().into_iter().map(|h| (h.path, h.snippet)).collect();
+        assert!(titles.iter().all(|(_, snip)| !snip.contains("Hunter2")), "{titles:?}");
+        assert!(idx.backlinks("techniques/SUID abuse.md").unwrap().iter().all(|b| !b.path.ends_with("loot.md")));
     }
 
     #[test]

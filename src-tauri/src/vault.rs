@@ -78,10 +78,10 @@ pub fn validate_component(c: &str) -> Result<()> {
         return bad("contains a forbidden character");
     }
     let stem = c.split('.').next().unwrap_or("").trim_end().to_ascii_uppercase();
-    let device = matches!(stem.as_str(), "CON" | "PRN" | "AUX" | "NUL")
-        || (stem.len() == 4
-            && (stem.starts_with("COM") || stem.starts_with("LPT"))
-            && stem.as_bytes()[3].is_ascii_digit());
+    // COM¹-³ / LPT¹-³ (superscript digits) are device names on Windows too.
+    let numbered = (stem.starts_with("COM") || stem.starts_with("LPT"))
+        && matches!(&stem[3..], "0" | "1" | "2" | "3" | "4" | "5" | "6" | "7" | "8" | "9" | "\u{b9}" | "\u{b2}" | "\u{b3}");
+    let device = numbered || matches!(stem.as_str(), "CON" | "PRN" | "AUX" | "NUL" | "CONIN$" | "CONOUT$");
     if device {
         return bad("reserved device name");
     }
@@ -416,7 +416,7 @@ mod tests {
     #[test]
     fn rejects_bad_components() {
         for bad in ["", ".", "..", ".git", "a/b", "a\\b", "C:", "con", "NUL.md", "com1.txt", "x ", " x", "x.",
-            "a\u{202E}gpj.md", "zero\u{200B}width", "tab\tname", "q?", "*"]
+            "a\u{202E}gpj.md", "zero\u{200B}width", "tab\tname", "q?", "*", "COM\u{b9}", "lpt\u{b3}.md", "CONIN$", "conout$.md"]
         {
             assert!(validate_component(bad).is_err(), "{bad:?} should be rejected");
         }
