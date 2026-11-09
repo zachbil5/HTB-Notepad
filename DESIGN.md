@@ -281,22 +281,25 @@ Take VM snapshots (Parrot or Kali) before each box, use a host-only network plus
 
 | Control | File |
 |---|---|
-| Path validation, link refusal, atomic writes | `src-tauri/src/vault.rs` (unit-tested) |
-| IPC surface | `src-tauri/src/commands.rs` |
+| Path validation, link refusal | `src-tauri/src/vault/path.rs` (tests in `vault/tests.rs`) |
+| Atomic writes | `src-tauri/src/vault/atomic.rs` |
+| IPC surface | `src-tauri/src/commands/` (one file per feature; shared state and the write lock in `commands/state.rs`) |
 | Per-command permissions | `src-tauri/build.rs` + `src-tauri/capabilities/main.json` |
 | Isolation hook (command allowlist) | `isolation/index.js` |
-| nmap parsing (DOCTYPE refusal, depth and size caps, field cleaning) | `src-tauri/src/scan.rs` |
+| nmap parsing (DOCTYPE refusal, depth and size caps) | `src-tauri/src/scan/xml.rs`, `scan/plain.rs` |
+| Scan field cleaning | `src-tauri/src/scan/model.rs` |
 | Inbox (no link following, snapshot read) | `src-tauri/src/inbox.rs` |
 | Paste and banner cleaning (escape codes, controls, bidi/zero-width) | `src-tauri/src/text.rs` |
 | Code fences that pasted output can't break out of | `src-tauri/src/markdown.rs` |
 | Shell-safe templating | `src-tauri/src/template.rs` |
 | Reference URL allowlist | `src-tauri/src/references.rs` |
-| Search index (parameterised SQL, neutralised FTS queries) | `src-tauri/src/index.rs` |
-| Loot parsing and cleaning, flag validation | `src-tauri/src/loot.rs` |
-| Writeup export (retired-only guard, redaction) | `src-tauri/src/export.rs` |
+| Search index (parameterised SQL, neutralised FTS queries, loot kept out) | `src-tauri/src/index/store.rs`, `index/query.rs` |
+| Loot cleaning and flag validation | `src-tauri/src/loot/model.rs` |
+| Writeup export (retired-only guard) | `src-tauri/src/export.rs` |
+| Writeup redaction and secret warnings | `src-tauri/src/export/redact.rs` |
 | CSP | `src-tauri/tauri.conf.json` |
 
-When you add a command, add it to `main.rs`, `build.rs`, `capabilities/main.json`, `isolation/index.js` and `src/lib/api.ts`. The `command_lists_agree` test fails if any of them disagree.
+When you add a command, put it in the matching `commands/<feature>.rs` and add it to `main.rs` (as `commands::<feature>::name`), `build.rs`, `capabilities/main.json`, `isolation/index.js` and `src/lib/api.ts`. The `command_lists_agree` test fails if any of them disagree.
 
 ## 7. Performance budgets
 
@@ -416,10 +419,13 @@ Each phase is one commit, verified by the tests, the type check and an in-app sm
    - `text.rs` holds cleaning and capitalizing, which used to be in `boxes.rs`, `scan.rs`, `loot.rs`, `vault.rs` and `export.rs`.
    - `clock.rs` holds timestamps and durations.
    - `Frontmatter::scalar`, `text` and `list` replace the getter copies in `boxes.rs`, `services.rs` and `playbook.rs`.
-3. **Rust feature folders:**
-   - split `boxes/`, `playbook/`, `scan/`, `vault/` and `commands/` into focused files
-   - move redaction into `export/redact.rs` and starter content into `starter.rs`
-   - structure only; the existing tests check that behavior stays the same
+3. **Rust feature folders.** Done:
+   - `boxes/`, `playbook/`, `scan/`, `vault/`, `index/`, `loot/` and `commands/` are folders of focused files.
+   - Each `x.rs` is a short facade: module docs, the list of parts, and the public API it re-exports. Callers outside a feature don't change, and helpers internal to a feature are `pub(super)`.
+   - Redaction is in `export/redact.rs`.
+   - Everything the app ships and writes into vaults (first-run layout, starter playbooks, profiles and templates, built-in fallbacks) is in `starter.rs`.
+   - Tests moved with their code. The existing tests, unchanged, check that behavior stayed the same.
+   - No Rust file has more than about 230 lines of code. `frontmatter.rs` (about 300) stays whole: a parser and its writer are one job.
 4. **UI state modules:** move vault, note, box and UI state into `src/lib/state/*.svelte.ts`, leaving `App.svelte` as layout and wiring.
 5. **Component splits and shared UI classes:**
    - split `ImportScan` (paste and inbox tabs), `PlaybookPanel` (step), `LootPanel` (sections) and `BoxHeader` (chips, stepper, tabs)

@@ -15,6 +15,7 @@ mod playbook;
 mod references;
 mod scan;
 mod services;
+mod starter;
 mod template;
 mod text;
 mod validate;
@@ -36,37 +37,37 @@ fn main() {
         .plugin(tauri_plugin_opener::init())
         .manage(AppState::default())
         .invoke_handler(tauri::generate_handler![
-            commands::pick_vault,
-            commands::open_last_vault,
-            commands::list_tree,
-            commands::read_note,
-            commands::write_note,
-            commands::create_note,
-            commands::create_folder,
-            commands::create_box,
-            commands::get_box,
-            commands::update_box,
-            commands::append_timeline,
-            commands::preview_scan,
-            commands::import_scan,
-            commands::get_guide,
-            commands::set_step_state,
-            commands::set_step_command,
-            commands::seed_playbooks,
-            commands::open_reference,
-            commands::pick_inbox,
-            commands::list_inbox,
-            commands::preview_inbox,
-            commands::import_inbox,
-            commands::search,
-            commands::backlinks,
-            commands::resolve_link,
-            commands::get_loot,
-            commands::save_loot,
-            commands::get_progress,
-            commands::export_preview,
-            commands::export_save,
-            commands::close_window,
+            commands::vault::pick_vault,
+            commands::vault::open_last_vault,
+            commands::vault::list_tree,
+            commands::vault::read_note,
+            commands::vault::write_note,
+            commands::vault::create_note,
+            commands::vault::create_folder,
+            commands::boxes::create_box,
+            commands::boxes::get_box,
+            commands::boxes::update_box,
+            commands::boxes::append_timeline,
+            commands::scan::preview_scan,
+            commands::scan::import_scan,
+            commands::guide::get_guide,
+            commands::guide::set_step_state,
+            commands::guide::set_step_command,
+            commands::guide::seed_playbooks,
+            commands::guide::open_reference,
+            commands::scan::pick_inbox,
+            commands::scan::list_inbox,
+            commands::scan::preview_inbox,
+            commands::scan::import_inbox,
+            commands::search::search,
+            commands::search::backlinks,
+            commands::search::resolve_link,
+            commands::loot::get_loot,
+            commands::loot::save_loot,
+            commands::progress::get_progress,
+            commands::export::export_preview,
+            commands::export::export_save,
+            commands::vault::close_window,
         ])
         .on_window_event(|window, event| {
             // Give the editor a chance to flush its autosave before closing.
@@ -120,7 +121,8 @@ mod command_list_tests {
     fn command_lists_agree() {
         let handler: BTreeSet<String> = between(include_str!("main.rs"), "generate_handler![", "]")
             .split(',')
-            .filter_map(|c| c.trim().strip_prefix("commands::").map(str::to_string))
+            .filter_map(|c| c.trim().strip_prefix("commands::"))
+            .filter_map(|path| path.rsplit("::").next().map(str::to_string))
             .collect();
         let build = quoted(between(include_str!("../build.rs"), ".commands(&[", "]"));
         let caps: BTreeSet<String> = quoted(between(include_str!("../capabilities/main.json"), "\"permissions\"", "]"))

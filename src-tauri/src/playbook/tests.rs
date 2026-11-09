@@ -1,0 +1,120 @@
+//! Playbook tests: parsing, the guide, step progress, saving commands, and
+//! the starter playbooks.
+
+use std::collections::BTreeMap;
+
+use crate::boxes::{self, Difficulty, NewBox, Os, Phase, Profile};
+use crate::references;
+use crate::vault::Vault;
+
+use super::parse::{has_command, load_all, parse};
+use super::*;
+
+const PB: &str = "---\ntype: playbook\nid: web\nservices: [http, https]\nports: [8080]\n---\n# Web service\n\nIntro text.\n\n## What is it built with?\nwhy: Versions matter.\nlearn: [owasp-wstg, nope, 0xdf]\n\n## What is it built with?\n\n```bash\n# placeholder only\n```\n\n## Hidden content?\n\n````bash\ncurl -s http://{{DOMAIN}}:{{PORT}}/ -H 'X: ```'\n````\n\nTrailing notes.\n";
+
+fn setup() -> (tempfile::TempDir, Vault) {
+    let dir = tempfile::tempdir().unwrap();
+    let v = Vault::open(dir.path()).unwrap();
+    v.create_folder("", "playbooks").unwrap();
+    v.create_file("playbooks/web.md", PB).unwrap();
+    boxes::create(
+        &v,
+        NewBox {
+            name: "Lame".into(),
+            ip: "10.10.10.3".into(),
+            domain: "lame.htb".into(),
+            hosts: vec![],
+            os: Os::Linux,
+            difficulty: Difficulty::Easy,
+            profile: Profile::Parrot,
+            vars: BTreeMap::new(),
+        },
+    )
+    .unwrap();
+    crate::services::import(&v, "Lame", "Nmap scan report for 10.10.10.3\n80/tcp open http Apache\n", "test").unwrap();
+    (dir, v)
+}
+
+#[test]
+fn parses_steps() {
+    let pb = parse("playbooks/web.md", PB).unwrap();
+    assert_eq!(pb.title, "Web service");
+    let ids: Vec<_> = pb.steps.iter().map(|s| s.id.as_str()).collect();
+    assert_eq!(ids, ["what-is-it-built-with", "what-is-it-built-with-2", "hidden-content"]);
+    assert_eq!(pb.steps[0].learn, ["owasp-wstg", "nope", "0xdf"]);
+    assert!(!has_command(&pb.steps[1].cmd));
+    assert!(pb.steps[2].cmd.contains("H 'X: ```'"));
+}
+
+#[test]
+fn guide_renders_and_gates_references() {
+    let (_d, v) = setup();
+    let g = guide(&v, "Lame", "boxes/Lame/services/80-http.md").unwrap();
+    assert_eq!(g.context, "service");
+    assert_eq!(g.playbooks.len(), 1);
+    let steps = &g.playbooks[0].steps;
+    let cmd = steps[2].cmd.as_ref().unwrap();
+    assert_eq!(cmd.text, "curl -s http://lame.htb:80/ -H 'X: ```'");
+    assert!(cmd.missing.is_empty());
+    let learn = &steps[0].learn;
+    assert!(learn[0].known && learn[0].available);
+    assert!(!learn[1].known);
+    assert!(learn[2].retired_only && !learn[2].available, "writeups hidden on active boxes");
+
+    // Box context shows phase playbooks only (none here).
+    let g = guide(&v, "Lame", "boxes/Lame/box.md").unwrap();
+    assert_eq!(g.context, "box");
+    assert!(g.playbooks.is_empty());
+}
+
+#[test]
+fn step_state_roundtrip() {
+    let (_d, v) = setup();
+    let note = "boxes/Lame/services/80-http.md";
+    set_step_state(&v, note, "web_hidden-content", StepState::Found).unwrap();
+    let g = guide(&v, "Lame", note).unwrap();
+    assert_eq!(g.playbooks[0].steps[2].state, StepState::Found);
+    set_step_state(&v, note, "web_hidden-content", StepState::Todo).unwrap();
+    assert!(!v.read_note(note).unwrap().contains("web_hidden-content"));
+    assert!(set_step_state(&v, "Welcome.md", "web_x", StepState::Done).is_err());
+    assert!(set_step_state(&v, note, "../x", StepState::Done).is_err());
+}
+
+#[test]
+fn set_command_edits_only_that_step() {
+    let (_d, v) = setup();
+    set_step_command(&v, "web", "what-is-it-built-with", "whatweb http://{{DOMAIN}}").unwrap();
+    set_step_command(&v, "web", "what-is-it-built-with-2", "echo `id`").unwrap();
+    let doc = v.read_note("playbooks/web.md").unwrap();
+    assert!(doc.contains("learn: [owasp-wstg, nope, 0xdf]\n\n```bash\nwhatweb http://{{DOMAIN}}\n```\n\n## What"), "{doc}");
+    assert!(doc.contains("```bash\necho `id`\n```"), "{doc}");
+    assert!(!doc.contains("placeholder only"));
+    assert!(doc.ends_with("Trailing notes.\n"));
+    // Clearing removes the block.
+    set_step_command(&v, "web", "what-is-it-built-with", "").unwrap();
+    assert!(!v.read_note("playbooks/web.md").unwrap().contains("whatweb"));
+    assert!(set_step_command(&v, "web", "hidden-content", "a\u{202E}b").is_err());
+}
+
+#[test]
+fn seeds_parse_cleanly_and_match() {
+    let dir = tempfile::tempdir().unwrap();
+    let v = Vault::open(dir.path()).unwrap();
+    let seeded = crate::starter::seed(&v).unwrap();
+    assert_eq!(seeded, crate::starter::seed_paths().count());
+    assert_eq!(crate::starter::seed(&v).unwrap(), 0, "never overwrites");
+    let (all, errors) = load_all(&v);
+    assert!(errors.is_empty(), "{errors:?}");
+    for pb in &all {
+        assert!(!pb.steps.is_empty(), "{} has no steps", pb.id);
+        for s in &pb.steps {
+            for id in &s.learn {
+                assert!(references::find(id).is_some(), "{}: unknown reference {id}", pb.id);
+            }
+        }
+    }
+    for phase in [Phase::Recon, Phase::Enum, Phase::Foothold, Phase::Privesc, Phase::Retro] {
+        assert!(all.iter().any(|p| p.phases.iter().any(|x| x == phase.as_str())), "no playbook for {phase:?}");
+    }
+    assert!(!profile_vars(&v, Profile::Parrot).is_empty());
+}
