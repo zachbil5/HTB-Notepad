@@ -295,8 +295,11 @@ When you add a command, add it to `main.rs`, `build.rs`, `capabilities/main.json
 ## 7. Performance budgets
 
 - Cold start under 500 ms, switching boxes under 50 ms.
+  - Measured (release build): the window paints the app's frame about 85 ms after the page loads. The vault opens when the first IPC call completes, which is 260–900 ms after the page loads. That wait is the isolation pattern's first encrypted round trip (without isolation the vault opens at about 100 ms). Isolation is kept on purpose: it is a security layer, and start-up happens once per session.
 - FTS search under 50 ms across 1,000+ notes.
 - Typing latency under 16 ms. Long lists (timeline, scan output) are virtualized.
+  - Notes over 2 MB, or with a block of more than 2,000 lines with no blank line between them (an unfenced tool dump), open as plain text without live preview. The markdown parser is roughly quadratic inside one huge paragraph, and an 8,000-line block cost 363 ms per keystroke.
+- The inbox is polled only after an inbox folder has been set.
 - Indexing is incremental and runs off the UI thread.
 - Effects: a separate layer, toggleable, honours `prefers-reduced-motion`, no idle CPU/GPU use.
 

@@ -98,7 +98,35 @@ export interface EditorHooks extends LinkHooks {
   onSave: () => void;
 }
 
-function extensions(hooks: EditorHooks): Extension[] {
+/** Markdown parsing is skipped above these sizes (see `isHuge`). */
+const HUGE_BYTES = 2 * 1024 * 1024;
+const HUGE_BLOCK_LINES = 2000;
+
+/**
+ * Notes too big for live preview. The markdown parser's link handling is
+ * roughly quadratic inside a single paragraph, so one long block with no
+ * blank lines (an unfenced tool dump) can freeze typing even when the note
+ * itself isn't large. Such notes open as plain text.
+ */
+export function isHuge(doc: string): boolean {
+  if (doc.length > HUGE_BYTES) return true;
+  let run = 0;
+  let start = 0;
+  while (start <= doc.length) {
+    const end = doc.indexOf('\n', start);
+    const line = doc.slice(start, end < 0 ? doc.length : end);
+    run = line.trim() ? run + 1 : 0;
+    if (run > HUGE_BLOCK_LINES) return true;
+    if (end < 0) break;
+    start = end + 1;
+  }
+  return false;
+}
+
+function extensions(hooks: EditorHooks, plain: boolean): Extension[] {
+  const markdownSupport = plain
+    ? []
+    : [markdown({ base: markdownLanguage, codeLanguages: languages }), syntaxHighlighting(highlight), livePreview];
   return [
     highlightSpecialChars(),
     history(),
@@ -109,9 +137,7 @@ function extensions(hooks: EditorHooks): Extension[] {
     bracketMatching(),
     highlightSelectionMatches(),
     EditorView.lineWrapping,
-    markdown({ base: markdownLanguage, codeLanguages: languages }),
-    syntaxHighlighting(highlight),
-    livePreview,
+    ...markdownSupport,
     wikilinks,
     wikilinkBehaviour(hooks),
     theme,
@@ -128,8 +154,8 @@ function extensions(hooks: EditorHooks): Extension[] {
   ];
 }
 
-export function createState(doc: string, hooks: EditorHooks): EditorState {
-  return EditorState.create({ doc, extensions: extensions(hooks) });
+export function createState(doc: string, hooks: EditorHooks, plain = false): EditorState {
+  return EditorState.create({ doc, extensions: extensions(hooks, plain) });
 }
 
 export function createView(parent: HTMLElement, doc: string, hooks: EditorHooks): EditorView {

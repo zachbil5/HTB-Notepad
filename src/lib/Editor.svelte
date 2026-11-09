@@ -10,7 +10,7 @@
   import { onMount, untrack } from 'svelte';
   import type { EditorView } from '@codemirror/view';
   import { Transaction } from '@codemirror/state';
-  import { createState, createView, external, type EditorHooks } from './editor/setup';
+  import { createState, createView, external, isHuge, type EditorHooks } from './editor/setup';
 
   interface Props {
     note: Note;
@@ -28,6 +28,8 @@
 
   let host: HTMLDivElement;
   let view: EditorView | undefined;
+  /** Large note opened without markdown parsing or live preview. */
+  let plain = $state(false);
   let loaded: Note | undefined;
   let dirty = false;
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -89,7 +91,8 @@
       }
       return;
     }
-    view.setState(createState(n.text, hooks)); // fresh state: undo history is per note
+    plain = isHuge(n.text);
+    view.setState(createState(n.text, hooks, plain)); // fresh state: undo history is per note
     view.focus();
   }
 
@@ -108,11 +111,31 @@
   });
 </script>
 
-<div class="editor" bind:this={host}></div>
+{#if plain}
+  <div class="plain-banner" role="note">
+    Large note: opened as plain text (no live preview) so typing stays fast. Splitting long pasted output with blank
+    lines or a code fence brings formatting back on next open.
+  </div>
+{/if}
+<div class="editor" class:with-banner={plain} bind:this={host}></div>
 
 <style>
   .editor {
     height: 100%;
     overflow: hidden;
+  }
+  .editor.with-banner {
+    height: calc(100% - 34px);
+  }
+  .plain-banner {
+    height: 34px;
+    overflow: hidden;
+    padding: 8px 16px;
+    border-bottom: 1px solid var(--border);
+    background: var(--panel);
+    color: var(--muted);
+    font-size: 12px;
+    white-space: nowrap;
+    text-overflow: ellipsis;
   }
 </style>

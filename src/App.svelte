@@ -54,6 +54,8 @@
   let guide = $state<Guide | null>(null);
   let guideOpen = $state(readPref('guideOpen', true));
   let inboxCount = $state(0);
+  /** An inbox folder is configured; only then is it polled. */
+  let inboxSet = $state(false);
   let backlinks = $state<Backlink[]>([]);
   let loot = $state<Loot | null>(null);
   /** Show loot.md in the editor (unmasked) instead of the masked loot view. */
@@ -148,6 +150,7 @@
     targetDir = '';
     expanded.clear();
     await refresh();
+    void pollInbox();
     if (info.scaffolded) await openNote('Welcome.md');
   }
 
@@ -527,10 +530,16 @@
   async function pollInbox() {
     try {
       const s = await api.listInbox();
+      inboxSet = s.path !== null;
       inboxCount = s.files.filter((f) => !f.rejected).length;
     } catch {
       inboxCount = 0;
     }
+  }
+
+  function closeImport() {
+    dialog = null;
+    void pollInbox(); // the inbox may have been set or changed in the dialog
   }
 
   function openFreshLog() {
@@ -577,9 +586,10 @@
     document.addEventListener('visibilitychange', onHide);
     window.addEventListener('keydown', onKeydown, { capture: true });
 
-    // Light polling of the inbox folder (a directory listing every 5s while visible).
+    // Light polling of the inbox folder (a directory listing every 5s while
+    // visible), only once an inbox folder has been set.
     const poll = setInterval(() => {
-      if (vault && document.visibilityState === 'visible') void pollInbox();
+      if (vault && inboxSet && document.visibilityState === 'visible') void pollInbox();
     }, 5000);
 
     api
@@ -613,7 +623,21 @@
 {/if}
 
 {#if starting}
-  <div class="splash"></div>
+  <!-- Drawn at once while the first IPC round trip (isolation handshake) runs,
+       so start-up shows the app's frame instead of a blank window. -->
+  <div class="layout shell" aria-busy="true">
+    <aside class="sidebar">
+      <header><span class="skeleton name"></span></header>
+      <div class="side-actions"><span class="skeleton bar"></span></div>
+      <div class="tree">
+        {#each [70, 55, 62, 48, 58] as w, i (i)}<span class="skeleton row" style:width="{w}%"></span>{/each}
+      </div>
+    </aside>
+    <section class="main">
+      <div class="empty"></div>
+      <footer class="statusbar"><span class="hint">Opening vault…</span></footer>
+    </section>
+  </div>
 {:else if !vault}
   <main class="welcome">
     <h1><span class="accent">HTB</span> Notepad</h1>
@@ -804,16 +828,31 @@
       <QuickLog phase={box.meta.phase} initial={logInitial} onsubmit={logEntry} oncancel={() => (dialog = null)} />
     </Modal>
   {:else if dialog === 'import' && box}
-    <Modal title="Import scan into {box.meta.name}" width={680} onclose={() => (dialog = null)}>
-      <ImportScan boxName={box.meta.name} boxIp={box.meta.ip} onimported={onImported} oncancel={() => (dialog = null)} />
+    <Modal title="Import scan into {box.meta.name}" width={680} onclose={closeImport}>
+      <ImportScan boxName={box.meta.name} boxIp={box.meta.ip} onimported={onImported} oncancel={closeImport} />
     </Modal>
   {/if}
 {/if}
 
 <style>
-  .splash {
-    height: 100%;
-    background: var(--bg);
+  .skeleton {
+    display: block;
+    height: 12px;
+    border-radius: 4px;
+    background: var(--hover);
+  }
+  .skeleton.name {
+    width: 45%;
+    height: 14px;
+    margin: 7px 4px;
+  }
+  .skeleton.bar {
+    flex: 1;
+    height: 30px;
+    border-radius: 6px;
+  }
+  .skeleton.row {
+    margin: 10px 8px;
   }
   .welcome {
     height: 100%;

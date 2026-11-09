@@ -12,7 +12,11 @@ Severity is about impact on this app, a single-user local notebook whose main th
 ## Status
 
 - **Batch 1 (security) done:** S1, S2, S3, S4, S5, S6, R5 and H2 are fixed and covered by tests. Without the write lock, the new concurrency test kept only 26 of 200 timeline entries.
-- **Still open:** S7, E1–E3, H1 and H3–H7, R1–R4.
+- **Batch 2 (efficiency) done:**
+  - **E1:** measured, not removed. The first IPC waits for the isolation frame's encrypted round trip. Without isolation the vault opens at about 100 ms after page load; with it, 260–900 ms. The iframe itself is ready at about 110 ms, and turning off site isolation made no difference. Isolation stays (security layer). The app now paints its frame at once: first paint at 80–88 ms, down from 456–1,156 ms.
+  - **E2:** notes over 2 MB, or with a block of more than 2,000 lines with no blank line, open as plain text with a banner. The 8,000-line case went from 363 ms to 4.4 ms per keystroke.
+  - **E3:** no inbox polling until an inbox is set: 0 calls in 12 s idle, down from 2–3. Config caching was skipped (a read every 5 s only happens with an inbox, and it's cheap).
+- **Still open:** S7, H1 and H3–H7, R1–R4.
 
 ## Summary
 
