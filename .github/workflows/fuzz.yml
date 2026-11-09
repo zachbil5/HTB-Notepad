@@ -26,7 +26,7 @@ jobs:
     env:
       SECONDS_PER_TARGET: ${{ github.event_name == 'schedule' && 1800 || 120 }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: System libraries the Tauri crate needs on Linux
         run: |
           sudo apt-get update

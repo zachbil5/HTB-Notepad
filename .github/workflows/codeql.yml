@@ -28,7 +28,7 @@ jobs:
       matrix:
         language: [rust, javascript-typescript]
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Is the repository private?
         id: repo
         env:
