@@ -332,4 +332,14 @@ Notes:
 - TypeScript is pinned to 6.x because `svelte-check` doesn't support TypeScript 7 yet.
 - The frontend's choice lists (phases, OS, difficulty, profiles, log kinds) live in `src/lib/schema.ts`, vault paths in `src/lib/paths.ts`, and UI timings in `src/lib/timings.ts`. The `schema_matches_frontend` test fails if schema.ts or paths.ts drift from the Rust enums and constants.
 - Difficulty colours are theme tokens (`--diff-easy` and so on in `app.css`).
+- Shared button classes (`.primary`, `.secondary`, `.ghost`) live in `app.css`; components add only size tweaks.
+- Frontend layout:
+  - `App.svelte` holds the app's data flow (vault, note, box, guide, loot, dialogs).
+  - Presentation lives in `src/lib/app/`: `Sidebar`, `StatusBar`, `Welcome`, plus `shortcuts.ts`, `commands.ts` (Ctrl+K) and `storage.ts`.
+  - The effects layer is in `src/lib/fx/Effects.svelte`.
+  - Copy buttons use `createCopier()` from `copier.svelte.ts`.
+- Contract tests between Rust and the UI (all run by `cargo test`):
+  - `command_lists_agree`: the five IPC command lists.
+  - `schema_matches_frontend`: `schema.ts` and `paths.ts`.
+  - `api_types_match_rust_json`: every response type's JSON fields equal its interface in `api.ts`, built from real calls on a temporary vault.
 - `npm audit` reports 2 low-severity advisories in `deepmerge`, pulled in by `@sveltejs/vite-plugin-svelte`. It's build-time only, nothing in the shipped app uses it, and there's no fix upstream yet. Re-check on upgrades.

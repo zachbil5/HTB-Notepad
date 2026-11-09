@@ -148,8 +148,7 @@ fn open_no_follow(path: &Path) -> Result<File> {
 #[cfg(not(windows))]
 fn open_no_follow(path: &Path) -> Result<File> {
     use std::os::unix::fs::OpenOptionsExt;
-    const O_NOFOLLOW: i32 = 0o400000;
-    Ok(fs::OpenOptions::new().read(true).custom_flags(O_NOFOLLOW).open(path)?)
+    Ok(fs::OpenOptions::new().read(true).custom_flags(libc::O_NOFOLLOW).open(path)?)
 }
 
 #[cfg(test)]

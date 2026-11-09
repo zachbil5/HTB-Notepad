@@ -1,8 +1,7 @@
 <script lang="ts">
   import type { BoxPatch, BoxView } from '../api';
-  import { copyText } from '../clipboard';
+  import { createCopier } from '../copier.svelte';
   import { PHASES, type Milestone, type Phase } from '../schema';
-  import { COPIED_MS } from '../timings';
   import { fx } from '../fx/prefs.svelte';
 
   interface Props {
@@ -38,12 +37,8 @@
   const owned = (id: Milestone) => (id === 'user' ? m.userOwned : m.rootOwned);
   const when = (iso: string | null) => (iso ? new Date(iso).toLocaleString() : '');
 
-  let copied = $state<string | null>(null);
-  async function copy(id: string, text: string) {
-    if (!(await copyText(text))) return;
-    copied = id;
-    setTimeout(() => copied === id && (copied = null), COPIED_MS);
-  }
+  const copier = createCopier();
+  const copy = copier.copy;
 
   const names = $derived([m.domain, ...m.hosts].filter((h): h is string => !!h));
   // Rendered in Rust from the profile's HOSTS_CMD with validated IP/hostnames.
@@ -78,24 +73,24 @@
   <div class="chips">
     {#if m.ip}
       <button class="chip" title="Copy IP" onclick={() => copy('ip', m.ip!)}>
-        <span class="k">IP</span><span class="v">{copied === 'ip' ? 'copied' : m.ip}</span>
+        <span class="k">IP</span><span class="v">{copier.is('ip') ? 'copied' : m.ip}</span>
       </button>
     {:else}
       <button class="chip missing" onclick={onedit}><span class="k">IP</span><span class="v">set target IP</span></button>
     {/if}
     {#each names as h (h)}
       <button class="chip" title="Copy hostname" onclick={() => copy(`h:${h}`, h)}>
-        <span class="v">{copied === `h:${h}` ? 'copied' : h}</span>
+        <span class="v">{copier.is(`h:${h}`) ? 'copied' : h}</span>
       </button>
     {/each}
     {#if hostsLine}
       <button class="chip" title={hostsLine} onclick={() => copy('hosts', hostsLine)}>
-        <span class="k">/etc/hosts</span><span class="v">{copied === 'hosts' ? 'copied' : 'copy line'}</span>
+        <span class="k">/etc/hosts</span><span class="v">{copier.is('hosts') ? 'copied' : 'copy line'}</span>
       </button>
     {/if}
     {#each Object.entries(m.vars) as [k, v] (k)}
       <button class="chip" title="Copy value of {k}" onclick={() => copy(`v:${k}`, v)}>
-        <span class="k">{k}</span><span class="v">{copied === `v:${k}` ? 'copied' : v}</span>
+        <span class="k">{k}</span><span class="v">{copier.is(`v:${k}`) ? 'copied' : v}</span>
       </button>
     {/each}
   </div>

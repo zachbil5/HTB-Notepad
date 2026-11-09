@@ -23,7 +23,13 @@ Severity is about impact on this app, a single-user local notebook whose main th
   - **H5:** the `HOSTS_CMD` profile variable, rendered in Rust; `{{HOSTS}}` is also available to playbooks.
   - **H6:** `timings.ts`.
   - **H7:** `--diff-*` theme tokens.
-- **Still open:** S7, R1–R4.
+- **Batch 4 (refactoring) done:**
+  - **S7:** `libc::O_NOFOLLOW` (libc was already a dependency).
+  - **R2:** `createCopier()`, used by 11 copy buttons in 4 components.
+  - **R3:** shared button classes in `app.css`; 214 duplicate lines removed, and components keep only real size differences.
+  - **R4:** the `api_types_match_rust_json` test, covering 24 response types. If a field is removed or renamed on either side, the test fails and names it. It's a contract test rather than generated types (ts-rs), so there's no new dependency.
+  - **R1:** `App.svelte` went from 1,157 to 790 lines. Sidebar, status bar, welcome screen, effects layer, shortcuts, palette commands and storage are separate files. The data flow stays in App on purpose: its loaders and the editor's flush/mutate are tightly linked, and splitting them would mean passing many props for little gain.
+- **Open:** nothing from this review. Not run: `cargo audit` / `cargo deny`, which need installing.
 
 ## Summary
 

@@ -1,7 +1,6 @@
 <script lang="ts">
   import type { Guide, PlaybookView, StepState, StepView } from '../api';
-  import { copyText } from '../clipboard';
-  import { COPIED_MS } from '../timings';
+  import { createCopier } from '../copier.svelte';
 
   interface Props {
     guide: Guide;
@@ -19,7 +18,7 @@
   let open = $state<string | null>(null);
   let editing = $state<string | null>(null);
   let draft = $state('');
-  let copied = $state<string | null>(null);
+  const copier = createCopier();
 
   const finished = (s: StepView) => s.state === 'done' || s.state === 'skipped';
   const progress = (p: PlaybookView) => p.steps.filter((s) => s.state !== 'todo').length;
@@ -36,10 +35,7 @@
   }
 
   async function copy(s: StepView) {
-    if (s.cmd && (await copyText(s.cmd.text))) {
-      copied = s.key;
-      setTimeout(() => copied === s.key && (copied = null), COPIED_MS);
-    }
+    if (s.cmd) await copier.copy(s.key, s.cmd.text);
   }
 
   function startEdit(s: StepView) {
@@ -117,7 +113,7 @@
                   <div class="cmd">
                     <pre>{s.cmd.text}</pre>
                     <div class="cmd-actions">
-                      <button class="secondary" onclick={() => copy(s)}>{copied === s.key ? 'Copied' : 'Copy'}</button>
+                      <button class="secondary" onclick={() => copy(s)}>{copier.is(s.key) ? 'Copied' : 'Copy'}</button>
                       <button class="ghost" onclick={() => startEdit(s)}>Edit</button>
                     </div>
                   </div>
@@ -152,6 +148,18 @@
 </div>
 
 <style>
+  /* Step buttons are small; the panel background shows through. */
+  .ghost,
+  .secondary {
+    padding: 3px 10px;
+    font-size: 12px;
+  }
+  .secondary {
+    background: var(--panel);
+  }
+  .primary {
+    padding: 6px 14px;
+  }
   .panel {
     font-size: 13px;
   }
@@ -348,45 +356,9 @@
     border-color: var(--accent);
     color: var(--accent);
   }
-  .ghost,
-  .secondary {
-    padding: 3px 10px;
-    border-radius: 5px;
-    font: inherit;
-    font-size: 12px;
-    cursor: pointer;
-  }
-  .ghost {
-    border: 0;
-    background: none;
-    color: var(--muted);
-  }
-  .ghost:hover {
-    background: var(--hover);
-    color: var(--fg);
-  }
   .add {
     padding: 4px 0;
     color: var(--link);
-  }
-  .secondary {
-    border: 1px solid var(--border);
-    background: var(--panel);
-    color: var(--fg);
-  }
-  .secondary:hover {
-    border-color: var(--accent-dim);
-    color: var(--accent);
-  }
-  .primary {
-    padding: 6px 14px;
-    border: 1px solid var(--accent);
-    border-radius: 5px;
-    background: var(--accent);
-    color: var(--bg);
-    font: inherit;
-    font-weight: 600;
-    cursor: pointer;
   }
   .errors {
     padding: 10px 14px;

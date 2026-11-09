@@ -1,8 +1,7 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import { api, errorMessage, type ImportResult, type InboxStatus, type ScanPreview } from '../api';
-  import { copyText } from '../clipboard';
-  import { COPIED_MS } from '../timings';
+  import { createCopier } from '../copier.svelte';
 
   interface Props {
     boxName: string;
@@ -91,13 +90,8 @@
     'sudo mkdir -p /mnt/htb-inbox && sudo mount -t vboxsf -o noexec,nosuid,nodev,uid=$(id -u),gid=$(id -g) htb-inbox /mnt/htb-inbox';
   const mountVmware =
     'sudo mkdir -p /mnt/htb-inbox && sudo vmhgfs-fuse .host:/htb-inbox /mnt/htb-inbox -o noexec,nosuid,nodev,allow_other';
-  let copied = $state<string | null>(null);
-  async function copy(id: string, t: string) {
-    if (await copyText(t)) {
-      copied = id;
-      setTimeout(() => copied === id && (copied = null), COPIED_MS);
-    }
-  }
+  const copier = createCopier();
+  const copy = copier.copy;
 </script>
 
 <div class="import">
@@ -131,8 +125,8 @@
         <li>Create a folder such as <code>E:\HTB-Inbox</code> and share only that folder with the VM, named <code>htb-inbox</code>. Turn off drag-and-drop.</li>
         <li>
           Mount it in the VM without execute permissions:
-          <button class="cmd" onclick={() => copy('vbox', mountVbox)}>{copied === 'vbox' ? 'copied' : 'VirtualBox command'}</button>
-          <button class="cmd" onclick={() => copy('vmw', mountVmware)}>{copied === 'vmw' ? 'copied' : 'VMware command'}</button>
+          <button class="cmd" onclick={() => copy('vbox', mountVbox)}>{copier.is('vbox') ? 'copied' : 'VirtualBox command'}</button>
+          <button class="cmd" onclick={() => copy('vmw', mountVmware)}>{copier.is('vmw') ? 'copied' : 'VMware command'}</button>
         </li>
         <li>Choose the same folder here:</li>
       </ol>
@@ -388,16 +382,6 @@
     font: inherit;
     cursor: pointer;
   }
-  .ghost {
-    padding: 7px 14px;
-    border: 0;
-    background: none;
-    color: var(--muted);
-  }
-  .ghost:hover {
-    background: var(--hover);
-    color: var(--fg);
-  }
   .link {
     padding: 2px 6px;
     border: 0;
@@ -422,22 +406,5 @@
   .cmd:hover {
     border-color: var(--accent-dim);
     color: var(--accent);
-  }
-  .secondary:disabled {
-    opacity: 0.5;
-  }
-  .primary {
-    padding: 7px 16px;
-    border: 1px solid var(--accent);
-    border-radius: 5px;
-    background: var(--accent);
-    color: var(--bg);
-    font: inherit;
-    font-weight: 600;
-    cursor: pointer;
-  }
-  .primary:disabled {
-    opacity: 0.5;
-    cursor: default;
   }
 </style>

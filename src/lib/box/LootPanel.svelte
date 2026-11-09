@@ -1,7 +1,6 @@
 <script lang="ts">
   import type { Credential, HashEntry, Loot } from '../api';
-  import { copyText } from '../clipboard';
-  import { COPIED_MS } from '../timings';
+  import { createCopier } from '../copier.svelte';
 
   interface Props {
     loot: Loot;
@@ -13,7 +12,7 @@
 
   // Secrets stay masked unless revealed one at a time.
   let revealed = $state<Set<string>>(new Set());
-  let copied = $state<string | null>(null);
+  const copier = createCopier();
 
   let cred = $state<Credential>({ service: '', username: '', secret: '', source: '' });
   let hash = $state<HashEntry>({ user: '', hash: '', kind: '', cracked: '' });
@@ -41,12 +40,7 @@
     revealed = next;
   }
 
-  async function copy(id: string, text: string) {
-    if (await copyText(text)) {
-      copied = id;
-      setTimeout(() => copied === id && (copied = null), COPIED_MS);
-    }
-  }
+  const copy = copier.copy;
 
   const mask = (s: string) => (s ? '•'.repeat(Math.min(Math.max(s.length, 6), 12)) : '');
 
@@ -99,7 +93,7 @@
           {/if}
           <button type="button" class="icon" title="Show / hide" onclick={() => toggle(`flag:${f.id}`)}>👁</button>
           <button type="button" class="icon" title="Copy" disabled={!value} onclick={() => copy(`flag:${f.id}`, value)}
-            >{copied === `flag:${f.id}` ? '✓' : '⧉'}</button
+            >{copier.is(`flag:${f.id}`) ? '✓' : '⧉'}</button
           >
         </label>
         {#if flagHint(value)}<p class="hint">{flagHint(value)}</p>{/if}
@@ -120,7 +114,7 @@
           <button class="secret" title="Click to show / hide" onclick={() => toggle(id)}>{revealed.has(id) ? c.secret : mask(c.secret)}</button>
           {#if c.source}<span class="src">from {c.source}</span>{/if}
         </div>
-        <button class="icon" title="Copy password" disabled={!c.secret} onclick={() => copy(id, c.secret)}>{copied === id ? '✓' : '⧉'}</button>
+        <button class="icon" title="Copy password" disabled={!c.secret} onclick={() => copy(id, c.secret)}>{copier.is(id) ? '✓' : '⧉'}</button>
         <button class="icon del" title="Remove" onclick={() => save({ credentials: loot.credentials.filter((_, j) => j !== i) })}>✕</button>
       </div>
     {/each}
@@ -138,7 +132,7 @@
     <div class="chips">
       {#each loot.users as u, i (u)}
         <span class="chip">
-          <button class="name" title="Copy" onclick={() => copy(`user:${i}`, u)}>{copied === `user:${i}` ? 'copied' : u}</button>
+          <button class="name" title="Copy" onclick={() => copy(`user:${i}`, u)}>{copier.is(`user:${i}`) ? 'copied' : u}</button>
           <button class="x" title="Remove" onclick={() => save({ users: loot.users.filter((_, j) => j !== i) })}>✕</button>
         </span>
       {/each}
@@ -164,7 +158,7 @@
             >
           {/if}
         </div>
-        <button class="icon" title="Copy hash" onclick={() => copy(id, h.hash)}>{copied === id ? '✓' : '⧉'}</button>
+        <button class="icon" title="Copy hash" onclick={() => copy(id, h.hash)}>{copier.is(id) ? '✓' : '⧉'}</button>
         <button class="icon del" title="Remove" onclick={() => save({ hashes: loot.hashes.filter((_, j) => j !== i) })}>✕</button>
       </div>
     {/each}
@@ -179,6 +173,9 @@
 </div>
 
 <style>
+  .secondary {
+    font-size: 12px;
+  }
   .loot {
     font-size: 13px;
   }
@@ -349,23 +346,5 @@
   }
   .chip .x:hover {
     color: var(--danger);
-  }
-  .secondary {
-    padding: 5px 10px;
-    border: 1px solid var(--border);
-    border-radius: 5px;
-    background: var(--bg);
-    color: var(--fg);
-    font: inherit;
-    font-size: 12px;
-    cursor: pointer;
-  }
-  .secondary:hover:not(:disabled) {
-    border-color: var(--accent-dim);
-    color: var(--accent);
-  }
-  .secondary:disabled {
-    opacity: 0.5;
-    cursor: default;
   }
 </style>

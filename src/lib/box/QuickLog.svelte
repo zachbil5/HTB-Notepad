@@ -145,31 +145,4 @@
     font-family: var(--font-mono);
     font-size: 11px;
   }
-  .ghost {
-    padding: 7px 14px;
-    border: 0;
-    border-radius: 5px;
-    background: none;
-    color: var(--muted);
-    font: inherit;
-    cursor: pointer;
-  }
-  .ghost:hover {
-    background: var(--hover);
-    color: var(--fg);
-  }
-  .primary {
-    padding: 7px 16px;
-    border: 1px solid var(--accent);
-    border-radius: 5px;
-    background: var(--accent);
-    color: var(--bg);
-    font: inherit;
-    font-weight: 600;
-    cursor: pointer;
-  }
-  .primary:disabled {
-    opacity: 0.5;
-    cursor: default;
-  }
 </style>

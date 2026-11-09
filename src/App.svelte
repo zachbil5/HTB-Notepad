@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { onMount, tick, untrack } from 'svelte';
+  import { onMount, untrack } from 'svelte';
   import { SvelteSet } from 'svelte/reactivity';
   import {
     api,
@@ -20,7 +20,6 @@
   } from './lib/api';
   import { TECHNIQUES_DIR, TECHNIQUE_TEMPLATE, boxNotesPath, boxOf } from './lib/paths';
   import { FLASH_MS, INBOX_POLL_MS } from './lib/timings';
-  import FileTree from './lib/FileTree.svelte';
   import Editor, { type Note, type SaveStatus } from './lib/Editor.svelte';
   import Modal from './lib/Modal.svelte';
   import BoxHeader from './lib/box/BoxHeader.svelte';
@@ -30,13 +29,18 @@
   import PlaybookPanel from './lib/box/PlaybookPanel.svelte';
   import LootPanel from './lib/box/LootPanel.svelte';
   import Backlinks from './lib/Backlinks.svelte';
-  import Palette, { type PaletteCommand } from './lib/Palette.svelte';
+  import Palette from './lib/Palette.svelte';
   import ProgressView from './lib/ProgressView.svelte';
   import ExportDialog from './lib/box/ExportDialog.svelte';
-  import Capture from './lib/fx/Capture.svelte';
-  import Boot from './lib/fx/Boot.svelte';
+  import Effects from './lib/fx/Effects.svelte';
   import Settings from './lib/fx/Settings.svelte';
-  import { THEMES, animate, fx, motionOK, setFx } from './lib/fx/prefs.svelte';
+  import { fx, setFx } from './lib/fx/prefs.svelte';
+  import Sidebar from './lib/app/Sidebar.svelte';
+  import StatusBar from './lib/app/StatusBar.svelte';
+  import Welcome from './lib/app/Welcome.svelte';
+  import { paletteCommands, type Dialog } from './lib/app/commands';
+  import { shortcutHandler } from './lib/app/shortcuts';
+  import { readFlag, writeFlag } from './lib/app/storage';
 
   let vault = $state<VaultInfo | null>(null);
   let tree = $state<Entry[]>([]);
@@ -46,14 +50,12 @@
   let error = $state<string | null>(null);
   let flash = $state<string | null>(null);
   let starting = $state(true);
-  let creating = $state<'note' | 'folder' | null>(null);
-  let newName = $state('');
-  let nameInput = $state<HTMLInputElement>();
+  let sidebar = $state<{ startCreate: (kind: 'note' | 'folder') => Promise<void> }>();
   let editor = $state<{ flush: () => Promise<void> }>();
-  let dialog = $state<'new-box' | 'edit-box' | 'log' | 'import' | 'palette' | 'progress' | 'export' | 'settings' | null>(null);
+  let dialog = $state<Dialog | null>(null);
   let logInitial = $state<{ kind: LogKind; text: string } | undefined>();
   let guide = $state<Guide | null>(null);
-  let guideOpen = $state(readPref('guideOpen', true));
+  let guideOpen = $state(readFlag('guideOpen', true));
   let inboxCount = $state(0);
   /** An inbox folder is configured; only then is it polled. */
   let inboxSet = $state(false);
@@ -69,44 +71,9 @@
   const isLoot = $derived(!!box && note?.path === box.loot);
   const expanded = new SvelteSet<string>();
 
-  // ---- Effects layer (all optional; nothing runs while idle) ----
+  /** Optional effects layer (boot screen, flag-capture celebration). */
+  let effects = $state<{ celebrate: (kind: 'user' | 'root', name: string) => void }>();
 
-  let booting = $state(fx.boot && motionOK());
-  let capture = $state<{ id: number; kind: 'user' | 'root'; box: string } | null>(null);
-
-  function celebrate(kind: 'user' | 'root', name: string) {
-    if (animate()) capture = { id: Date.now(), kind, box: name };
-  }
-
-  // Celebrate a milestone flipping to owned on the open box, however it got
-  // there (header click, loot flag auto-tick, or a hand edit of box.md).
-  let lastOwn: { name: string; user: boolean; root: boolean } | null = null;
-  $effect(() => {
-    if (!box) return;
-    const cur = { name: box.meta.name, user: !!box.meta.userOwned, root: !!box.meta.rootOwned };
-    const prev = lastOwn;
-    lastOwn = cur;
-    if (!prev || prev.name !== cur.name) return;
-    const kind = cur.root && !prev.root ? 'root' : cur.user && !prev.user ? 'user' : null;
-    if (kind) untrack(() => celebrate(kind, cur.name));
-  });
-
-  // Per-viewer UI preferences only; never vault data.
-  function readPref(key: string, fallback: boolean): boolean {
-    try {
-      const v = localStorage.getItem(key);
-      return v === null ? fallback : v === '1';
-    } catch {
-      return fallback;
-    }
-  }
-  function writePref(key: string, v: boolean) {
-    try {
-      localStorage.setItem(key, v ? '1' : '0');
-    } catch {
-      /* storage unavailable: preference just isn't remembered */
-    }
-  }
 
   /** The box the open note belongs to drives the box header. */
   const boxName = $derived(boxOf(note?.path));
@@ -190,18 +157,9 @@
     }
   }
 
-  async function startCreate(kind: 'note' | 'folder') {
-    creating = kind;
-    newName = '';
-    await tick();
-    nameInput?.focus();
-  }
+  const startCreate = (kind: 'note' | 'folder') => void sidebar?.startCreate(kind);
 
-  async function submitCreate() {
-    const kind = creating;
-    const name = newName.trim();
-    creating = null;
-    if (!kind || !name) return;
+  async function createEntry(kind: 'note' | 'folder', name: string) {
     try {
       if (targetDir) expanded.add(targetDir);
       if (kind === 'note') {
@@ -384,7 +342,7 @@
 
   function toggleGuide() {
     guideOpen = !guideOpen;
-    writePref('guideOpen', guideOpen);
+    writeFlag('guideOpen', guideOpen);
   }
 
   // ---- Links, backlinks, loot ----
@@ -469,46 +427,22 @@
     }
   }
 
-  const paletteCommands = $derived.by((): PaletteCommand[] => {
-    const cmds: PaletteCommand[] = [
-      { id: 'new-box', label: 'New box', hint: 'Ctrl+Shift+B', run: () => (dialog = 'new-box') },
-      { id: 'new-note', label: 'New note', hint: 'Ctrl+N', run: () => void startCreate('note') },
-      { id: 'new-folder', label: 'New folder', hint: 'Ctrl+Shift+N', run: () => void startCreate('folder') },
-      { id: 'side', label: 'Toggle side panel', hint: 'Ctrl+G', run: toggleGuide },
-      { id: 'progress', label: 'Progress & techniques', run: () => (dialog = 'progress') },
-      { id: 'vault', label: 'Open another vault', hint: 'Ctrl+O', run: () => void pickVault() },
-      { id: 'settings', label: 'Settings: theme & effects', hint: 'Ctrl+,', run: () => (dialog = 'settings') },
-      {
-        id: 'seed',
-        label: 'Add missing starter files (playbooks, profiles, templates)',
-        run: () => void seedPlaybooks(),
-      },
-      ...THEMES.filter((t) => t.id !== fx.theme).map((t) => ({
-        id: `theme-${t.id}`,
-        label: `Theme: ${t.label}`,
-        run: () => setFx({ theme: t.id }),
-      })),
-      {
-        id: 'effects',
-        label: fx.effects ? 'Turn effects off' : 'Turn effects on',
-        run: () => setFx({ effects: !fx.effects }),
-      },
-    ];
-    if (box) {
-      const b = box;
-      cmds.unshift(
-        { id: 'import', label: `Import scan into ${b.meta.name}`, hint: 'Ctrl+I', run: openImport },
-        { id: 'log', label: `Log to ${b.meta.name} timeline`, hint: 'Ctrl+L', run: openFreshLog },
-        { id: 'notes', label: `${b.meta.name}: notes`, run: () => void openNote(b.notes) },
-        { id: 'timeline', label: `${b.meta.name}: timeline`, run: () => void openNote(b.timeline) },
-        { id: 'loot', label: `${b.meta.name}: loot`, run: () => void openNote(b.loot) },
-        { id: 'edit-box', label: `Edit ${b.meta.name} details`, run: () => (dialog = 'edit-box') },
-        { id: 'export', label: `Export ${b.meta.name} writeup`, run: () => (dialog = 'export') },
-        ...(b.retro ? [{ id: 'retro', label: `${b.meta.name}: retrospective`, run: () => void openNote(b.retro!) }] : []),
-      );
-    }
-    return cmds;
-  });
+  const commands = $derived(
+    paletteCommands({
+      box,
+      fx,
+      open: (d) => (dialog = d),
+      openNote: (p) => void openNote(p),
+      startCreate,
+      toggleSide: toggleGuide,
+      pickVault: () => void pickVault(),
+      seed: () => void seedPlaybooks(),
+      importScan: openImport,
+      log: openFreshLog,
+      setTheme: (theme) => setFx({ theme }),
+      setEffects: (effects) => setFx({ effects }),
+    }),
+  );
 
   // ---- Scan import ----
 
@@ -556,24 +490,17 @@
     else showFlash(boxName ? 'Fix box.md before logging' : 'Open a box to log to its timeline');
   }
 
-  // Capture phase so app shortcuts win over editor bindings (e.g. Ctrl+L).
-  function onKeydown(e: KeyboardEvent) {
-    if (!(e.ctrlKey || e.metaKey) || e.altKey || !vault || dialog) return;
-    const k = e.key.toLowerCase();
-    const run = (fn: () => void) => {
-      e.preventDefault();
-      e.stopPropagation();
-      fn();
-    };
-    if (k === 'n') run(() => void startCreate(e.shiftKey ? 'folder' : 'note'));
-    else if (k === 'o' && !e.shiftKey) run(() => void pickVault());
-    else if (k === 'b' && e.shiftKey) run(() => (dialog = 'new-box'));
-    else if (k === 'l' && !e.shiftKey) run(openFreshLog);
-    else if (k === 'i' && !e.shiftKey) run(openImport);
-    else if (k === 'g' && !e.shiftKey) run(toggleGuide);
-    else if ((k === 'k' || k === 'p') && !e.shiftKey) run(() => (dialog = 'palette'));
-    else if (k === ',') run(() => (dialog = 'settings'));
-  }
+  const onKeydown = shortcutHandler(() => !!vault && !dialog, {
+    newNote: () => startCreate('note'),
+    newFolder: () => startCreate('folder'),
+    openVault: () => void pickVault(),
+    newBox: () => (dialog = 'new-box'),
+    log: openFreshLog,
+    importScan: openImport,
+    toggleSide: toggleGuide,
+    palette: () => (dialog = 'palette'),
+    settings: () => (dialog = 'settings'),
+  });
 
   onMount(() => {
     // Rust asks us to flush pending edits before the window closes.
@@ -609,97 +536,38 @@
     };
   });
 
-  const statusLabel: Record<SaveStatus, string> = {
-    saved: 'Saved',
-    unsaved: 'Unsaved',
-    saving: 'Saving…',
-    error: 'Save failed',
-  };
 </script>
 
-{#if booting}
-  <Boot ready={!starting} vaultName={vault?.name ?? null} ondone={() => (booting = false)} />
-{/if}
-{#if capture}
-  {#key capture.id}
-    <Capture kind={capture.kind} box={capture.box} ondone={() => (capture = null)} />
-  {/key}
-{/if}
+<Effects bind:this={effects} {box} ready={!starting} vaultName={vault?.name ?? null} />
 
 {#if starting}
-  <!-- Drawn at once while the first IPC round trip (isolation handshake) runs,
-       so start-up shows the app's frame instead of a blank window. -->
-  <div class="layout shell" aria-busy="true">
-    <aside class="sidebar">
-      <header><span class="skeleton name"></span></header>
-      <div class="side-actions"><span class="skeleton bar"></span></div>
-      <div class="tree">
-        {#each [70, 55, 62, 48, 58] as w, i (i)}<span class="skeleton row" style:width="{w}%"></span>{/each}
-      </div>
-    </aside>
+  <div class="layout">
+    <Sidebar vaultName={null} {tree} {expanded} activePath={null} {targetDir} onpickvault={pickVault}
+      onnewbox={() => {}} onprogress={() => {}} onsettings={() => {}} oncreate={() => {}} onopen={() => {}} onselectdir={() => {}} />
     <section class="main">
       <div class="empty"></div>
-      <footer class="statusbar"><span class="hint">Opening vault…</span></footer>
+      <StatusBar hints={['Opening vault…']} />
     </section>
   </div>
 {:else if !vault}
-  <main class="welcome">
-    <h1><span class="accent">HTB</span> Notepad</h1>
-    <p>Pick a folder to use as your vault. An empty folder gets the standard layout (boxes, techniques, playbooks…).</p>
-    <button class="primary" onclick={pickVault}>Open vault folder</button>
-    <p class="hint">Keep the vault outside cloud-sync folders and never share it with the attack VM.</p>
-    {#if error}<p class="error">{error}</p>{/if}
-  </main>
+  <Welcome {error} onpick={pickVault} />
 {:else}
   <div class="layout">
-    <aside class="sidebar">
-      <header>
-        <button class="vault-name" title="Open another vault (Ctrl+O)" onclick={pickVault}>{vault.name}</button>
-        <div class="actions">
-          <button title="New note (Ctrl+N)" aria-label="New note" onclick={() => startCreate('note')}>＋</button>
-          <button title="New folder (Ctrl+Shift+N)" aria-label="New folder" onclick={() => startCreate('folder')}>▣</button>
-        </div>
-      </header>
-
-      <div class="side-actions">
-        <button class="new-box" title="New box (Ctrl+Shift+B)" onclick={() => (dialog = 'new-box')}>◆ New box</button>
-        <button class="progress-btn" title="Progress & techniques" onclick={() => (dialog = 'progress')}>▤</button>
-        <button class="progress-btn settings-btn" title="Theme & effects (Ctrl+,)" aria-label="Settings" onclick={() => (dialog = 'settings')}>⚙</button>
-      </div>
-
-      {#if creating}
-        <form
-          class="create"
-          onsubmit={(e) => {
-            e.preventDefault();
-            void submitCreate();
-          }}
-        >
-          <input
-            bind:this={nameInput}
-            bind:value={newName}
-            placeholder={creating === 'note' ? 'Note name' : 'Folder name'}
-            spellcheck="false"
-            maxlength="200"
-            onkeydown={(e) => e.key === 'Escape' && (creating = null)}
-            onblur={() => (creating = null)}
-          />
-          <small>in /{targetDir}</small>
-        </form>
-      {/if}
-
-      <nav class="tree">
-        <button class="root" class:target={targetDir === ''} onclick={() => (targetDir = '')}>/</button>
-        <FileTree
-          entries={tree}
-          {expanded}
-          activePath={note?.path ?? null}
-          {targetDir}
-          onopen={openNote}
-          onselectdir={selectDir}
-        />
-      </nav>
-    </aside>
+    <Sidebar
+      bind:this={sidebar}
+      bind:targetDir
+      vaultName={vault.name}
+      {tree}
+      {expanded}
+      activePath={note?.path ?? null}
+      onpickvault={pickVault}
+      onnewbox={() => (dialog = 'new-box')}
+      onprogress={() => (dialog = 'progress')}
+      onsettings={() => (dialog = 'settings')}
+      oncreate={(kind, name) => void createEntry(kind, name)}
+      onopen={openNote}
+      onselectdir={selectDir}
+    />
 
     <section class="main">
       {#if box}
@@ -773,23 +641,19 @@
           <p>Select a note, press <kbd>Ctrl</kbd>+<kbd>N</kbd> for a new note, or <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>B</kbd> for a new box.</p>
         </div>
       {/if}
-      <footer class="statusbar">
-        {#if error}
-          <button class="error" title="Dismiss" onclick={() => (error = null)}>⚠ {error}</button>
-        {:else if flash}
-          <span class="flash">{flash}</span>
-        {/if}
-        <span class="spacer"></span>
-        <span class="hint">Ctrl+K search</span>
-        {#if box}<span class="hint">Ctrl+L log</span>{/if}
-        {#if note}<span class="status {status}">{statusLabel[status]}</span>{/if}
-      </footer>
+      <StatusBar
+        {error}
+        {flash}
+        ondismiss={() => (error = null)}
+        hints={box ? ['Ctrl+K search', 'Ctrl+L log'] : ['Ctrl+K search']}
+        status={note ? status : null}
+      />
     </section>
   </div>
 
   {#if dialog === 'settings'}
     <Modal title="Theme & effects" width={460} onclose={() => (dialog = null)}>
-      <Settings onpreview={(k) => celebrate(k, box?.meta.name ?? 'Preview')} />
+      <Settings onpreview={(k) => effects?.celebrate(k, box?.meta.name ?? 'Preview')} />
     </Modal>
   {:else if dialog === 'progress'}
     <Modal title="Progress" width={720} onclose={() => (dialog = null)}>
@@ -817,7 +681,7 @@
     </Modal>
   {:else if dialog === 'palette'}
     <Modal title="Go to" width={640} onclose={() => (dialog = null)}>
-      <Palette {notes} commands={paletteCommands} onopen={openNote} onclose={() => (dialog = null)} />
+      <Palette {notes} {commands} onopen={openNote} onclose={() => (dialog = null)} />
     </Modal>
   {:else if dialog === 'new-box'}
     <Modal title="New box" onclose={() => (dialog = null)}>
@@ -839,201 +703,11 @@
 {/if}
 
 <style>
-  .skeleton {
-    display: block;
-    height: 12px;
-    border-radius: 4px;
-    background: var(--hover);
-  }
-  .skeleton.name {
-    width: 45%;
-    height: 14px;
-    margin: 7px 4px;
-  }
-  .skeleton.bar {
-    flex: 1;
-    height: 30px;
-    border-radius: 6px;
-  }
-  .skeleton.row {
-    margin: 10px 8px;
-  }
-  .welcome {
-    height: 100%;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 12px;
-    padding: 24px;
-    text-align: center;
-  }
-  .welcome h1 {
-    margin: 0 0 4px;
-    font-size: 34px;
-    letter-spacing: 0.5px;
-  }
-  .welcome p {
-    max-width: 460px;
-    margin: 0;
-    color: var(--muted);
-  }
-  .accent {
-    color: var(--accent);
-  }
-  .primary {
-    margin-top: 8px;
-    padding: 9px 18px;
-    border: 1px solid var(--accent);
-    border-radius: 6px;
-    background: transparent;
-    color: var(--accent);
-    font: inherit;
-    font-weight: 600;
-    cursor: pointer;
-  }
-  .primary:hover {
-    background: var(--accent);
-    color: var(--bg);
-  }
-  .hint {
-    font-size: 12.5px;
-  }
 
   .layout {
     display: grid;
     grid-template-columns: 260px 1fr;
     height: 100%;
-  }
-  .sidebar {
-    display: flex;
-    flex-direction: column;
-    min-width: 0;
-    border-right: 1px solid var(--border);
-    background: var(--panel);
-  }
-  .sidebar header {
-    display: flex;
-    align-items: center;
-    gap: 4px;
-    padding: 10px 8px 6px 12px;
-  }
-  .vault-name {
-    flex: 1;
-    min-width: 0;
-    overflow: hidden;
-    padding: 4px;
-    border: 0;
-    border-radius: 4px;
-    background: none;
-    color: var(--fg-strong);
-    font: inherit;
-    font-weight: 600;
-    text-align: left;
-    white-space: nowrap;
-    text-overflow: ellipsis;
-    cursor: pointer;
-  }
-  .vault-name:hover {
-    background: var(--hover);
-  }
-  .actions {
-    display: flex;
-    gap: 2px;
-  }
-  .actions button {
-    width: 28px;
-    height: 28px;
-    border: 0;
-    border-radius: 4px;
-    background: none;
-    color: var(--muted);
-    font-size: 15px;
-    cursor: pointer;
-  }
-  .actions button:hover {
-    background: var(--hover);
-    color: var(--accent);
-  }
-  .side-actions {
-    display: flex;
-    gap: 6px;
-    margin: 2px 10px 10px;
-  }
-  .side-actions .new-box {
-    flex: 1;
-    margin: 0;
-  }
-  .progress-btn {
-    width: 34px;
-    border: 1px solid var(--border);
-    border-radius: 6px;
-    background: none;
-    color: var(--muted);
-    cursor: pointer;
-  }
-  .progress-btn:hover {
-    border-color: var(--accent-dim);
-    color: var(--accent);
-  }
-  .new-box {
-    margin: 2px 10px 10px;
-    padding: 6px 10px;
-    border: 1px dashed var(--accent-dim);
-    border-radius: 6px;
-    background: none;
-    color: var(--accent);
-    font: inherit;
-    font-size: 13px;
-    text-align: left;
-    cursor: pointer;
-  }
-  .new-box:hover {
-    border-style: solid;
-    background: var(--active);
-  }
-  .create {
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-    padding: 0 10px 8px;
-  }
-  .create input {
-    padding: 6px 8px;
-    border: 1px solid var(--accent-dim);
-    border-radius: 4px;
-    outline: none;
-    background: var(--bg);
-    color: var(--fg);
-    font: inherit;
-    font-size: 13.5px;
-  }
-  .create small {
-    color: var(--muted);
-    font-size: 11.5px;
-  }
-  .tree {
-    flex: 1;
-    overflow: auto;
-    padding: 0 6px 12px;
-  }
-  .root {
-    width: 100%;
-    padding: 3px 8px;
-    border: 0;
-    border-radius: 4px;
-    background: none;
-    color: var(--muted);
-    font: inherit;
-    font-size: 12px;
-    text-align: left;
-    cursor: pointer;
-  }
-  .root:hover {
-    background: var(--hover);
-  }
-  .root.target {
-    color: var(--accent);
   }
 
   .main {
@@ -1112,45 +786,5 @@
     border-radius: 3px;
     font-family: var(--font-mono);
     font-size: 12px;
-  }
-  .statusbar {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    height: 26px;
-    padding: 0 12px;
-    border-top: 1px solid var(--border);
-    background: var(--panel);
-    font-size: 12px;
-  }
-  .spacer {
-    flex: 1;
-  }
-  .statusbar .hint {
-    color: var(--muted);
-    font-size: 11.5px;
-  }
-  .flash {
-    color: var(--accent);
-  }
-  .status {
-    color: var(--muted);
-  }
-  .status.unsaved,
-  .status.saving {
-    color: var(--code);
-  }
-  .status.error,
-  .error {
-    color: var(--danger);
-  }
-  .statusbar .error {
-    overflow: hidden;
-    border: 0;
-    background: none;
-    font: inherit;
-    white-space: nowrap;
-    text-overflow: ellipsis;
-    cursor: pointer;
   }
 </style>

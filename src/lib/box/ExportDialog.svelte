@@ -101,6 +101,9 @@
 </div>
 
 <style>
+  .secondary {
+    padding: 7px 14px;
+  }
   .export {
     padding: 4px 20px 16px;
     font-size: 13px;
@@ -174,42 +177,5 @@
     justify-content: flex-end;
     gap: 8px;
     margin-top: 14px;
-  }
-  .ghost,
-  .secondary,
-  .primary {
-    padding: 7px 14px;
-    border-radius: 5px;
-    font: inherit;
-    cursor: pointer;
-  }
-  .ghost {
-    border: 0;
-    background: none;
-    color: var(--muted);
-  }
-  .ghost:hover {
-    background: var(--hover);
-    color: var(--fg);
-  }
-  .secondary {
-    border: 1px solid var(--border);
-    background: var(--bg);
-    color: var(--fg);
-  }
-  .secondary:hover:not(:disabled) {
-    border-color: var(--accent-dim);
-    color: var(--accent);
-  }
-  .primary {
-    border: 1px solid var(--accent);
-    background: var(--accent);
-    color: var(--bg);
-    font-weight: 600;
-  }
-  .primary:disabled,
-  .secondary:disabled {
-    opacity: 0.5;
-    cursor: default;
   }
 </style>
