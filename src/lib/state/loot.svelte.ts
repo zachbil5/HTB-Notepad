@@ -1,7 +1,7 @@
 // The open box's loot, shown masked by default (DESIGN §5.3). Raw mode shows
 // loot.md in the editor with the secrets in plain text.
 import { untrack } from 'svelte';
-import { api, type Loot } from '../api';
+import { api, type Loot } from '$lib/api';
 import type { BoxState } from './box.svelte';
 import type { Ui } from './ui.svelte';
 import type { Workspace } from './workspace.svelte';

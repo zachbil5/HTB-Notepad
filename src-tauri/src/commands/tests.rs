@@ -1,5 +1,5 @@
 //! Command-layer tests: the write lock, and the contract between Rust's JSON
-//! responses and the TypeScript interfaces in src/lib/api.ts.
+//! responses and the TypeScript interfaces in src/lib/api/types.ts.
 
 use std::collections::BTreeMap;
 use std::sync::Arc;
@@ -16,9 +16,9 @@ use super::scan::InboxStatus;
 use super::state::AppState;
 use super::vault::VaultInfo;
 
-/// Field names of each `export interface Name { ... }` in api.ts.
+/// Field names of each `export interface Name { ... }` in api/types.ts.
 fn ts_interfaces() -> std::collections::BTreeMap<String, std::collections::BTreeSet<String>> {
-    let src = include_str!("../../../src/lib/api.ts");
+    let src = include_str!("../../../src/lib/api/types.ts");
     let mut out = std::collections::BTreeMap::new();
     let mut current: Option<(String, std::collections::BTreeSet<String>)> = None;
     for line in src.lines() {
@@ -40,7 +40,7 @@ fn ts_interfaces() -> std::collections::BTreeMap<String, std::collections::BTree
 }
 
 /// Every response the UI receives, serialised exactly as Rust sends it,
-/// must have the same fields as its TypeScript interface in api.ts.
+/// must have the same fields as its TypeScript interface in api/types.ts.
 #[test]
 fn api_types_match_rust_json() {
     use serde_json::{json, Value};
@@ -137,8 +137,8 @@ fn api_types_match_rust_json() {
     for (name, value) in &samples {
         let Value::Object(obj) = value else { panic!("{name}: sample is not an object: {value}") };
         let rust: std::collections::BTreeSet<String> = obj.keys().cloned().collect();
-        let ts_fields = ts.get(*name).unwrap_or_else(|| panic!("api.ts has no interface {name}"));
-        assert_eq!(&rust, ts_fields, "{name}: Rust JSON fields (left) vs api.ts (right)");
+        let ts_fields = ts.get(*name).unwrap_or_else(|| panic!("api/types.ts has no interface {name}"));
+        assert_eq!(&rust, ts_fields, "{name}: Rust JSON fields (left) vs api/types.ts (right)");
     }
 }
 

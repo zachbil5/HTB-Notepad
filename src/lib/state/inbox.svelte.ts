@@ -1,7 +1,7 @@
 // The VM shared-folder inbox (DESIGN §6.2): how many importable scans are
 // waiting. Polled lightly, and only once an inbox folder has been set.
-import { api } from '../api';
-import { INBOX_POLL_MS } from '../timings';
+import { api } from '$lib/api';
+import { INBOX_POLL_MS } from '$lib/core/timings';
 import type { Workspace } from './workspace.svelte';
 
 export class InboxState {

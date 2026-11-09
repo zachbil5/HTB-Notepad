@@ -1,5 +1,5 @@
 //! Box workspace tests (create, update, timeline, retrospective, hosts command,
-//! and the box choice lists against the frontend's schema.ts).
+//! and the box choice lists against the frontend's core/schema.ts).
 
 use std::collections::BTreeMap;
 
@@ -50,14 +50,14 @@ fn ts_const(src: &str, name: &str) -> String {
 
 #[test]
 fn schema_matches_frontend() {
-    let schema = include_str!("../../../src/lib/schema.ts");
+    let schema = include_str!("../../../src/lib/core/schema.ts");
     assert_eq!(ts_ids(schema, "PHASES"), rust_ids(Phase::ALL, Phase::as_str));
     assert_eq!(ts_ids(schema, "OSES"), rust_ids(Os::ALL, Os::as_str));
     assert_eq!(ts_ids(schema, "DIFFICULTIES"), rust_ids(Difficulty::ALL, Difficulty::as_str));
     assert_eq!(ts_ids(schema, "PROFILES"), rust_ids(Profile::ALL, Profile::as_str));
     assert_eq!(ts_ids(schema, "LOG_KINDS"), rust_ids(LogKind::ALL, LogKind::as_str));
 
-    let paths = include_str!("../../../src/lib/paths.ts");
+    let paths = include_str!("../../../src/lib/core/paths.ts");
     assert_eq!(ts_const(paths, "BOXES_DIR"), BOXES_DIR);
     assert_eq!(ts_const(paths, "TECHNIQUES_DIR"), crate::vault::TECHNIQUES_DIR);
     let template = ts_const(paths, "TECHNIQUE_TEMPLATE");

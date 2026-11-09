@@ -1,7 +1,7 @@
 //! IPC surface (DESIGN §6.4). Each command only checks input, calls one
 //! feature function and converts errors (DESIGN §10.5). Every command is also
 //! allowlisted in build.rs, capabilities/main.json, isolation/index.js and
-//! src/lib/api.ts; the `command_lists_agree` test checks they match.
+//! src/lib/api/commands.ts; the `command_lists_agree` test checks they match.
 
 pub mod boxes;
 pub mod export;

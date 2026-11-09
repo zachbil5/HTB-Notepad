@@ -2,12 +2,19 @@
 // notes. Other state classes react to `note` and `boxName`, and hear about
 // saves through `onSaved`.
 import { SvelteSet } from 'svelte/reactivity';
-import { api, flattenNotes, type Entry, type VaultInfo } from '../api';
-import type { Note, SaveStatus } from '../Editor.svelte';
-import { TECHNIQUES_DIR, TECHNIQUE_TEMPLATE, boxOf } from '../paths';
+import { api, type Entry, type VaultInfo } from '$lib/api';
+import { flattenNotes } from '$lib/util/tree';
+import { TECHNIQUES_DIR, TECHNIQUE_TEMPLATE, boxOf } from '$lib/core/paths';
 import type { Ui } from './ui.svelte';
 
 const parentOf = (p: string) => (p.includes('/') ? p.slice(0, p.lastIndexOf('/')) : '');
+
+/** The note open in the editor. */
+export interface Note {
+  path: string;
+  text: string;
+}
+export type SaveStatus = 'saved' | 'unsaved' | 'saving' | 'error';
 
 export class Workspace {
   vault = $state<VaultInfo | null>(null);

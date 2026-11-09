@@ -131,7 +131,7 @@ mod command_list_tests {
             .filter_map(|p| p.strip_prefix("allow-").map(|c| c.replace('-', "_")))
             .collect();
         let isolation = quoted(between(include_str!("../../isolation/index.js"), "new Set([", "])"));
-        let api_src = include_str!("../../src/lib/api.ts");
+        let api_src = include_str!("../../src/lib/api/commands.ts");
         let api: BTreeSet<String> = api_src
             .match_indices("invoke")
             .filter_map(|(i, _)| {
@@ -146,6 +146,6 @@ mod command_list_tests {
         assert_eq!(build, handler, "build.rs AppManifest vs main.rs generate_handler!");
         assert_eq!(caps, handler, "capabilities/main.json vs main.rs");
         assert_eq!(isolation, handler, "isolation/index.js ALLOWED vs main.rs");
-        assert_eq!(api, handler, "src/lib/api.ts invoke calls vs main.rs");
+        assert_eq!(api, handler, "src/lib/api/commands.ts invoke calls vs main.rs");
     }
 }

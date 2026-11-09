@@ -1,7 +1,7 @@
 // The playbook guide in the side panel: which playbooks apply to the open
 // note, step progress, saved commands and reference links.
 import { untrack } from 'svelte';
-import { api, type Guide, type PlaybookView, type StepState, type StepView } from '../api';
+import { api, type Guide, type PlaybookView, type StepState, type StepView } from '$lib/api';
 import type { BoxState } from './box.svelte';
 import type { Ui } from './ui.svelte';
 import type { Workspace } from './workspace.svelte';

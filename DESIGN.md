@@ -187,7 +187,7 @@ Later: per-tool fallbacks and a copy-paste "verify environment" check (deferred 
 
 ## 5.5 Effects and themes (M5)
 
-Everything here is a separate layer in `src/lib/fx/`. You can turn it off, and nothing runs while idle: each animation is finite, its timers and `requestAnimationFrame` loop are cleared when it ends, and the overlay is removed from the DOM.
+Everything here is a separate layer in `src/lib/components/fx/`. You can turn it off, and nothing runs while idle: each animation is finite, its timers and `requestAnimationFrame` loop are cleared when it ends, and the overlay is removed from the DOM.
 
 - **Settings (⚙ in the sidebar, Ctrl+, or "Settings" in Ctrl+K):**
   - Theme, effects on/off, boot screen and static CRT scanlines.
@@ -299,7 +299,7 @@ Take VM snapshots (Parrot or Kali) before each box, use a host-only network plus
 | Writeup redaction and secret warnings | `src-tauri/src/export/redact.rs` |
 | CSP | `src-tauri/tauri.conf.json` |
 
-When you add a command, put it in the matching `commands/<feature>.rs` and add it to `main.rs` (as `commands::<feature>::name`), `build.rs`, `capabilities/main.json`, `isolation/index.js` and `src/lib/api.ts`. The `command_lists_agree` test fails if any of them disagree.
+When you add a command, put it in the matching `commands/<feature>.rs` and add it to `main.rs` (as `commands::<feature>::name`), `build.rs`, `capabilities/main.json`, `isolation/index.js` and `src/lib/api/commands.ts`. The `command_lists_agree` test fails if any of them disagree.
 
 ## 7. Performance budgets
 
@@ -335,24 +335,34 @@ Requirements: Node 24+, Rust stable (MSVC), and WebView2, which ships with Windo
 
 Notes:
 - TypeScript is pinned to 6.x because `svelte-check` doesn't support TypeScript 7 yet.
-- The frontend's choice lists (phases, OS, difficulty, profiles, log kinds) live in `src/lib/schema.ts`, vault paths in `src/lib/paths.ts`, and UI timings in `src/lib/timings.ts`. The `schema_matches_frontend` test fails if schema.ts or paths.ts drift from the Rust enums and constants.
+- The frontend's choice lists (phases, OS, difficulty, profiles, log kinds) live in `src/lib/core/schema.ts`, vault paths in `core/paths.ts`, and UI timings in `core/timings.ts`. The `schema_matches_frontend` test fails if schema.ts or paths.ts drift from the Rust enums and constants.
 - Difficulty colours are theme tokens (`--diff-easy` and so on in `app.css`).
 - Shared button classes (`.primary`, `.secondary`, `.ghost`) and shared basics (`.muted`, `.error`, `code`, `kbd`, `textarea`, `.dialog-footer`) live in `app.css`. Components add only their own tweaks.
 - When one component's parts share styles (for example the loot sections), the parent keeps them, scoped with `.parent :global(...)`, so the parts don't copy them.
-- Frontend layout:
+- Frontend layout (`src/lib/`, imported as `$lib/...` across folders and `./...` within one):
+
+  | Folder | Holds | May import |
+  |---|---|---|
+  | `api/` | `types.ts` (mirrors the Rust structs), `commands.ts` (typed calls), `errors.ts` | `core/` |
+  | `core/` | `schema.ts`, `paths.ts`, `timings.ts`: constants shared with Rust | nothing |
+  | `util/` | `clipboard.ts`, `copier.svelte.ts`, `tree.ts` | `api/`, `core/` |
+  | `state/` | the state classes, plus `storage.ts` (per-computer UI flags) | `api/`, `core/`, `util/` |
+  | `components/` | `app/` (sidebar, status bar, palette, progress, shortcuts), `box/` (header, forms, playbook, `loot/`, `import/`), `editor/` (CodeMirror setup), `fx/` (effects and their settings), `common/` (`Modal`) | everything above |
+
+  - `App.svelte` sits on top and lays the window out.
+  - Types that state classes need (`Dialog`, `Note`, `SaveStatus`, `BoxFormValues`) are defined in `state/`, so state never imports from components.
   - App state lives in `src/lib/state/` as classes with `$state` fields:
     - `ui`: dialogs, status messages, side panel
     - `workspace`: vault, tree, open note, saving, following links
     - `box`, `guide`, `loot`, `backlinks`, `inbox`: one class each
   - Each state class owns the `$effect`s that reload it when what it depends on changes. Classes hear about editor saves through `workspace.onSaved`. They're created in `App.svelte`, which ties those effects to its lifetime.
   - `App.svelte` is layout and wiring only: it creates the state objects and connects the few flows that span several of them (shortcuts, palette, "found" opening the quick log).
-  - Presentation lives in `src/lib/app/`: `Sidebar`, `StatusBar`, `Welcome`, plus `shortcuts.ts`, `commands.ts` (Ctrl+K) and `storage.ts`.
-  - The effects layer is in `src/lib/fx/Effects.svelte`.
-  - Copy buttons use `createCopier()` from `copier.svelte.ts`.
+  - The effects layer is `components/fx/Effects.svelte`.
+  - Copy buttons use `createCopier()` from `util/copier.svelte.ts`.
 - Contract tests between Rust and the UI (all run by `cargo test`):
   - `command_lists_agree`: the five IPC command lists.
-  - `schema_matches_frontend`: `schema.ts` and `paths.ts`.
-  - `api_types_match_rust_json`: every response type's JSON fields equal its interface in `api.ts`, built from real calls on a temporary vault.
+  - `schema_matches_frontend`: `core/schema.ts` and `core/paths.ts`.
+  - `api_types_match_rust_json`: every response type's JSON fields equal its interface in `api/types.ts`, built from real calls on a temporary vault.
 - `npm audit` reports 2 low-severity advisories in `deepmerge`, pulled in by `@sveltejs/vite-plugin-svelte`. It's build-time only, nothing in the shipped app uses it, and there's no fix upstream yet. Re-check on upgrades.
 
 ## 10. Code organization
@@ -443,4 +453,11 @@ Each phase is one commit, verified by the tests, the type check and an in-app sm
    - `ImportScan` holds the paste tab and the import flow; `box/import/` has `InboxSetup`, `InboxFiles` and `ScanPreviewTable`.
    - The repeated text, code, kbd, textarea and dialog-footer styles moved into `app.css`.
    - No box component is over about 230 lines.
-6. **Folder layout:** arrange `src/lib/` as `api/`, `state/` and `components/{app,box,editor,fx,common}/`, add a `$lib` import alias, and split `api.ts` into types and calls.
+6. **Folder layout.** Done:
+   - `src/lib/` is now `api/`, `core/`, `util/`, `state/` and `components/{app,box,editor,fx,common}/`.
+   - `api.ts` is split into `types.ts`, `commands.ts` and `errors.ts`, with an `index.ts` so `$lib/api` still imports everything.
+   - Files moved with `git mv`, so their history follows them.
+   - Imports use `$lib/...` across folders and `./...` within one; the alias is set in `vite.config.ts` and `tsconfig.json`.
+   - Three types moved down into `state/`, so the layers in §10.3 hold everywhere: state no longer imports from components.
+
+All six phases are done.

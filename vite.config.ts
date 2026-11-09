@@ -4,6 +4,9 @@ import { svelte } from '@sveltejs/vite-plugin-svelte';
 // Tauri expects a fixed dev port and must not have the terminal cleared.
 export default defineConfig({
   plugins: [svelte()],
+  // `$lib/...` imports (the Svelte convention for the shared library folder).
+  // A leading '/' is the project root in Vite.
+  resolve: { alias: { $lib: '/src/lib' } },
   clearScreen: false,
   server: {
     port: 1420,

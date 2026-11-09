@@ -1,6 +1,6 @@
 // Notes that link to the open note, for the side panel.
 import { untrack } from 'svelte';
-import { api, type Backlink } from '../api';
+import { api, type Backlink } from '$lib/api';
 import type { Workspace } from './workspace.svelte';
 
 export class BacklinksState {

@@ -1,9 +1,10 @@
 // App-wide UI state: which dialog is open, status-bar messages and the side
 // panel. No vault data lives here.
-import { errorMessage, type LogKind } from '../api';
-import type { Dialog } from '../app/commands';
-import { readFlag, writeFlag } from '../app/storage';
-import { FLASH_MS } from '../timings';
+import { errorMessage, type LogKind } from '$lib/api';
+import { readFlag, writeFlag } from './storage';
+import { FLASH_MS } from '$lib/core/timings';
+
+export type Dialog = 'new-box' | 'edit-box' | 'log' | 'import' | 'palette' | 'progress' | 'export' | 'settings';
 
 export class Ui {
   dialog = $state<Dialog | null>(null);

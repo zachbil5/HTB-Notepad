@@ -1,11 +1,13 @@
 // The box the open note belongs to: its details, phase and milestones, and
 // the box-level actions (create, edit, log, import).
 import { untrack } from 'svelte';
-import { api, errorMessage, type BoxPatch, type BoxView, type ImportResult, type LogKind } from '../api';
-import type { BoxFormValues } from '../box/BoxForm.svelte';
-import { boxNotesPath } from '../paths';
+import { api, errorMessage, type BoxPatch, type BoxView, type ImportResult, type LogKind, type NewBox } from '$lib/api';
+import { boxNotesPath } from '$lib/core/paths';
 import type { Ui } from './ui.svelte';
 import type { Workspace } from './workspace.svelte';
+
+/** What the new-box and edit-box forms submit. */
+export type BoxFormValues = NewBox & { retired: boolean };
 
 export class BoxState {
   /** The open box, or null when the note isn't in a box (or box.md is broken). */
