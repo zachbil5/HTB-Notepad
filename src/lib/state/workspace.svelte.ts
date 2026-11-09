@@ -1,0 +1,168 @@
+// The open vault: its folder tree, the open note, saving, and moving between
+// notes. Other state classes react to `note` and `boxName`, and hear about
+// saves through `onSaved`.
+import { SvelteSet } from 'svelte/reactivity';
+import { api, flattenNotes, type Entry, type VaultInfo } from '../api';
+import type { Note, SaveStatus } from '../Editor.svelte';
+import { TECHNIQUES_DIR, TECHNIQUE_TEMPLATE, boxOf } from '../paths';
+import type { Ui } from './ui.svelte';
+
+const parentOf = (p: string) => (p.includes('/') ? p.slice(0, p.lastIndexOf('/')) : '');
+
+export class Workspace {
+  vault = $state<VaultInfo | null>(null);
+  tree = $state<Entry[]>([]);
+  note = $state<Note | null>(null);
+  /** Folder new notes and folders go into ("" = vault root). */
+  targetDir = $state('');
+  status = $state<SaveStatus>('saved');
+  /** Until the last vault has been reopened (or found missing). */
+  starting = $state(true);
+  /** The editor, bound by App; used to flush pending edits first. */
+  editor = $state<{ flush: () => Promise<void> }>();
+  readonly expanded = new SvelteSet<string>();
+
+  readonly notes = $derived(flattenNotes(this.tree));
+  readonly linkNames = $derived([...new Set(this.notes.map((n) => n.name))].sort((a, b) => a.localeCompare(b)));
+  /** The box the open note belongs to (it drives the box header). */
+  readonly boxName = $derived(boxOf(this.note?.path));
+
+  /** Called after every successful save of a note from the editor. */
+  readonly onSaved: ((path: string) => void)[] = [];
+
+  constructor(private ui: Ui) {}
+
+  /** Save pending editor changes now. */
+  flush(): Promise<void> {
+    return this.editor?.flush() ?? Promise.resolve();
+  }
+
+  async refresh() {
+    this.tree = await api.listTree();
+  }
+
+  /** Reopen the last vault on start-up. */
+  async start() {
+    try {
+      await this.use(await api.openLastVault());
+    } catch (e) {
+      this.ui.fail(e);
+    } finally {
+      this.starting = false;
+    }
+  }
+
+  async pickVault() {
+    try {
+      await this.flush();
+      await this.use(await api.pickVault());
+    } catch (e) {
+      this.ui.fail(e);
+    }
+  }
+
+  private async use(info: VaultInfo | null) {
+    if (!info) return;
+    this.vault = info;
+    this.note = null;
+    this.targetDir = '';
+    this.expanded.clear();
+    await this.refresh();
+    if (info.scaffolded) await this.openNote('Welcome.md');
+  }
+
+  async openNote(path: string) {
+    try {
+      if (this.note?.path === path) return;
+      await this.flush();
+      const text = await api.readNote(path);
+      this.note = { path, text };
+      this.status = 'saved';
+      this.targetDir = parentOf(path);
+      for (let p = this.targetDir; p; p = parentOf(p)) this.expanded.add(p);
+    } catch (e) {
+      this.ui.fail(e);
+    }
+  }
+
+  /** Re-read the open note if it's one of `paths` (a backend change touched it). */
+  async reloadIfOpen(paths: string[]) {
+    const open = this.note;
+    if (open && paths.includes(open.path)) this.note = { path: open.path, text: await api.readNote(open.path) };
+  }
+
+  /**
+   * Run a backend change that rewrites vault files. Pending editor edits are
+   * saved first, and the open note is reloaded if the change touched it.
+   */
+  async mutate<T>(op: () => Promise<T>, touched: string[]): Promise<T> {
+    await this.flush();
+    const result = await op();
+    await this.reloadIfOpen(touched);
+    return result;
+  }
+
+  /** The editor's save hook. Errors are shown and re-thrown so the editor keeps the edit. */
+  save = async (path: string, text: string) => {
+    try {
+      await api.writeNote(path, text);
+      for (const listener of this.onSaved) listener(path);
+    } catch (e) {
+      this.ui.fail(e);
+      throw e;
+    }
+  };
+
+  async selectDir(path: string, isBox: boolean) {
+    this.targetDir = path;
+    if (isBox) {
+      this.expanded.add(path);
+      await this.openNote(`${path}/box.md`);
+    } else if (this.expanded.has(path)) {
+      this.expanded.delete(path);
+    } else {
+      this.expanded.add(path);
+    }
+  }
+
+  async createEntry(kind: 'note' | 'folder', name: string) {
+    try {
+      const dir = this.targetDir;
+      if (dir) this.expanded.add(dir);
+      if (kind === 'note') {
+        const path = await api.createNote(dir, name);
+        await this.refresh();
+        await this.openNote(path);
+      } else {
+        const path = await api.createFolder(dir, name);
+        this.expanded.add(path);
+        this.targetDir = path;
+        await this.refresh();
+      }
+    } catch (e) {
+      this.ui.fail(e);
+    }
+  }
+
+  /** Follow [[target]]: open it, or create it as a technique note. */
+  async followLink(target: string) {
+    try {
+      await this.flush();
+      const found = await api.resolveLink(target);
+      if (found) return void (await this.openNote(found));
+      if (target.includes('/')) return void this.ui.showFlash(`No note at ${target}`);
+      if (!this.tree.some((e) => e.kind === 'dir' && e.name === TECHNIQUES_DIR)) {
+        await api.createFolder('', TECHNIQUES_DIR);
+      }
+      const path = await api.createNote(TECHNIQUES_DIR, target);
+      // Body from templates/technique.md when it exists; otherwise create_note's "# Title".
+      const template = await api.readNote(TECHNIQUE_TEMPLATE).catch(() => null);
+      if (template) await api.writeNote(path, template.replaceAll('{{NAME}}', target.replace(/\.md$/i, '')));
+      await this.refresh();
+      await this.openNote(path);
+      this.ui.showFlash(`Created ${path}`);
+    } catch (e) {
+      this.ui.fail(e);
+    }
+  }
+}

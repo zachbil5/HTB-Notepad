@@ -339,7 +339,12 @@ Notes:
 - Difficulty colours are theme tokens (`--diff-easy` and so on in `app.css`).
 - Shared button classes (`.primary`, `.secondary`, `.ghost`) live in `app.css`; components add only size tweaks.
 - Frontend layout:
-  - `App.svelte` holds the app's data flow (vault, note, box, guide, loot, dialogs).
+  - App state lives in `src/lib/state/` as classes with `$state` fields:
+    - `ui`: dialogs, status messages, side panel
+    - `workspace`: vault, tree, open note, saving, following links
+    - `box`, `guide`, `loot`, `backlinks`, `inbox`: one class each
+  - Each state class owns the `$effect`s that reload it when what it depends on changes. Classes hear about editor saves through `workspace.onSaved`. They're created in `App.svelte`, which ties those effects to its lifetime.
+  - `App.svelte` is layout and wiring only: it creates the state objects and connects the few flows that span several of them (shortcuts, palette, "found" opening the quick log).
   - Presentation lives in `src/lib/app/`: `Sidebar`, `StatusBar`, `Welcome`, plus `shortcuts.ts`, `commands.ts` (Ctrl+K) and `storage.ts`.
   - The effects layer is in `src/lib/fx/Effects.svelte`.
   - Copy buttons use `createCopier()` from `copier.svelte.ts`.
@@ -426,7 +431,10 @@ Each phase is one commit, verified by the tests, the type check and an in-app sm
    - Everything the app ships and writes into vaults (first-run layout, starter playbooks, profiles and templates, built-in fallbacks) is in `starter.rs`.
    - Tests moved with their code. The existing tests, unchanged, check that behavior stayed the same.
    - No Rust file has more than about 230 lines of code. `frontmatter.rs` (about 300) stays whole: a parser and its writer are one job.
-4. **UI state modules:** move vault, note, box and UI state into `src/lib/state/*.svelte.ts`, leaving `App.svelte` as layout and wiring.
+4. **UI state modules.** Done:
+   - `src/lib/state/` has `ui`, `workspace`, `box`, `guide`, `loot`, `backlinks` and `inbox`.
+   - `App.svelte` went from 790 to 384 lines, about 100 of them styles; its script is now about 110 lines of construction and wiring.
+   - The guide reloads when the box changes, instead of being reloaded by hand after each box update.
 5. **Component splits and shared UI classes:**
    - split `ImportScan` (paste and inbox tabs), `PlaybookPanel` (step), `LootPanel` (sections) and `BoxHeader` (chips, stepper, tabs)
    - move `.badge`, `.check`, `.muted`, `.error` and the dialog footer into `app.css`

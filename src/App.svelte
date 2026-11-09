@@ -1,572 +1,158 @@
 <script lang="ts">
-  import { onMount, untrack } from 'svelte';
-  import { SvelteSet } from 'svelte/reactivity';
-  import {
-    api,
-    errorMessage,
-    flattenNotes,
-    type Backlink,
-    type Loot,
-    type BoxPatch,
-    type BoxView,
-    type Entry,
-    type Guide,
-    type ImportResult,
-    type LogKind,
-    type PlaybookView,
-    type StepState,
-    type StepView,
-    type VaultInfo,
-  } from './lib/api';
-  import { TECHNIQUES_DIR, TECHNIQUE_TEMPLATE, boxNotesPath, boxOf } from './lib/paths';
-  import { FLASH_MS, INBOX_POLL_MS } from './lib/timings';
-  import Editor, { type Note, type SaveStatus } from './lib/Editor.svelte';
+  // Layout and wiring. State and its loading live in src/lib/state/; this
+  // file creates those objects, connects them and lays out the window.
+  import { onMount } from 'svelte';
+  import { api, type StepView } from './lib/api';
+  import Editor from './lib/Editor.svelte';
   import Modal from './lib/Modal.svelte';
   import BoxHeader from './lib/box/BoxHeader.svelte';
-  import BoxForm, { type BoxFormValues } from './lib/box/BoxForm.svelte';
+  import BoxForm from './lib/box/BoxForm.svelte';
   import QuickLog from './lib/box/QuickLog.svelte';
   import ImportScan from './lib/box/ImportScan.svelte';
   import PlaybookPanel from './lib/box/PlaybookPanel.svelte';
   import LootPanel from './lib/box/LootPanel.svelte';
+  import ExportDialog from './lib/box/ExportDialog.svelte';
   import Backlinks from './lib/Backlinks.svelte';
   import Palette from './lib/Palette.svelte';
   import ProgressView from './lib/ProgressView.svelte';
-  import ExportDialog from './lib/box/ExportDialog.svelte';
   import Effects from './lib/fx/Effects.svelte';
   import Settings from './lib/fx/Settings.svelte';
   import { fx, setFx } from './lib/fx/prefs.svelte';
   import Sidebar from './lib/app/Sidebar.svelte';
   import StatusBar from './lib/app/StatusBar.svelte';
   import Welcome from './lib/app/Welcome.svelte';
-  import { paletteCommands, type Dialog } from './lib/app/commands';
+  import { paletteCommands } from './lib/app/commands';
   import { shortcutHandler } from './lib/app/shortcuts';
-  import { readFlag, writeFlag } from './lib/app/storage';
+  import { Ui } from './lib/state/ui.svelte';
+  import { Workspace } from './lib/state/workspace.svelte';
+  import { BoxState } from './lib/state/box.svelte';
+  import { GuideState } from './lib/state/guide.svelte';
+  import { LootState } from './lib/state/loot.svelte';
+  import { BacklinksState } from './lib/state/backlinks.svelte';
+  import { InboxState } from './lib/state/inbox.svelte';
 
-  let vault = $state<VaultInfo | null>(null);
-  let tree = $state<Entry[]>([]);
-  let note = $state<Note | null>(null);
-  let targetDir = $state('');
-  let status = $state<SaveStatus>('saved');
-  let error = $state<string | null>(null);
-  let flash = $state<string | null>(null);
-  let starting = $state(true);
+  const ui = new Ui();
+  const ws = new Workspace(ui);
+  const boxes = new BoxState(ws, ui);
+  const guide = new GuideState(ws, ui, boxes);
+  const loot = new LootState(ws, ui, boxes);
+  const backlinks = new BacklinksState(ws);
+  const inbox = new InboxState(ws);
+
   let sidebar = $state<{ startCreate: (kind: 'note' | 'folder') => Promise<void> }>();
-  let editor = $state<{ flush: () => Promise<void> }>();
-  let dialog = $state<Dialog | null>(null);
-  let logInitial = $state<{ kind: LogKind; text: string } | undefined>();
-  let guide = $state<Guide | null>(null);
-  let guideOpen = $state(readFlag('guideOpen', true));
-  let inboxCount = $state(0);
-  /** An inbox folder is configured; only then is it polled. */
-  let inboxSet = $state(false);
-  let backlinks = $state<Backlink[]>([]);
-  let loot = $state<Loot | null>(null);
-  /** Show loot.md in the editor (unmasked) instead of the masked loot view. */
-  let lootRaw = $state(false);
-
-  const notes = $derived(flattenNotes(tree));
-  const linkNames = $derived([...new Set(notes.map((n) => n.name))].sort((a, b) => a.localeCompare(b)));
-  let box = $state<BoxView | null>(null);
-  let boxError = $state<string | null>(null);
-  const isLoot = $derived(!!box && note?.path === box.loot);
-  const expanded = new SvelteSet<string>();
-
-  /** Optional effects layer (boot screen, flag-capture celebration). */
   let effects = $state<{ celebrate: (kind: 'user' | 'root', name: string) => void }>();
 
-
-  /** The box the open note belongs to drives the box header. */
-  const boxName = $derived(boxOf(note?.path));
-
-  const parentOf = (p: string) => (p.includes('/') ? p.slice(0, p.lastIndexOf('/')) : '');
-  const fail = (e: unknown) => (error = errorMessage(e));
-
-  let flashTimer: ReturnType<typeof setTimeout> | undefined;
-  function showFlash(msg: string) {
-    flash = msg;
-    clearTimeout(flashTimer);
-    flashTimer = setTimeout(() => (flash = null), FLASH_MS);
-  }
-
-  async function refresh() {
-    tree = await api.listTree();
-  }
-
-  async function loadBox(name: string | null) {
-    if (!name) {
-      box = null;
-      boxError = null;
-      return;
-    }
-    try {
-      const v = await api.getBox(name);
-      if (boxName === name) [box, boxError] = [v, null];
-    } catch (e) {
-      if (boxName === name) [box, boxError] = [null, errorMessage(e)];
-    }
-  }
-
-  $effect(() => {
-    const name = boxName;
-    untrack(() => void loadBox(name));
-  });
-
-  async function useVault(info: VaultInfo | null) {
-    if (!info) return;
-    vault = info;
-    note = null;
-    targetDir = '';
-    expanded.clear();
-    await refresh();
-    void pollInbox();
-    if (info.scaffolded) await openNote('Welcome.md');
-  }
-
-  async function pickVault() {
-    try {
-      await editor?.flush();
-      await useVault(await api.pickVault());
-    } catch (e) {
-      fail(e);
-    }
-  }
-
-  async function openNote(path: string) {
-    try {
-      if (note?.path === path) return;
-      await editor?.flush();
-      const text = await api.readNote(path);
-      note = { path, text };
-      status = 'saved';
-      targetDir = parentOf(path);
-      for (let p = targetDir; p; p = parentOf(p)) expanded.add(p);
-    } catch (e) {
-      fail(e);
-    }
-  }
-
-  async function selectDir(path: string, isBox: boolean) {
-    targetDir = path;
-    if (isBox) {
-      expanded.add(path);
-      await openNote(`${path}/box.md`);
-    } else if (expanded.has(path)) {
-      expanded.delete(path);
-    } else {
-      expanded.add(path);
-    }
-  }
+  // ---- Wiring between the state objects ----
 
   const startCreate = (kind: 'note' | 'folder') => void sidebar?.startCreate(kind);
 
-  async function createEntry(kind: 'note' | 'folder', name: string) {
-    try {
-      if (targetDir) expanded.add(targetDir);
-      if (kind === 'note') {
-        const path = await api.createNote(targetDir, name);
-        await refresh();
-        await openNote(path);
-      } else {
-        const path = await api.createFolder(targetDir, name);
-        expanded.add(path);
-        targetDir = path;
-        await refresh();
-      }
-    } catch (e) {
-      fail(e);
-    }
+  function openImport() {
+    if (boxes.box) ui.open('import');
+    else ui.showFlash('Open a box to import a scan into it');
   }
 
-  async function save(path: string, text: string) {
-    try {
-      await api.writeNote(path, text);
-      // Hand edits to box.md frontmatter should show up in the header,
-      // including recovering from a previously broken box.md.
-      if (boxName && path === boxNotesPath(boxName)) void loadBox(boxName);
-      // Edited a playbook, profile or this note's step progress by hand: refresh the guide.
-      if (guide && (path.startsWith('playbooks/') || path.startsWith('profiles/') || path === guide.stateNote)) {
-        void loadGuide();
-      }
-    } catch (e) {
-      fail(e);
-      throw e;
-    }
+  function closeImport() {
+    ui.close();
+    void inbox.poll(); // the inbox may have been set or changed in the dialog
   }
 
-  /**
-   * Run a backend change that rewrites vault files. Pending editor edits are
-   * saved first, and the open note is reloaded if the change touched it.
-   */
-  async function mutate<T>(op: () => Promise<T>, touched: string[]): Promise<T> {
-    await editor?.flush();
-    const result = await op();
-    if (note && touched.includes(note.path)) note = { path: note.path, text: await api.readNote(note.path) };
-    return result;
+  function openLog(initial?: typeof ui.logInitial) {
+    ui.logInitial = initial;
+    if (boxes.box) ui.open('log');
+    else ui.showFlash(ws.boxName ? 'Fix box.md before logging' : 'Open a box to log to its timeline');
   }
 
-  async function updateBox(patch: BoxPatch): Promise<string | null> {
-    if (!box) return 'no box open';
-    const b = box;
-    try {
-      box = await mutate(() => api.updateBox(b.meta.name, patch), [b.notes, b.timeline]);
-      boxError = null;
-      void loadGuide(); // phase, OS or variables may change which playbooks apply
-      return null;
-    } catch (e) {
-      return errorMessage(e);
-    }
-  }
-
-  async function onHeaderUpdate(patch: BoxPatch) {
-    const err = await updateBox(patch);
-    if (err) error = err;
-    else if (patch.phase === 'retro' && box?.retro) {
-      await openNote(box.retro);
-      showFlash('Retrospective ready: your numbers are filled in');
-    } else if (patch.phase) showFlash(`Phase → ${patch.phase}`);
-    else if (patch.userOwned || patch.rootOwned) showFlash(`${patch.userOwned ? 'User' : 'Root'} owned ◆`);
-  }
-
-  async function saveBoxForm(v: BoxFormValues): Promise<string | null> {
-    const err = await updateBox({
-      ip: v.ip,
-      domain: v.domain,
-      hosts: v.hosts,
-      os: v.os,
-      difficulty: v.difficulty,
-      profile: v.profile,
-      retired: v.retired,
-      vars: v.vars,
-    });
-    if (!err) dialog = null;
-    return err;
-  }
-
-  async function createBox(v: BoxFormValues): Promise<string | null> {
-    try {
-      await editor?.flush();
-      const created = await api.createBox(v);
-      dialog = null;
-      await refresh();
-      await openNote(created.notes);
-      showFlash(`Box ${created.meta.name} created`);
-      return null;
-    } catch (e) {
-      return errorMessage(e);
-    }
-  }
-
-  async function logEntry(kind: LogKind, text: string): Promise<boolean> {
-    if (!box) return false;
-    const b = box;
-    try {
-      await mutate(() => api.appendTimeline(b.meta.name, kind, text), [b.timeline]);
-      dialog = null;
-      showFlash('Logged to timeline');
-      return true;
-    } catch (e) {
-      fail(e);
-      return false;
-    }
-  }
-
-  // ---- Playbook guide ----
-
-  async function loadGuide() {
-    const name = boxName;
-    const path = note?.path;
-    if (!name || !path) {
-      guide = null;
-      return;
-    }
-    try {
-      const g = await api.getGuide(name, path);
-      if (boxName === name && note?.path === path) guide = g;
-    } catch {
-      guide = null; // box.md errors are already shown by the header
-    }
-  }
-
-  $effect(() => {
-    void [boxName, note?.path];
-    untrack(() => void loadGuide());
-  });
-
-  async function setStepState(step: StepView, state: StepState) {
-    if (!guide) return;
-    const g = guide;
-    try {
-      await mutate(() => api.setStepState(g.stateNote, step.key, state), [g.stateNote]);
-      await loadGuide();
-    } catch (e) {
-      fail(e);
-    }
-  }
-
-  async function onStepFound(step: StepView) {
-    await setStepState(step, 'found');
-    logInitial = { kind: 'finding', text: `${step.ask}\n\n` };
-    openLog();
-  }
-
-  async function saveStepCommand(p: PlaybookView, step: StepView, cmd: string): Promise<boolean> {
-    try {
-      await mutate(() => api.setStepCommand(p.id, step.id, cmd), [p.path]);
-      await loadGuide();
-      showFlash(cmd.trim() ? 'Command saved to playbook' : 'Command removed');
-      return true;
-    } catch (e) {
-      fail(e);
-      return false;
-    }
-  }
-
-  async function openReference(id: string) {
-    try {
-      await api.openReference(id, boxName);
-    } catch (e) {
-      fail(e);
-    }
-  }
-
-  async function seedPlaybooks() {
-    try {
-      const n = await api.seedPlaybooks();
-      await refresh();
-      await loadGuide();
-      showFlash(`Added ${n} starter file${n === 1 ? '' : 's'} (playbooks + profiles)`);
-    } catch (e) {
-      fail(e);
-    }
-  }
-
-  function toggleGuide() {
-    guideOpen = !guideOpen;
-    writeFlag('guideOpen', guideOpen);
-  }
-
-  // ---- Links, backlinks, loot ----
-
-  async function loadBacklinks() {
-    const path = note?.path;
-    if (!path) {
-      backlinks = [];
-      return;
-    }
-    try {
-      const r = await api.backlinks(path);
-      if (note?.path === path) backlinks = r;
-    } catch {
-      backlinks = [];
-    }
-  }
-
-  async function loadLoot() {
-    if (!box || !isLoot) {
-      loot = null;
-      return;
-    }
-    const name = box.meta.name;
-    try {
-      const v = await api.getLoot(name);
-      if (box?.meta.name === name) loot = v.loot;
-    } catch (e) {
-      fail(e);
-    }
-  }
-
-  $effect(() => {
-    void note?.path;
-    untrack(() => void loadBacklinks());
-  });
-
-  $effect(() => {
-    void [isLoot, box?.meta.name];
-    untrack(() => {
-      if (!isLoot) lootRaw = false; // always reopen loot masked
-      void loadLoot();
-    });
-  });
-
-  /** Follow [[target]]: open it, or create it as a technique note. */
-  async function followLink(target: string) {
-    try {
-      await editor?.flush();
-      const found = await api.resolveLink(target);
-      if (found) return void (await openNote(found));
-      if (target.includes('/')) return void showFlash(`No note at ${target}`);
-      if (!tree.some((e) => e.kind === 'dir' && e.name === TECHNIQUES_DIR)) await api.createFolder('', TECHNIQUES_DIR);
-      const path = await api.createNote(TECHNIQUES_DIR, target);
-      // Body from templates/technique.md when it exists; otherwise create_note's "# Title".
-      const template = await api.readNote(TECHNIQUE_TEMPLATE).catch(() => null);
-      if (template) await api.writeNote(path, template.replaceAll('{{NAME}}', target.replace(/\.md$/i, '')));
-      await refresh();
-      await openNote(path);
-      showFlash(`Created ${path}`);
-    } catch (e) {
-      fail(e);
-    }
-  }
-
-  async function saveLoot(next: Loot): Promise<boolean> {
-    if (!box) return false;
-    const b = box;
-    try {
-      const v = await mutate(() => api.saveLoot(b.meta.name, next), [b.loot]);
-      loot = v.loot;
-      if (v.owned.length) {
-        await loadBox(b.meta.name);
-        showFlash(`${v.owned.map((o) => (o === 'user' ? 'User' : 'Root')).join(' + ')} owned ◆`);
-      } else {
-        showFlash('Loot saved');
-      }
-      return true;
-    } catch (e) {
-      fail(e);
-      return false;
-    }
+  /** A playbook step marked "found": record it, then log what you found. */
+  async function stepFound(step: StepView) {
+    await guide.setStepState(step, 'found');
+    openLog({ kind: 'finding', text: `${step.ask}\n\n` });
   }
 
   const commands = $derived(
     paletteCommands({
-      box,
+      box: boxes.box,
       fx,
-      open: (d) => (dialog = d),
-      openNote: (p) => void openNote(p),
+      open: (d) => ui.open(d),
+      openNote: (p) => void ws.openNote(p),
       startCreate,
-      toggleSide: toggleGuide,
-      pickVault: () => void pickVault(),
-      seed: () => void seedPlaybooks(),
+      toggleSide: () => ui.toggleSide(),
+      pickVault: () => void ws.pickVault(),
+      seed: () => void guide.seed(),
       importScan: openImport,
-      log: openFreshLog,
+      log: () => openLog(),
       setTheme: (theme) => setFx({ theme }),
-      setEffects: (effects) => setFx({ effects }),
+      setEffects: (on) => setFx({ effects: on }),
     }),
   );
 
-  // ---- Scan import ----
-
-  function openImport() {
-    if (box) dialog = 'import';
-    else showFlash('Open a box to import a scan into it');
-  }
-
-  async function onImported(r: ImportResult) {
-    dialog = null;
-    if (!box) return;
-    const b = box;
-    await refresh();
-    await loadBox(b.meta.name);
-    if (note && (note.path === b.timeline || note.path === b.notes)) {
-      note = { path: note.path, text: await api.readNote(note.path) };
-    }
-    await loadGuide();
-    void pollInbox();
-    showFlash(`Imported: ${r.created} new, ${r.updated} updated service${r.created + r.updated === 1 ? '' : 's'}`);
-  }
-
-  async function pollInbox() {
-    try {
-      const s = await api.listInbox();
-      inboxSet = s.path !== null;
-      inboxCount = s.files.filter((f) => !f.rejected).length;
-    } catch {
-      inboxCount = 0;
-    }
-  }
-
-  function closeImport() {
-    dialog = null;
-    void pollInbox(); // the inbox may have been set or changed in the dialog
-  }
-
-  function openFreshLog() {
-    logInitial = undefined;
-    openLog();
-  }
-
-  function openLog() {
-    if (box) dialog = 'log';
-    else showFlash(boxName ? 'Fix box.md before logging' : 'Open a box to log to its timeline');
-  }
-
-  const onKeydown = shortcutHandler(() => !!vault && !dialog, {
+  const onKeydown = shortcutHandler(() => !!ws.vault && !ui.dialog, {
     newNote: () => startCreate('note'),
     newFolder: () => startCreate('folder'),
-    openVault: () => void pickVault(),
-    newBox: () => (dialog = 'new-box'),
-    log: openFreshLog,
+    openVault: () => void ws.pickVault(),
+    newBox: () => ui.open('new-box'),
+    log: () => openLog(),
     importScan: openImport,
-    toggleSide: toggleGuide,
-    palette: () => (dialog = 'palette'),
-    settings: () => (dialog = 'settings'),
+    toggleSide: () => ui.toggleSide(),
+    palette: () => ui.open('palette'),
+    settings: () => ui.open('settings'),
   });
 
   onMount(() => {
     // Rust asks us to flush pending edits before the window closes.
     (window as unknown as { __htbFlushAndClose: () => Promise<void> }).__htbFlushAndClose = async () => {
       try {
-        await editor?.flush();
+        await ws.flush();
       } finally {
         await api.closeWindow();
       }
     };
     const onHide = () => {
-      if (document.visibilityState === 'hidden') void editor?.flush();
+      if (document.visibilityState === 'hidden') void ws.flush();
     };
     document.addEventListener('visibilitychange', onHide);
     window.addEventListener('keydown', onKeydown, { capture: true });
-
-    // Light polling of the inbox folder (a directory listing every 5s while
-    // visible), only once an inbox folder has been set.
-    const poll = setInterval(() => {
-      if (vault && inboxSet && document.visibilityState === 'visible') void pollInbox();
-    }, INBOX_POLL_MS);
-
-    api
-      .openLastVault()
-      .then(useVault)
-      .catch(fail)
-      .finally(() => (starting = false));
-
+    void ws.start();
     return () => {
-      clearInterval(poll);
       document.removeEventListener('visibilitychange', onHide);
       window.removeEventListener('keydown', onKeydown, { capture: true });
     };
   });
 
+  // Shorthands for the markup.
+  const box = $derived(boxes.box);
+  const note = $derived(ws.note);
 </script>
 
-<Effects bind:this={effects} {box} ready={!starting} vaultName={vault?.name ?? null} />
+<Effects bind:this={effects} {box} ready={!ws.starting} vaultName={ws.vault?.name ?? null} />
 
-{#if starting}
+{#if ws.starting}
   <div class="layout">
-    <Sidebar vaultName={null} {tree} {expanded} activePath={null} {targetDir} onpickvault={pickVault}
-      onnewbox={() => {}} onprogress={() => {}} onsettings={() => {}} oncreate={() => {}} onopen={() => {}} onselectdir={() => {}} />
+    <Sidebar vaultName={null} tree={[]} expanded={ws.expanded} activePath={null} targetDir=""
+      onpickvault={() => {}} onnewbox={() => {}} onprogress={() => {}} onsettings={() => {}}
+      oncreate={() => {}} onopen={() => {}} onselectdir={() => {}} />
     <section class="main">
       <div class="empty"></div>
       <StatusBar hints={['Opening vault…']} />
     </section>
   </div>
-{:else if !vault}
-  <Welcome {error} onpick={pickVault} />
+{:else if !ws.vault}
+  <Welcome error={ui.error} onpick={() => ws.pickVault()} />
 {:else}
   <div class="layout">
     <Sidebar
       bind:this={sidebar}
-      bind:targetDir
-      vaultName={vault.name}
-      {tree}
-      {expanded}
+      bind:targetDir={ws.targetDir}
+      vaultName={ws.vault.name}
+      tree={ws.tree}
+      expanded={ws.expanded}
       activePath={note?.path ?? null}
-      onpickvault={pickVault}
-      onnewbox={() => (dialog = 'new-box')}
-      onprogress={() => (dialog = 'progress')}
-      onsettings={() => (dialog = 'settings')}
-      oncreate={(kind, name) => void createEntry(kind, name)}
-      onopen={openNote}
-      onselectdir={selectDir}
+      onpickvault={() => ws.pickVault()}
+      onnewbox={() => ui.open('new-box')}
+      onprogress={() => ui.open('progress')}
+      onsettings={() => ui.open('settings')}
+      oncreate={(kind, name) => void ws.createEntry(kind, name)}
+      onopen={(p) => ws.openNote(p)}
+      onselectdir={(p, isBox) => ws.selectDir(p, isBox)}
     />
 
     <section class="main">
@@ -574,64 +160,64 @@
         <BoxHeader
           {box}
           activePath={note?.path ?? null}
-          onopen={openNote}
-          onupdate={onHeaderUpdate}
-          onedit={() => (dialog = 'edit-box')}
-          onlog={openFreshLog}
+          onopen={(p) => ws.openNote(p)}
+          onupdate={(patch) => boxes.updateFromHeader(patch)}
+          onedit={() => ui.open('edit-box')}
+          onlog={() => openLog()}
           onimport={openImport}
-          onexport={() => (dialog = 'export')}
-          {inboxCount}
-          {guideOpen}
-          ontoggleguide={toggleGuide}
+          onexport={() => ui.open('export')}
+          inboxCount={inbox.count}
+          guideOpen={ui.sideOpen}
+          ontoggleguide={() => ui.toggleSide()}
         />
-      {:else if boxError}
+      {:else if boxes.error}
         <div class="box-error">
-          <b>{boxName}</b>: box.md can't be read: {boxError}
+          <b>{ws.boxName}</b>: box.md can't be read: {boxes.error}
         </div>
       {/if}
 
       {#if note}
         {#if !box}<div class="crumbs">{note.path.replace(/\.md$/i, '')}</div>{/if}
         <div class="editor-wrap">
-          {#if isLoot && loot && !lootRaw}
+          {#if loot.isOpen && loot.loot && !loot.raw}
             <!-- Loot opens masked; the raw file (secrets in plain text) is one click away. -->
             <div class="editor-col loot-main">
               <div class="loot-wrap">
-                <LootPanel {loot} onsave={saveLoot} />
-                <button class="raw-toggle" onclick={() => (lootRaw = true)}>Edit raw markdown (shows secrets)</button>
+                <LootPanel loot={loot.loot} onsave={(l) => loot.save(l)} />
+                <button class="raw-toggle" onclick={() => (loot.raw = true)}>Edit raw markdown (shows secrets)</button>
               </div>
             </div>
           {:else}
             <div class="editor-col">
               <Editor
-                bind:this={editor}
+                bind:this={ws.editor}
                 {note}
-                {save}
-                onstatus={(s) => (status = s)}
-                onlink={followLink}
-                linkTargets={() => linkNames}
+                save={ws.save}
+                onstatus={(s) => (ws.status = s)}
+                onlink={(t) => ws.followLink(t)}
+                linkTargets={() => ws.linkNames}
               />
             </div>
           {/if}
-          {#if guideOpen && ((isLoot ? lootRaw && loot : box && guide) || backlinks.length)}
+          {#if ui.sideOpen && ((loot.isOpen ? loot.raw && loot.loot : box && guide.guide) || backlinks.links.length)}
             <aside class="side" aria-label="Side panel">
-              {#if isLoot && loot && lootRaw}
-                <LootPanel {loot} onsave={saveLoot} />
-                <button class="raw-toggle" onclick={() => (lootRaw = false)}>Back to masked view</button>
-              {:else if box && guide && !isLoot}
+              {#if loot.isOpen && loot.loot && loot.raw}
+                <LootPanel loot={loot.loot} onsave={(l) => loot.save(l)} />
+                <button class="raw-toggle" onclick={() => (loot.raw = false)}>Back to masked view</button>
+              {:else if box && guide.guide && !loot.isOpen}
                 <PlaybookPanel
-                  {guide}
+                  guide={guide.guide}
                   phase={box.meta.phase}
-                  onstate={setStepState}
-                  onfound={onStepFound}
-                  onsavecmd={saveStepCommand}
-                  onopenref={openReference}
-                  onopen={openNote}
-                  onseed={seedPlaybooks}
+                  onstate={(s, state) => guide.setStepState(s, state)}
+                  onfound={stepFound}
+                  onsavecmd={(p, s, cmd) => guide.saveCommand(p, s, cmd)}
+                  onopenref={(id) => guide.openReference(id)}
+                  onopen={(p) => ws.openNote(p)}
+                  onseed={() => guide.seed()}
                 />
               {/if}
-              {#if backlinks.length}
-                <Backlinks links={backlinks} onopen={openNote} />
+              {#if backlinks.links.length}
+                <Backlinks links={backlinks.links} onopen={(p) => ws.openNote(p)} />
               {/if}
             </aside>
           {/if}
@@ -642,62 +228,70 @@
         </div>
       {/if}
       <StatusBar
-        {error}
-        {flash}
-        ondismiss={() => (error = null)}
+        error={ui.error}
+        flash={ui.flash}
+        ondismiss={() => (ui.error = null)}
         hints={box ? ['Ctrl+K search', 'Ctrl+L log'] : ['Ctrl+K search']}
-        status={note ? status : null}
+        status={note ? ws.status : null}
       />
     </section>
   </div>
 
-  {#if dialog === 'settings'}
-    <Modal title="Theme & effects" width={460} onclose={() => (dialog = null)}>
+  {#if ui.dialog === 'settings'}
+    <Modal title="Theme & effects" width={460} onclose={() => ui.close()}>
       <Settings onpreview={(k) => effects?.celebrate(k, box?.meta.name ?? 'Preview')} />
     </Modal>
-  {:else if dialog === 'progress'}
-    <Modal title="Progress" width={720} onclose={() => (dialog = null)}>
+  {:else if ui.dialog === 'progress'}
+    <Modal title="Progress" width={720} onclose={() => ui.close()}>
       <ProgressView
         onopen={(p) => {
-          dialog = null;
-          void openNote(p);
+          ui.close();
+          void ws.openNote(p);
         }}
       />
     </Modal>
-  {:else if dialog === 'export' && box}
-    <Modal title="Export {box.meta.name} writeup" width={720} onclose={() => (dialog = null)}>
+  {:else if ui.dialog === 'export' && box}
+    <Modal title="Export {box.meta.name} writeup" width={720} onclose={() => ui.close()}>
       <ExportDialog
         {box}
         onmarkretired={async () => {
-          const err = await updateBox({ retired: true });
-          if (err) error = err;
+          const err = await boxes.update({ retired: true });
+          if (err) ui.error = err;
         }}
         onsaved={(p) => {
-          dialog = null;
-          showFlash(`Writeup saved to ${p}`);
+          ui.close();
+          ui.showFlash(`Writeup saved to ${p}`);
         }}
-        oncancel={() => (dialog = null)}
+        oncancel={() => ui.close()}
       />
     </Modal>
-  {:else if dialog === 'palette'}
-    <Modal title="Go to" width={640} onclose={() => (dialog = null)}>
-      <Palette {notes} {commands} onopen={openNote} onclose={() => (dialog = null)} />
+  {:else if ui.dialog === 'palette'}
+    <Modal title="Go to" width={640} onclose={() => ui.close()}>
+      <Palette notes={ws.notes} {commands} onopen={(p) => ws.openNote(p)} onclose={() => ui.close()} />
     </Modal>
-  {:else if dialog === 'new-box'}
-    <Modal title="New box" onclose={() => (dialog = null)}>
-      <BoxForm mode="new" onsubmit={createBox} oncancel={() => (dialog = null)} />
+  {:else if ui.dialog === 'new-box'}
+    <Modal title="New box" onclose={() => ui.close()}>
+      <BoxForm mode="new" onsubmit={(v) => boxes.create(v)} oncancel={() => ui.close()} />
     </Modal>
-  {:else if dialog === 'edit-box' && box}
-    <Modal title="Edit {box.meta.name}" onclose={() => (dialog = null)}>
-      <BoxForm mode="edit" initial={box.meta} onsubmit={saveBoxForm} oncancel={() => (dialog = null)} />
+  {:else if ui.dialog === 'edit-box' && box}
+    <Modal title="Edit {box.meta.name}" onclose={() => ui.close()}>
+      <BoxForm mode="edit" initial={box.meta} onsubmit={(v) => boxes.saveForm(v)} oncancel={() => ui.close()} />
     </Modal>
-  {:else if dialog === 'log' && box}
-    <Modal title="Log to {box.meta.name} timeline" width={640} onclose={() => (dialog = null)}>
-      <QuickLog phase={box.meta.phase} initial={logInitial} onsubmit={logEntry} oncancel={() => (dialog = null)} />
+  {:else if ui.dialog === 'log' && box}
+    <Modal title="Log to {box.meta.name} timeline" width={640} onclose={() => ui.close()}>
+      <QuickLog phase={box.meta.phase} initial={ui.logInitial} onsubmit={(k, t) => boxes.log(k, t)} oncancel={() => ui.close()} />
     </Modal>
-  {:else if dialog === 'import' && box}
+  {:else if ui.dialog === 'import' && box}
     <Modal title="Import scan into {box.meta.name}" width={680} onclose={closeImport}>
-      <ImportScan boxName={box.meta.name} boxIp={box.meta.ip} onimported={onImported} oncancel={closeImport} />
+      <ImportScan
+        boxName={box.meta.name}
+        boxIp={box.meta.ip}
+        onimported={async (r) => {
+          await boxes.imported(r);
+          void inbox.poll();
+        }}
+        oncancel={closeImport}
+      />
     </Modal>
   {/if}
 {/if}

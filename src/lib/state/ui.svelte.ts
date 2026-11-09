@@ -1,0 +1,44 @@
+// App-wide UI state: which dialog is open, status-bar messages and the side
+// panel. No vault data lives here.
+import { errorMessage, type LogKind } from '../api';
+import type { Dialog } from '../app/commands';
+import { readFlag, writeFlag } from '../app/storage';
+import { FLASH_MS } from '../timings';
+
+export class Ui {
+  dialog = $state<Dialog | null>(null);
+  /** Sticky error in the status bar, until dismissed. */
+  error = $state<string | null>(null);
+  /** Short confirmation in the status bar. */
+  flash = $state<string | null>(null);
+  /** Playbook guide / backlinks panel (remembered per computer). */
+  sideOpen = $state(readFlag('guideOpen', true));
+  /** Starting text for the quick log (e.g. from a playbook step marked found). */
+  logInitial = $state<{ kind: LogKind; text: string } | undefined>();
+
+  #flashTimer: ReturnType<typeof setTimeout> | undefined;
+
+  open(dialog: Dialog) {
+    this.dialog = dialog;
+  }
+
+  close() {
+    this.dialog = null;
+  }
+
+  showFlash(message: string) {
+    this.flash = message;
+    clearTimeout(this.#flashTimer);
+    this.#flashTimer = setTimeout(() => (this.flash = null), FLASH_MS);
+  }
+
+  /** Show an error from a failed call in the status bar. */
+  fail(e: unknown) {
+    this.error = errorMessage(e);
+  }
+
+  toggleSide() {
+    this.sideOpen = !this.sideOpen;
+    writeFlag('guideOpen', this.sideOpen);
+  }
+}
