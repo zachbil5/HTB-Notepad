@@ -29,7 +29,7 @@ Severity is about impact on this app, a single-user local notebook whose main th
   - **R3:** shared button classes in `app.css`; 214 duplicate lines removed, and components keep only real size differences.
   - **R4:** the `api_types_match_rust_json` test, covering 24 response types. If a field is removed or renamed on either side, the test fails and names it. It's a contract test rather than generated types (ts-rs), so there's no new dependency.
   - **R1:** `App.svelte` went from 1,157 to 790 lines. Sidebar, status bar, welcome screen, effects layer, shortcuts, palette commands and storage are separate files. The data flow stays in App on purpose: its loaders and the editor's flush/mutate are tightly linked, and splitting them would mean passing many props for little gain.
-- **Open:** nothing from this review. Not run: `cargo audit` / `cargo deny`, which need installing.
+- **Open:** nothing from this review. The dependency audits (`cargo audit`, `cargo deny`) are clean for the Windows build; see Tooling.
 
 ## Summary
 
@@ -199,7 +199,17 @@ The same size split into normal paragraphs is fine (4 ms). This happens in pract
 
 - `npm audit`: 2 low-severity advisories (`deepmerge`, used by `@sveltejs/vite-plugin-svelte` at build time only). Already known; no fix upstream yet.
 - `cargo clippy -W clippy::pedantic`: style only, nothing correctness-related.
-- `cargo audit` / `cargo deny`: **not run**. They need `cargo install cargo-audit cargo-deny`.
+- `cargo audit` (cargo-audit 0.22.2, 1,422 RustSec advisories, 470 crates in Cargo.lock): **no vulnerabilities**. 5 warnings, none in the Windows build (`cargo tree -i <crate>` prints nothing for it). All come from Tauri's Linux-only parts and can only change with a Tauri update:
+  - unmaintained `zbus_names`, `zvariant`, `zvariant_derive` (Linux D-Bus support in `tauri-plugin-opener`)
+  - unmaintained `proc-macro-error` (build-time, via `glib-macros`)
+  - unsound `glib` 0.18 (`VariantStrIter`; GTK stack via `tao`/`muda`)
+- `cargo deny --target x86_64-pc-windows-msvc` (cargo-deny 0.20.2):
+  - advisories, bans and sources: **ok**.
+  - 5 crates appear in two versions (`getrandom`, `hashbrown`, `indexmap`, `miniz_oxide`, `syn`), all inside Tauri; they only cost build time.
+- Licences in the Windows build: MIT, Apache-2.0, BSD-3-Clause, 0BSD, CC0-1.0, MIT-0, Unicode-3.0, Unlicense, Zlib and MPL-2.0.
+  - MPL-2.0 covers `cssparser`, `cssparser-macros`, `selectors`, `dtoa-short` and `option-ext`, via Tauri. It's file-level copyleft: fine to use unmodified.
+  - The only crate with no licence is this app itself (`htb-notepad` has no `license` field). That's the owner's call before publishing builds.
+- Re-run with `cargo audit` and `cargo deny --target x86_64-pc-windows-msvc check advisories bans sources` in `src-tauri/`.
 
 ## Suggested fix batches
 
