@@ -117,3 +117,14 @@ fn incremental_sync() {
     assert!(idx.search("kerberoasting", 5).unwrap().is_empty());
     assert!(v.tree().unwrap().iter().all(|e| !matches!(e, crate::vault::Entry::Dir { name, .. } if name == ".index")));
 }
+
+proptest::proptest! {
+    /// Any note text yields links without crashing, and link targets are
+    /// always normalized (no `|`, `#`, backslashes or a leading `/`).
+    #[test]
+    fn links_never_panic_and_are_normalized(text in "([^\n]{0,30}|\\[\\[[^\n\\]]{0,20}\\]\\]|```[a-z]{0,3})(\n([^\n]{0,30}|\\[\\[[^\n\\]]{0,20}\\]\\]|```[a-z]{0,3})){0,10}") {
+        for (target, _) in extract_links(&text) {
+            proptest::prop_assert!(!target.contains(['|', '#', '\\']) && !target.starts_with('/'), "{target:?}");
+        }
+    }
+}

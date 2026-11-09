@@ -268,8 +268,24 @@ Primary risks:
 
 ### 6.7 Supply chain and build
 
-- Keep dependencies minimal. Commit lockfiles, run `npm ci`, run `cargo deny` and `cargo audit` in CI, and run `npm audit`.
-- Pin exact versions and review updates.
+- Keep dependencies minimal. Commit lockfiles and run `npm ci`.
+- Review updates: Dependabot opens weekly PRs for Cargo, npm and GitHub Actions, and CI checks each one.
+
+### 6.7.1 Security testing
+
+| Kind | What runs | Where |
+|---|---|---|
+| SCA (dependencies) | `cargo deny` with `src-tauri/deny.toml`: advisories, crates.io-only sources, licence allowlist. `npm audit` (moderate and above fail). | CI on every push and weekly |
+| SAST (code) | CodeQL (`security-and-quality`) for Rust and TypeScript; clippy with `-D warnings`; a lint test that fails on `{@html}`, `innerHTML`, `eval` and similar sinks | CI |
+| Secrets | gitleaks over the whole history (`.gitleaks.toml` allowlists only the fake test fixtures) | CI |
+| Property tests | Redaction never leaks a loot value or private key; untrusted values render as exactly one shell word; accepted names are safe and resolved paths stay in the vault; parsers of untrusted text never panic; frontmatter round-trips | `cargo test` |
+| Fuzzing (in place of DAST) | `cargo-fuzz` targets for nmap output, frontmatter, loot.md, code fences, playbooks and wikilinks, and redaction | CI: 2 min per target per push, 30 min weekly |
+| IPC boundary | The capability grants only the app's commands; isolation and a strict CSP stay on; the isolation hook, actually run, refuses plugin, core and unknown commands | `cargo test`, `npm test` |
+
+- **Why not DAST:** classic DAST scans a running web service, and this app has none. The webview's IPC is only reachable from inside the app. The real attack surface is untrusted content (scan files from the VM, pasted output, notes), so fuzzing and property tests cover it instead.
+- **Each property was checked against a deliberately broken implementation** (no quote escaping, `:` allowed in names, fixed-length fences, no loot redaction) to prove it fails when it should.
+- **Fuzzing found one real bug:** frontmatter list items containing `"` were written as `"a\"b"` but read back as broken lists. That's fixed, with a regression test and a round-trip property.
+- **Refused calls never settle:** a command the isolation hook refuses is dropped before it reaches Rust, so the call never resolves (it doesn't reject either).
 - No auto-updater in v1. If one is added later, it must be Tauri's signed updater.
 - Sign release builds.
 
@@ -331,9 +347,14 @@ Requirements: Node 24+, Rust stable (MSVC), and WebView2, which ships with Windo
 | Run with hot reload | `npm run tauri dev` |
 | Type-check the frontend | `npm run check` |
 | Rust tests and lints | `cargo test` / `cargo clippy --all-targets` (in `src-tauri/`) |
+| Frontend security tests | `npm test` |
+| Rust dependency policy | `cargo deny check` (in `src-tauri/`; install with `cargo install cargo-deny`) |
+| Fuzz a parser | `cargo +nightly fuzz run scan` (in `src-tauri/`; targets: `scan`, `frontmatter`, `loot`, `fences`, `playbook`, `redact`) |
 | Release build and installer | `npm run tauri build` |
 
 Notes:
+- The Rust crate is a library (`src/lib.rs`, with `run()`) plus a thin `main.rs`, the standard Tauri v2 layout. The fuzz targets and tests link against the library.
+- Fuzzing needs nightly Rust and `cargo install cargo-fuzz`. On Windows, add the MSVC AddressSanitizer runtime folder (`...\VC\Tools\MSVC\<version>\bin\Hostx64\x64`) to `PATH`, or run it in CI on Linux.
 - TypeScript is pinned to 6.x because `svelte-check` doesn't support TypeScript 7 yet.
 - The frontend's choice lists (phases, OS, difficulty, profiles, log kinds) live in `src/lib/core/schema.ts`, vault paths in `core/paths.ts`, and UI timings in `core/timings.ts`. The `schema_matches_frontend` test fails if schema.ts or paths.ts drift from the Rust enums and constants.
 - Difficulty colours are theme tokens (`--diff-easy` and so on in `app.css`).

@@ -78,3 +78,12 @@ fn save_cleans_values_and_marks_owned() {
     let bad = Loot { root_flag: "x; rm -rf /".into(), ..Default::default() };
     assert!(save(&v, "Lame", &bad).is_err());
 }
+
+proptest::proptest! {
+    /// A hand-edited loot.md never crashes parsing or re-rendering.
+    #[test]
+    fn parse_and_render_never_panic(doc in "(## (Credentials|Users|Hashes|Flags)|\\|[^\n]{0,30}|- [^\n]{0,20}|[^\n]{0,30})(\n(## (Credentials|Users|Hashes|Flags)|\\|[^\n]{0,30}|- [^\n]{0,20}|[^\n]{0,30})){0,15}") {
+        let loot = parse(&doc);
+        let _ = render(&doc, &loot);
+    }
+}

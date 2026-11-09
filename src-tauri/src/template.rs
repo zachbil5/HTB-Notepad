@@ -109,4 +109,39 @@ mod tests {
         assert_eq!(r.quoted, ["NOTE", "Q"]);
         assert_eq!(r.missing, ["EMPTY", "NOPE"]);
     }
+
+    /// Undo POSIX shell quoting for a single word: '...' runs and \' escapes,
+    /// or a bare word. None if the text isn't exactly one word.
+    fn shell_unquote(word: &str) -> Option<String> {
+        if !word.starts_with('\'') {
+            return word.chars().all(|c| c.is_ascii_alphanumeric() || "_./:@%+=,-".contains(c)).then(|| word.to_string());
+        }
+        let mut out = String::new();
+        let mut rest = word;
+        while !rest.is_empty() {
+            if let Some(r) = rest.strip_prefix("\\'") {
+                out.push('\'');
+                rest = r;
+                continue;
+            }
+            // Anything else must be a '...' run; unquoted text means more than one word.
+            let r = rest.strip_prefix('\'')?;
+            let end = r.find('\'')?;
+            out.push_str(&r[..end]);
+            rest = &r[end + 1..];
+        }
+        Some(out)
+    }
+
+    proptest::proptest! {
+        /// Any untrusted value (box or profile variable) renders as a single
+        /// shell word that decodes to exactly that value: no injection.
+        #[test]
+        fn untrusted_values_render_as_one_shell_word(value in "\\PC{1,60}") {
+            let v = vars(&[("X", &value, false)]);
+            let r = render("cmd {{X}}", &v);
+            let word = r.text.strip_prefix("cmd ").expect("prefix kept");
+            proptest::prop_assert_eq!(shell_unquote(word), Some(value));
+        }
+    }
 }

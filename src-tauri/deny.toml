@@ -1,0 +1,44 @@
+# cargo-deny policy for the Rust dependencies (DESIGN §6.7).
+# Run from src-tauri/: `cargo deny check`. CI runs it on every push.
+
+[graph]
+# Only what the shipped app compiles: Windows is the target platform.
+targets = ["x86_64-pc-windows-msvc"]
+
+[advisories]
+# Known vulnerabilities fail the check, and so do "unmaintained" notices.
+# (cargo audit, which looks at every platform, also reports five notices for
+# Tauri's Linux-only GTK/D-Bus crates; none are compiled for Windows.)
+unmaintained = "all"
+
+[licenses]
+# Permissive licences, plus MPL-2.0 (file-level copyleft, fine unmodified).
+allow = [
+    "MIT",
+    "MIT-0",
+    "Apache-2.0",
+    "BSD-3-Clause",
+    "0BSD",
+    "Zlib",
+    "Unlicense",
+    "CC0-1.0",
+    "Unicode-3.0",
+    "MPL-2.0",
+]
+confidence-threshold = 0.9
+
+[licenses.private]
+# The app itself (publish = false) has no licence field yet: the owner's call.
+ignore = true
+
+[bans]
+# Two versions of a crate is reported, not fatal (they come from Tauri).
+multiple-versions = "warn"
+wildcards = "deny"
+allow-wildcard-paths = true
+
+[sources]
+# Crates only from crates.io: no git dependencies, no other registries.
+unknown-registry = "deny"
+unknown-git = "deny"
+allow-registry = ["https://github.com/rust-lang/crates.io-index"]

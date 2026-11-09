@@ -1,0 +1,18 @@
+# gitleaks configuration (secret scanning in CI). The default rules apply;
+# the only exceptions are the deliberately fake secrets the tests use to check
+# redaction and masking. Real loot never belongs in this repo.
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Fake secrets used as test fixtures"
+regexes = [
+  '''S3cretPass!''',
+  '''Hunter2Secret''',
+  '''hunter2''',
+  '''Summer2024''',
+  '''0123456789abcdef0123456789abcdef''',
+  '''fedcba9876543210fedcba9876543210''',
+  '''aad3b435b51404eeaad3b435b51404ee''',
+  '''5f4dcc3b5aa765d61d8327deb882cf99''',
+]

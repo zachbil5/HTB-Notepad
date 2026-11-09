@@ -1,0 +1,63 @@
+# Fuzz targets for the parsers that read untrusted text (DESIGN §6.3).
+# Run with nightly Rust and cargo-fuzz, e.g. `cargo +nightly fuzz run scan`
+# from src-tauri/. Kept out of the app's own workspace.
+[package]
+name = "htb-notepad-fuzz"
+version = "0.0.0"
+publish = false
+edition = "2021"
+
+[package.metadata]
+cargo-fuzz = true
+
+[dependencies]
+libfuzzer-sys = "0.4"
+htb-notepad = { path = ".." }
+
+[workspace]
+members = ["."]
+
+[profile.release]
+debug = 1
+
+[[bin]]
+name = "scan"
+path = "fuzz_targets/scan.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "frontmatter"
+path = "fuzz_targets/frontmatter.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "loot"
+path = "fuzz_targets/loot.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "fences"
+path = "fuzz_targets/fences.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "playbook"
+path = "fuzz_targets/playbook.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "redact"
+path = "fuzz_targets/redact.rs"
+test = false
+doc = false
+bench = false

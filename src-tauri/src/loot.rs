@@ -37,3 +37,5 @@ pub use model::{Loot, LootView};
 #[allow(unused_imports)]
 pub use model::{Credential, HashEntry};
 pub use store::{get, save};
+#[cfg(fuzzing)]
+pub(crate) use doc::{parse as parse_doc, render as render_doc};

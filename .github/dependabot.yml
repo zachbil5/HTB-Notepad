@@ -1,0 +1,22 @@
+# Weekly update PRs for dependencies (SCA): Rust crates, npm packages and the
+# GitHub Actions used by the workflows. CI checks every PR.
+version: 2
+updates:
+  - package-ecosystem: cargo
+    directory: /src-tauri
+    schedule:
+      interval: weekly
+    groups:
+      tauri:
+        patterns: ["tauri*"]
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      svelte-and-vite:
+        patterns: ["svelte*", "@sveltejs/*", "vite"]
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly

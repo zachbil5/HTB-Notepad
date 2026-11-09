@@ -69,3 +69,19 @@ fn nothing_open_is_an_error() {
     assert!(parse("hello world").is_err());
     assert!(parse("22/tcp closed ssh").is_err());
 }
+
+proptest::proptest! {
+    /// Hostile or garbled scan output is an error at worst, never a crash.
+    #[test]
+    fn parse_never_panics(text in "\\PC{0,400}") {
+        let _ = parse(&text);
+    }
+
+    /// The same, biased towards things that look like nmap output.
+    #[test]
+    fn parse_never_panics_on_nmap_like_input(
+        lines in proptest::collection::vec("(Nmap scan report for [a-z0-9.()-]{0,20}|[0-9]{1,6}/(tcp|udp|x) (open|closed) [a-z/?-]{0,12}[ -~]{0,30}|Host: [0-9.]{0,15}\tPorts: [0-9/a-z, ]{0,40}|<[a-z]{1,8}( [a-z]{1,8}=\"[^\"]{0,10}\")?/?>)", 0..12)
+    ) {
+        let _ = parse(&lines.join("\n"));
+    }
+}

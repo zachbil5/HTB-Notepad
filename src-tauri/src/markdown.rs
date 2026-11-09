@@ -109,4 +109,21 @@ mod tests {
         let mut blocks = CodeBlocks::default();
         assert!(out.lines().all(|l| blocks.in_code(l)));
     }
+
+    proptest::proptest! {
+        /// Whatever is inside, `fenced` output is one code block from first
+        /// line to last: pasted output can't break out of it.
+        #[test]
+        fn fenced_text_never_escapes(lines in proptest::collection::vec("(`{3,6}[a-z]{0,4}|~{3,5}|[a-z `~]{0,12})", 0..8)) {
+            let text = lines.join("\n");
+            let out = fenced("", &text);
+            let mut blocks = CodeBlocks::default();
+            let lines: Vec<&str> = out.lines().collect();
+            for (i, line) in lines.iter().enumerate() {
+                proptest::prop_assert!(blocks.in_code(line), "line {i} escaped: {out:?}");
+            }
+            // ...and the block is closed afterwards.
+            proptest::prop_assert!(!blocks.in_code("after"));
+        }
+    }
 }

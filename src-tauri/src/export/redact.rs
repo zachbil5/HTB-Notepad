@@ -191,9 +191,9 @@ pub(super) fn redact_all(text: &str, secrets: &[String]) -> (String, Redacted, u
     (out, r, too_short)
 }
 
-/// Redacted text and the number of redactions (test helper).
-#[cfg(test)]
-fn redact(text: &str, secrets: &[String]) -> (String, usize) {
+/// Redacted text and the number of redactions (for tests and fuzzing).
+#[cfg(any(test, fuzzing))]
+pub(crate) fn redact(text: &str, secrets: &[String]) -> (String, usize) {
     let (out, r, _) = redact_all(text, secrets);
     (out, r.total())
 }
@@ -260,5 +260,28 @@ mod tests {
         let (out, n) = redact_hex("a 0123456789abcdef0123456789abcdef b x0123456789abcdef0123456789abcdef 0123456789abcdef0123456789abcdef0 deadbeef");
         assert_eq!(n, 1);
         assert_eq!(out, "a [REDACTED] b x0123456789abcdef0123456789abcdef 0123456789abcdef0123456789abcdef0 deadbeef");
+    }
+
+    proptest::proptest! {
+        /// Wherever a loot value (4+ characters) sits in the text, the export
+        /// doesn't contain it. Lower-case so it can't overlap "[REDACTED]".
+        #[test]
+        fn loot_values_never_survive(
+            secret in "[a-z0-9!@#$%^&*_+=-]{4,24}",
+            before in "\\PC{0,80}",
+            after in "\\PC{0,80}",
+        ) {
+            let text = format!("{before}{secret}{after}");
+            let (out, _, _) = redact_all(&text, std::slice::from_ref(&secret));
+            proptest::prop_assert!(!out.contains(&secret), "leaked {secret:?} in {out:?}");
+        }
+
+        /// Private-key blocks never survive, whatever surrounds them.
+        #[test]
+        fn private_keys_never_survive(body in "[A-Za-z0-9+/=\n]{1,200}", before in "\\PC{0,40}") {
+            let text = format!("{before}\n-----BEGIN OPENSSH PRIVATE KEY-----\n{body}\n-----END OPENSSH PRIVATE KEY-----\nafter");
+            let (out, _, _) = redact_all(&text, &[]);
+            proptest::prop_assert!(!out.contains("PRIVATE KEY"), "{out:?}");
+        }
     }
 }

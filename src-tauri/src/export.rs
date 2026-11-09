@@ -27,6 +27,8 @@ use crate::text::capitalize;
 use crate::vault::Vault;
 
 use redact::{redact_all, secret_warnings, MIN_WORD_SECRET_LEN};
+#[cfg(fuzzing)]
+pub(crate) use redact::redact;
 
 #[derive(Debug, Clone, Copy, Deserialize)]
 #[serde(rename_all = "camelCase")]

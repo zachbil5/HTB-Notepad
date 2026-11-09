@@ -118,3 +118,11 @@ fn seeds_parse_cleanly_and_match() {
     }
     assert!(!profile_vars(&v, Profile::Parrot).is_empty());
 }
+
+proptest::proptest! {
+    /// A hand-written playbook is an error at worst, never a crash.
+    #[test]
+    fn playbook_parse_never_panics(doc in "((---|## [^\n]{0,20}|# [^\n]{0,10}|```[a-z]{0,4}|````|why: [^\n]{0,10}|learn: [^\n]{0,15}|[^\n]{0,20})\n){0,15}") {
+        let _ = parse("playbooks/x.md", &doc);
+    }
+}

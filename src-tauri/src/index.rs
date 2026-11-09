@@ -10,6 +10,8 @@
 //! - `links`: finding and normalizing wikilinks
 
 mod links;
+#[cfg(fuzzing)]
+pub(crate) use links::extract_links;
 mod query;
 mod store;
 #[cfg(test)]

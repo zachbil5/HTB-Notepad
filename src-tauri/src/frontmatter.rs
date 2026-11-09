@@ -232,8 +232,20 @@ fn inline_list(s: &str, lno: usize) -> Result<Vec<String>, String> {
     let mut items = Vec::new();
     let mut cur = String::new();
     let mut quote: Option<char> = None;
+    // Inside "double quotes", \x is an escape: an escaped quote doesn't end
+    // the item (serialize writes `"a\"b"` for an item containing a quote).
+    let mut escaped = false;
     for c in inner.chars() {
+        if escaped {
+            escaped = false;
+            cur.push(c);
+            continue;
+        }
         match (quote, c) {
+            (Some('"'), '\\') => {
+                escaped = true;
+                cur.push(c);
+            }
             (None, '"' | '\'') => {
                 quote = Some(c);
                 cur.push(c);
@@ -360,6 +372,60 @@ mod tests {
             "---\nno colon here\n---\n",
         ] {
             assert!(split(bad).is_err(), "{bad:?} should be rejected");
+        }
+    }
+
+    /// Found by fuzzing: a list item containing `"` was written as `"a\"b"`
+    /// but the list reader ended the item at the escaped quote.
+    #[test]
+    fn list_items_with_quotes_and_backslashes_roundtrip() {
+        let mut fm = Frontmatter::default();
+        let items = ["say \"hi\"", "back\\slash", "it's", "a, b", "\\\"", "plain"];
+        fm.set("items", Value::List(items.iter().map(|s| s.to_string()).collect()));
+        let doc = format!("{}body\n", serialize(&fm));
+        let (back, _) = split(&doc).unwrap_or_else(|e| panic!("{e}: {doc}"));
+        assert_eq!(back, Some(fm));
+    }
+
+    proptest::proptest! {
+        /// Whatever values the app stores (scalars, lists, maps), `serialize`
+        /// writes something `split` reads back unchanged.
+        #[test]
+        fn serialize_roundtrips_any_values(
+            scalar in "[a-z \"'\\\\,#:\\[\\]{}&*|>~-]{0,12}",
+            list in proptest::collection::vec("[a-z \"'\\\\,#:\\[\\]{}&*-]{0,12}", 0..5),
+            map in proptest::collection::vec(("[a-z_]{1,8}", "[a-z \"'\\\\,#:\\[\\]{}&*-]{0,12}"), 0..4),
+        ) {
+            let mut fm = Frontmatter::default();
+            fm.set("scalar", Value::Scalar(scalar));
+            fm.set("list", Value::List(list));
+            let mut seen = std::collections::BTreeSet::new();
+            let map: Vec<(String, String)> = map.into_iter().filter(|(k, _)| seen.insert(k.clone())).collect();
+            fm.set("map", Value::Map(map));
+            let doc = format!("{}body\n", serialize(&fm));
+            let (back, _) = split(&doc).map_err(|e| proptest::test_runner::TestCaseError::fail(format!("{e}: {doc}")))?;
+            let back = back.expect("frontmatter present");
+            // Empty values are stored as `key:` and read back as empty.
+            for (key, value) in &fm.entries {
+                let expected = match value {
+                    Value::List(l) if l.is_empty() => Value::List(Vec::new()),
+                    Value::Map(m) if m.is_empty() => Value::Scalar(String::new()),
+                    v => v.clone(),
+                };
+                proptest::prop_assert_eq!(back.get(key), Some(&expected), "{}", doc);
+            }
+        }
+
+        /// Hand-edited frontmatter is an error at worst, never a crash, and
+        /// whatever parses survives a write and re-read.
+        #[test]
+        fn split_never_panics_and_roundtrips(body in "(([a-z_]{1,8}: ?[^\n]{0,20}|[a-z]{1,6}: \\[[\"'\\\\a-z, ]{0,16}\\]|  - [^\n]{0,10}|  [a-z]{1,6}: [^\n]{0,10}|[^\n]{0,20})\n){0,10}") {
+            let doc = format!("---\n{body}---\nbody\n");
+            if let Ok((Some(fm), _)) = split(&doc) {
+                let again = serialize(&fm);
+                let (back, _) = split(&format!("{again}body\n")).expect("serialized frontmatter parses");
+                proptest::prop_assert_eq!(back, Some(fm));
+            }
         }
     }
 }

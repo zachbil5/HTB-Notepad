@@ -1,6 +1,6 @@
 //! Playbooks: markdown files in `playbooks/` whose `## headings` are steps.
 //!
-//! ```markdown
+//! ````markdown
 //! ---
 //! type: playbook
 //! id: web
@@ -16,7 +16,7 @@
 //! ```bash
 //! your command, with {{IP}} {{DOMAIN}} {{PORT}} ...
 //! ```
-//! ```
+//! ````
 //!
 //! Service playbooks match on `services` / `ports`; phase playbooks match on
 //! `phases` (and optionally `os`). Step progress is stored in the note it
@@ -37,3 +37,5 @@ mod tests;
 pub use edit::set_step_command;
 pub use guide::{guide, profile_vars, Guide};
 pub use progress::{set_step_state, StepState};
+#[cfg(fuzzing)]
+pub(crate) use parse::parse;

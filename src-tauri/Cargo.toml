@@ -5,6 +5,10 @@ description = "Methodology-driven notebook for HackTheBox"
 edition = "2021"
 publish = false
 
+# The app is a library (used by main.rs, the fuzz targets and tests) plus a thin binary.
+[lib]
+name = "htb_notepad_lib"
+
 [build-dependencies]
 tauri-build = { version = "2", features = ["isolation"] }
 
@@ -24,7 +28,12 @@ rusqlite = { version = "0.41.1", features = ["bundled"] }
 libc = "0.2.191"
 
 [dev-dependencies]
+proptest = { version = "1", default-features = false, features = ["std"] }
 tempfile = "3"
+
+# cargo-fuzz builds the library with `--cfg fuzzing` (see fuzz/).
+[lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ["cfg(fuzzing)"] }
 
 [profile.release]
 codegen-units = 1
