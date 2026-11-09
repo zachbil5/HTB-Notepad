@@ -1,5 +1,7 @@
 # Static analysis (SAST) with CodeQL for the Rust and TypeScript/Svelte code.
-# Findings appear under the repository's Security tab.
+# On a public repository findings are uploaded to the Security tab. On a
+# private one without GitHub Code Security there is nowhere to upload them, so
+# the job prints them and fails on any warning or error instead.
 name: CodeQL
 
 on:
@@ -27,6 +29,11 @@ jobs:
         language: [rust, javascript-typescript]
     steps:
       - uses: actions/checkout@v4
+      - name: Is the repository private?
+        id: repo
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: echo "private=$(gh api "repos/$GITHUB_REPOSITORY" --jq .private)" >> "$GITHUB_OUTPUT"
       - uses: github/codeql-action/init@v3
         with:
           languages: ${{ matrix.language }}
@@ -35,3 +42,12 @@ jobs:
       - uses: github/codeql-action/analyze@v3
         with:
           category: /language:${{ matrix.language }}
+          upload: ${{ steps.repo.outputs.private == 'true' && 'never' || 'always' }}
+          output: sarif-results
+      - name: Fail on findings (private repository, no upload)
+        if: steps.repo.outputs.private == 'true'
+        run: |
+          jq -r '.runs[].results[] | "\(.level // "warning")\t\(.ruleId)\t\(.locations[0].physicalLocation.artifactLocation.uri):\(.locations[0].physicalLocation.region.startLine)\t\(.message.text)"' sarif-results/*.sarif | tee findings.tsv
+          blocking=$(grep -cvP '^note\t' findings.tsv || true)
+          echo "Blocking findings (warning or error): $blocking"
+          test "$blocking" -eq 0

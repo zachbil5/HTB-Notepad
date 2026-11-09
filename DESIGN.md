@@ -286,6 +286,8 @@ Primary risks:
 - **Each property was checked against a deliberately broken implementation** (no quote escaping, `:` allowed in names, fixed-length fences, no loot redaction) to prove it fails when it should.
 - **Fuzzing found one real bug:** frontmatter list items containing `"` were written as `"a\"b"` but read back as broken lists. That's fixed, with a regression test and a round-trip property.
 - **Refused calls never settle:** a command the isolation hook refuses is dropped before it reaches Rust, so the call never resolves (it doesn't reject either).
+- **CodeQL on a private repository:** code scanning uploads need a public repository or GitHub Code Security, so while the repository is private the job keeps the results, prints them and fails on any warning or error. Once it's public, results go to the Security tab.
+- **Branch protection:** `.github/rulesets/main.json` protects `main` (no deletion or force-push; changes arrive by pull request with every CI and CodeQL check green; repository admins can bypass). Rulesets need a public repository or GitHub Pro, so apply it when the repository goes public: `gh api -X POST repos/zachbil5/HTB-Notepad/rulesets --input .github/rulesets/main.json`.
 - No auto-updater in v1. If one is added later, it must be Tauri's signed updater.
 - Sign release builds.
 

@@ -76,6 +76,9 @@ jobs:
   secrets:
     name: Secret scanning (gitleaks)
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read # on PRs the action lists the PR's commits
     steps:
       - uses: actions/checkout@v4
         with:

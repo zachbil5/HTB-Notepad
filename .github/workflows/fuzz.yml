@@ -48,7 +48,9 @@ jobs:
           tool: cargo-fuzz
       - name: Fuzz
         working-directory: src-tauri
-        run: cargo fuzz run ${{ matrix.target }} -- -max_total_time=${SECONDS_PER_TARGET}
+        # The prebuilt cargo-fuzz is a musl binary and defaults to its own
+        # target, but AddressSanitizer can't use a statically linked libc.
+        run: cargo fuzz run --target x86_64-unknown-linux-gnu ${{ matrix.target }} -- -max_total_time=${SECONDS_PER_TARGET}
       - name: Keep the failing input
         if: failure()
         uses: actions/upload-artifact@v4
