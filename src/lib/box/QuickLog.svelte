@@ -1,6 +1,6 @@
 <script lang="ts">
   import { onMount } from 'svelte';
-  import type { LogKind, Phase } from '../api';
+  import { LOG_KINDS, type LogKind, type Phase } from '../schema';
 
   interface Props {
     phase: Phase;
@@ -14,13 +14,7 @@
   let { phase, initial, onsubmit, oncancel }: Props = $props();
   const start = (() => initial ?? { kind: 'note' as LogKind, text: '' })();
 
-  const kinds: { id: LogKind; label: string; hint: string }[] = [
-    { id: 'note', label: 'Note', hint: 'Anything worth remembering' },
-    { id: 'finding', label: 'Finding', hint: 'Something that moves you forward' },
-    { id: 'dead-end', label: 'Dead end', hint: "Tried it, didn't work, and why" },
-    { id: 'command', label: 'Command', hint: 'A command you ran (stored as a bash block)' },
-    { id: 'output', label: 'Output', hint: 'Pasted tool output (stored as a code block, escape codes stripped)' },
-  ];
+  const kinds = LOG_KINDS;
 
   let kind = $state<LogKind>(start.kind);
   let text = $state(start.text);

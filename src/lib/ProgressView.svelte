@@ -1,6 +1,7 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import { api, errorMessage, type Progress } from './api';
+  import { boxNotesPath } from './paths';
 
   interface Props {
     onopen: (path: string) => void;
@@ -71,8 +72,8 @@
           <tbody>
             {#each data.boxes as b (b.name)}
               <tr>
-                <td><button class="link" onclick={() => onopen(`boxes/${b.name}/box.md`)}>{b.name}</button> <span class="muted">{b.os}</span></td>
-                <td class="diff {b.difficulty}">{b.difficulty}</td>
+                <td><button class="link" onclick={() => onopen(boxNotesPath(b.name))}>{b.name}</button> <span class="muted">{b.os}</span></td>
+                <td class="diff" style:color="var(--diff-{b.difficulty}, inherit)">{b.difficulty}</td>
                 <td>{b.phase}</td>
                 <td>{#if b.userOwned}<span class="ok">◆</span> {since(b.created, b.userOwned)}{:else}<span class="muted">—</span>{/if}</td>
                 <td>{#if b.rootOwned}<span class="ok">◆</span> {since(b.created, b.rootOwned)}{:else}<span class="muted">—</span>{/if}</td>
@@ -174,18 +175,6 @@
   }
   .diff {
     text-transform: capitalize;
-  }
-  .diff.easy {
-    color: #9fef00;
-  }
-  .diff.medium {
-    color: #ffb84d;
-  }
-  .diff.hard {
-    color: #ff6b6b;
-  }
-  .diff.insane {
-    color: #c084fc;
   }
   .ok {
     color: var(--accent);

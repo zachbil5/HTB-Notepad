@@ -11,6 +11,7 @@
   import type { EditorView } from '@codemirror/view';
   import { Transaction } from '@codemirror/state';
   import { createState, createView, external, isHuge, type EditorHooks } from './editor/setup';
+  import { AUTOSAVE_MS } from './timings';
 
   interface Props {
     note: Note;
@@ -24,7 +25,6 @@
 
   let { note, save, onstatus, onlink, linkTargets }: Props = $props();
 
-  const AUTOSAVE_MS = 600;
 
   let host: HTMLDivElement;
   let view: EditorView | undefined;

@@ -138,7 +138,7 @@ your own command, with {{IP}} {{DOMAIN}} {{PORT}} {{WL_DIRS}} ...
 
 ### 5.1 Templating
 
-`{{NAME}}` variables come from, in increasing priority: the profile → box variables → built-ins (`IP`, `DOMAIN`, `BOX`, and on service notes `PORT`, `PROTO`, `SERVICE`).
+`{{NAME}}` variables come from, in increasing priority: the profile → box variables → built-ins (`IP`, `DOMAIN`, `HOSTS` (domain plus extra hosts), `BOX`, and on service notes `PORT`, `PROTO`, `SERVICE`).
 
 - Built-ins from validated fields are inserted as-is.
 - Other values are inserted as-is only if every character is shell-safe (`A-Za-z0-9_./:@%+=,-`). Otherwise they're **single-quoted**, and the panel says so.
@@ -148,6 +148,10 @@ your own command, with {{IP}} {{DOMAIN}} {{PORT}} {{WL_DIRS}} ...
 ### 5.2 Environment profiles (Parrot default, Kali supported)
 
 `profiles/parrot.md` and `profiles/kali.md` hold the distro-specific variables (`LHOST`, `WL_DIRS`, `WL_SUBDOMAINS`, `WL_USERS`, `WL_PASSWORDS`, `INBOX`) in their frontmatter `vars:`. The box's `profile:` picks which one applies. Set `LHOST` to your `tun0` address after connecting to the VPN.
+
+`HOSTS_CMD` is the command the box header's `/etc/hosts` chip copies. It's rendered with the box's validated `{{IP}}` and `{{HOSTS}}`. If a profile doesn't set it, the default is `echo '{{IP}} {{HOSTS}}' | sudo tee -a /etc/hosts`.
+
+Following a `[[link]]` to a note that doesn't exist creates it in `techniques/` from `templates/technique.md` (`{{NAME}}` is the note name). Without that file, the new note is just a title. In an existing vault, run "Add missing starter files" from Ctrl+K to get the template. It only writes files that don't exist yet, so your edited profiles are kept; add `HOSTS_CMD` to them by hand if you want to change the default.
 
 Later: per-tool fallbacks and a copy-paste "verify environment" check (deferred from the original plan).
 
@@ -326,4 +330,6 @@ Requirements: Node 24+, Rust stable (MSVC), and WebView2, which ships with Windo
 
 Notes:
 - TypeScript is pinned to 6.x because `svelte-check` doesn't support TypeScript 7 yet.
+- The frontend's choice lists (phases, OS, difficulty, profiles, log kinds) live in `src/lib/schema.ts`, vault paths in `src/lib/paths.ts`, and UI timings in `src/lib/timings.ts`. The `schema_matches_frontend` test fails if schema.ts or paths.ts drift from the Rust enums and constants.
+- Difficulty colours are theme tokens (`--diff-easy` and so on in `app.css`).
 - `npm audit` reports 2 low-severity advisories in `deepmerge`, pulled in by `@sveltejs/vite-plugin-svelte`. It's build-time only, nothing in the shipped app uses it, and there's no fix upstream yet. Re-check on upgrades.

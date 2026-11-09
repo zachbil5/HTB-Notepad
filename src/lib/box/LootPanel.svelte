@@ -1,6 +1,7 @@
 <script lang="ts">
   import type { Credential, HashEntry, Loot } from '../api';
   import { copyText } from '../clipboard';
+  import { COPIED_MS } from '../timings';
 
   interface Props {
     loot: Loot;
@@ -43,7 +44,7 @@
   async function copy(id: string, text: string) {
     if (await copyText(text)) {
       copied = id;
-      setTimeout(() => copied === id && (copied = null), 1200);
+      setTimeout(() => copied === id && (copied = null), COPIED_MS);
     }
   }
 

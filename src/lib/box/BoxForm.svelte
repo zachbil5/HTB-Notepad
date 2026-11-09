@@ -4,7 +4,8 @@
 </script>
 
 <script lang="ts">
-  import type { BoxMeta, Difficulty, Os, Profile } from '../api';
+  import type { BoxMeta } from '../api';
+  import { DEFAULTS, DIFFICULTIES, OSES, PROFILES, type Difficulty, type Os, type Profile } from '../schema';
 
   interface Props {
     mode: 'new' | 'edit';
@@ -23,9 +24,9 @@
       ip: initial?.ip ?? '',
       domain: initial?.domain ?? '',
       hosts: (initial?.hosts ?? []).join(' '),
-      os: initial?.os ?? ('linux' as Os),
-      difficulty: initial?.difficulty ?? ('easy' as Difficulty),
-      profile: initial?.profile ?? ('parrot' as Profile),
+      os: (initial?.os ?? DEFAULTS.os) as Os,
+      difficulty: (initial?.difficulty ?? DEFAULTS.difficulty) as Difficulty,
+      profile: (initial?.profile ?? DEFAULTS.profile) as Profile,
       retired: initial?.retired ?? false,
       vars: Object.entries(initial?.vars ?? {}).map(([k, v]) => ({ k, v })),
     };
@@ -96,26 +97,19 @@
     <label>
       <span>OS</span>
       <select bind:value={os}>
-        <option value="linux">Linux</option>
-        <option value="windows">Windows</option>
-        <option value="other">Other</option>
+        {#each OSES as o (o.id)}<option value={o.id}>{o.label}</option>{/each}
       </select>
     </label>
     <label>
       <span>Difficulty</span>
       <select bind:value={difficulty}>
-        <option value="easy">Easy</option>
-        <option value="medium">Medium</option>
-        <option value="hard">Hard</option>
-        <option value="insane">Insane</option>
-        <option value="unknown">Unknown</option>
+        {#each DIFFICULTIES as d (d.id)}<option value={d.id}>{d.label}</option>{/each}
       </select>
     </label>
     <label>
       <span>Attack profile</span>
       <select bind:value={profile}>
-        <option value="parrot">Parrot OS</option>
-        <option value="kali">Kali</option>
+        {#each PROFILES as p (p.id)}<option value={p.id}>{p.label}</option>{/each}
       </select>
     </label>
     {#if mode === 'edit'}

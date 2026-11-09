@@ -1,6 +1,7 @@
 <script lang="ts">
   import type { Guide, PlaybookView, StepState, StepView } from '../api';
   import { copyText } from '../clipboard';
+  import { COPIED_MS } from '../timings';
 
   interface Props {
     guide: Guide;
@@ -37,7 +38,7 @@
   async function copy(s: StepView) {
     if (s.cmd && (await copyText(s.cmd.text))) {
       copied = s.key;
-      setTimeout(() => copied === s.key && (copied = null), 1200);
+      setTimeout(() => copied === s.key && (copied = null), COPIED_MS);
     }
   }
 

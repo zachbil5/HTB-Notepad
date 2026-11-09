@@ -10,6 +10,7 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import { api, type SearchHit } from './api';
+  import { SEARCH_DEBOUNCE_MS } from './timings';
 
   interface Props {
     notes: { path: string; name: string }[];
@@ -86,7 +87,7 @@
       } catch {
         if (mine === seq) hits = [];
       }
-    }, 120);
+    }, SEARCH_DEBOUNCE_MS);
     return () => clearTimeout(t);
   });
 

@@ -1,6 +1,8 @@
 <script lang="ts">
-  import type { BoxPatch, BoxView, Phase } from '../api';
+  import type { BoxPatch, BoxView } from '../api';
   import { copyText } from '../clipboard';
+  import { PHASES, type Milestone, type Phase } from '../schema';
+  import { COPIED_MS } from '../timings';
   import { fx } from '../fx/prefs.svelte';
 
   interface Props {
@@ -22,38 +24,30 @@
     $props();
   const m = $derived(box.meta);
 
-  type Step =
-    | { kind: 'phase'; id: Phase; label: string }
-    | { kind: 'milestone'; id: 'user' | 'root'; label: string };
+  type Step = { kind: 'phase'; id: Phase; label: string } | { kind: 'milestone'; id: Milestone; label: string };
 
-  // Phases are what you're working on; User/Root are milestones you tick.
-  const steps: Step[] = [
-    { kind: 'phase', id: 'recon', label: 'Recon' },
-    { kind: 'phase', id: 'enum', label: 'Enum' },
-    { kind: 'phase', id: 'foothold', label: 'Foothold' },
-    { kind: 'milestone', id: 'user', label: 'User' },
-    { kind: 'phase', id: 'privesc', label: 'PrivEsc' },
-    { kind: 'milestone', id: 'root', label: 'Root' },
-    { kind: 'phase', id: 'retro', label: 'Retro' },
-  ];
-  const order: Phase[] = ['recon', 'enum', 'foothold', 'privesc', 'retro'];
+  // Phases are what you're working on; User/Root are milestones you tick,
+  // each placed after the phase it closes.
+  const steps: Step[] = PHASES.flatMap((p): Step[] => [
+    { kind: 'phase', id: p.id, label: p.label },
+    ...('milestone' in p ? [{ kind: 'milestone' as const, id: p.milestone.id, label: p.milestone.label }] : []),
+  ]);
+  const order: Phase[] = PHASES.map((p) => p.id);
   const current = $derived(order.indexOf(m.phase));
 
-  const owned = (id: 'user' | 'root') => (id === 'user' ? m.userOwned : m.rootOwned);
+  const owned = (id: Milestone) => (id === 'user' ? m.userOwned : m.rootOwned);
   const when = (iso: string | null) => (iso ? new Date(iso).toLocaleString() : '');
 
   let copied = $state<string | null>(null);
   async function copy(id: string, text: string) {
     if (!(await copyText(text))) return;
     copied = id;
-    setTimeout(() => copied === id && (copied = null), 1200);
+    setTimeout(() => copied === id && (copied = null), COPIED_MS);
   }
 
-  // Values are validated in Rust (IP / hostname rules), so this is safe to paste.
   const names = $derived([m.domain, ...m.hosts].filter((h): h is string => !!h));
-  const hostsLine = $derived(
-    m.ip && names.length ? `echo '${m.ip} ${names.join(' ')}' | sudo tee -a /etc/hosts` : null,
-  );
+  // Rendered in Rust from the profile's HOSTS_CMD with validated IP/hostnames.
+  const hostsLine = $derived(box.hostsCmd);
 
   const tabs = $derived([
     { label: 'Notes', path: box.notes },
@@ -67,7 +61,7 @@
   <div class="title-row">
     <h1>{m.name}</h1>
     <span class="badge">{m.os}</span>
-    <span class="badge diff {m.difficulty}">{m.difficulty}</span>
+    <span class="badge diff" style:--diff="var(--diff-{m.difficulty})">{m.difficulty}</span>
     <span class="badge">{m.profile}</span>
     {#if m.retired}<span class="badge">retired</span>{/if}
     {#if fx.effects && m.rootOwned}<span class="pwned" title="Root owned {when(m.rootOwned)}">PWNED</span>{/if}
@@ -176,21 +170,9 @@
     font-size: 11.5px;
     text-transform: capitalize;
   }
-  .diff.easy {
-    color: #9fef00;
-    border-color: #3c5a00;
-  }
-  .diff.medium {
-    color: #ffb84d;
-    border-color: #5c4318;
-  }
-  .diff.hard {
-    color: #ff6b6b;
-    border-color: #5c2424;
-  }
-  .diff.insane {
-    color: #c084fc;
-    border-color: #48306a;
+  .diff {
+    border-color: color-mix(in srgb, var(--diff) 40%, transparent);
+    color: var(--diff, var(--muted));
   }
   .spacer {
     flex: 1;

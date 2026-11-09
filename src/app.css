@@ -16,6 +16,12 @@
   --selection: color-mix(in srgb, var(--accent) 22%, transparent);
   --scrollbar: #253141;
   --danger: #ff5c5c;
+  /* Difficulty colours (badges, progress table). */
+  --diff-easy: #9fef00;
+  --diff-medium: #ffb84d;
+  --diff-hard: #ff6b6b;
+  --diff-insane: #c084fc;
+  --diff-unknown: var(--muted);
   --font-ui: 'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif;
   --font-mono: 'JetBrains Mono', 'Cascadia Code', Consolas, monospace;
   color-scheme: dark;

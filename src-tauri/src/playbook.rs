@@ -57,6 +57,7 @@ const SEEDS: &[(&str, &str)] = &[
     ("playbooks/retrospective.md", include_str!("../resources/playbooks/retrospective.md")),
     ("profiles/parrot.md", include_str!("../resources/profiles/parrot.md")),
     ("profiles/kali.md", include_str!("../resources/profiles/kali.md")),
+    ("templates/technique.md", include_str!("../resources/templates/technique.md")),
 ];
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -264,7 +265,13 @@ pub fn load_all(vault: &Vault) -> (Vec<Playbook>, Vec<String>) {
     (out, errors)
 }
 
-/// Write the starter playbooks and profiles that don't exist yet.
+/// Vault paths of the starter files.
+#[cfg(test)]
+pub fn seed_paths() -> impl Iterator<Item = &'static str> {
+    SEEDS.iter().map(|(p, _)| *p)
+}
+
+/// Write the starter playbooks, profiles and templates that don't exist yet.
 pub fn seed(vault: &Vault) -> Result<usize> {
     let mut written = 0;
     for (path, content) in SEEDS {
@@ -281,7 +288,7 @@ pub fn seed(vault: &Vault) -> Result<usize> {
     Ok(written)
 }
 
-fn profile_vars(vault: &Vault, profile: Profile) -> BTreeMap<String, String> {
+pub(crate) fn profile_vars(vault: &Vault, profile: Profile) -> BTreeMap<String, String> {
     let path = format!("profiles/{}.md", profile.as_str());
     let Ok(doc) = vault.read_note(&path) else { return BTreeMap::new() };
     let Ok((Some(fm), _)) = frontmatter::split(&doc) else { return BTreeMap::new() };
@@ -373,6 +380,7 @@ pub fn guide(vault: &Vault, box_name: &str, note: &str) -> Result<Guide> {
     let trusted = |v: String| Var { value: v, trusted: true };
     vars.insert("IP".into(), trusted(m.ip.clone().unwrap_or_default()));
     vars.insert("DOMAIN".into(), trusted(m.domain.clone().unwrap_or_default()));
+    vars.insert("HOSTS".into(), trusted(boxes::host_names(m).join(" ")));
     vars.insert("BOX".into(), Var { value: m.name.clone(), trusted: false });
     if let Some(s) = &service {
         vars.insert("PORT".into(), trusted(s.port.to_string()));
@@ -440,8 +448,8 @@ pub fn guide(vault: &Vault, box_name: &str, note: &str) -> Result<Guide> {
 fn check_state_note(note: &str) -> Result<()> {
     let parts: Vec<&str> = note.split('/').collect();
     let ok = match parts.as_slice() {
-        ["boxes", name, "box.md"] => validate::box_name(name).is_ok(),
-        ["boxes", name, "services", file] => validate::box_name(name).is_ok() && file.ends_with(".md"),
+        [boxes::BOXES_DIR, name, "box.md"] => validate::box_name(name).is_ok(),
+        [boxes::BOXES_DIR, name, "services", file] => validate::box_name(name).is_ok() && file.ends_with(".md"),
         _ => false,
     };
     if ok { Ok(()) } else { Err(AppError::Rejected(format!("{note}: not a box or service note"))) }

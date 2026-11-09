@@ -2,6 +2,7 @@
   import { onMount } from 'svelte';
   import { api, errorMessage, type ImportResult, type InboxStatus, type ScanPreview } from '../api';
   import { copyText } from '../clipboard';
+  import { COPIED_MS } from '../timings';
 
   interface Props {
     boxName: string;
@@ -94,7 +95,7 @@
   async function copy(id: string, t: string) {
     if (await copyText(t)) {
       copied = id;
-      setTimeout(() => copied === id && (copied = null), 1200);
+      setTimeout(() => copied === id && (copied = null), COPIED_MS);
     }
   }
 </script>

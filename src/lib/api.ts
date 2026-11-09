@@ -6,11 +6,8 @@ export type Entry =
   | { kind: 'dir'; name: string; path: string; isBox: boolean; children: Entry[] }
   | { kind: 'file'; name: string; path: string };
 
-export type Phase = 'recon' | 'enum' | 'foothold' | 'privesc' | 'retro';
-export type Os = 'linux' | 'windows' | 'other';
-export type Difficulty = 'easy' | 'medium' | 'hard' | 'insane' | 'unknown';
-export type Profile = 'parrot' | 'kali';
-export type LogKind = 'note' | 'finding' | 'dead-end' | 'command' | 'output';
+import type { Difficulty, LogKind, Os, Phase, Profile } from './schema';
+export type { Difficulty, LogKind, Os, Phase, Profile };
 
 export interface BoxMeta {
   name: string;
@@ -37,6 +34,8 @@ export interface BoxView {
   services: ServiceSummary[];
   /** boxes/<Name>/retro.md once the retrospective exists. */
   retro: string | null;
+  /** The profile's HOSTS_CMD rendered for this box (null without an IP and a hostname). */
+  hostsCmd: string | null;
 }
 
 export interface TechniqueUsage {
@@ -222,10 +221,6 @@ export type BoxPatch = Partial<{
   vars: Record<string, string>;
 }>;
 
-/** Path of the box a vault path belongs to (`boxes/<Name>/...`), if any. */
-export function boxOf(path: string | null | undefined): string | null {
-  return (path && /^boxes\/([^/]+)\//.exec(path)?.[1]) || null;
-}
 
 export interface VaultInfo {
   name: string;

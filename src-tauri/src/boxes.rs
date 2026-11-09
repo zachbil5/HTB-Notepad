@@ -13,7 +13,9 @@ use crate::frontmatter::{self, Frontmatter, Value};
 use crate::validate;
 use crate::vault::Vault;
 
-const BOXES_DIR: &str = "boxes";
+pub const BOXES_DIR: &str = "boxes";
+/// Used when the box's profile doesn't set HOSTS_CMD.
+const DEFAULT_HOSTS_CMD: &str = "echo '{{IP}} {{HOSTS}}' | sudo tee -a /etc/hosts";
 const TEMPLATE_PATH: &str = "templates/new-box.md";
 pub const DEFAULT_TEMPLATE: &str = include_str!("../resources/new-box.md");
 pub const RETRO_TEMPLATE: &str = include_str!("../resources/retrospective.md");
@@ -30,6 +32,9 @@ macro_rules! choice {
         pub enum $name { $(#[serde(rename = $s)] $variant),+ }
 
         impl $name {
+            #[allow(dead_code)] // used by tests that check the frontend lists
+            pub const ALL: &'static [Self] = &[$(Self::$variant),+];
+
             pub fn as_str(self) -> &'static str {
                 match self { $(Self::$variant => $s),+ }
             }
@@ -91,6 +96,8 @@ pub struct BoxView {
     pub services: Vec<crate::services::ServiceSummary>,
     /// boxes/<Name>/retro.md once the retrospective exists.
     pub retro: Option<String>,
+    /// The profile's HOSTS_CMD rendered for this box; None without an IP and a hostname.
+    pub hosts_cmd: Option<String>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -150,7 +157,33 @@ fn view(vault: &Vault, meta: BoxMeta) -> BoxView {
     let p = paths(&meta.name);
     let services = crate::services::list(vault, &meta.name);
     let retro = vault.file_exists(&p.retro).then_some(p.retro);
-    BoxView { meta, notes: p.notes, timeline: p.timeline, loot: p.loot, services, retro }
+    let hosts_cmd = hosts_cmd(vault, &meta);
+    BoxView { meta, notes: p.notes, timeline: p.timeline, loot: p.loot, services, retro, hosts_cmd }
+}
+
+/// The domain followed by any extra hosts (all validated hostnames).
+pub fn host_names(m: &BoxMeta) -> Vec<String> {
+    m.domain.iter().chain(m.hosts.iter()).cloned().collect()
+}
+
+/// `/etc/hosts` command from the profile's HOSTS_CMD (or the default). IP and
+/// hostnames are validated, so they go in unquoted; nothing is returned if
+/// either is missing or the template uses a variable we can't fill.
+fn hosts_cmd(vault: &Vault, m: &BoxMeta) -> Option<String> {
+    let names = host_names(m);
+    let ip = m.ip.clone()?;
+    if names.is_empty() {
+        return None;
+    }
+    let template = crate::playbook::profile_vars(vault, m.profile)
+        .remove("HOSTS_CMD")
+        .filter(|t| !t.trim().is_empty())
+        .unwrap_or_else(|| DEFAULT_HOSTS_CMD.to_string());
+    let mut vars = BTreeMap::new();
+    vars.insert("IP".to_string(), crate::template::Var { value: ip, trusted: true });
+    vars.insert("HOSTS".to_string(), crate::template::Var { value: names.join(" "), trusted: true });
+    let r = crate::template::render(&template, &vars);
+    r.missing.is_empty().then_some(r.text)
 }
 
 /// Names of every box in the vault (folders under boxes/ with a box.md).
@@ -544,6 +577,59 @@ mod tests {
             profile: Profile::Parrot,
             vars: BTreeMap::from([("LPORT".into(), "4444".into())]),
         }
+    }
+
+    /// The ids in a `export const NAME = [ ... ] as const;` list in schema.ts.
+    fn ts_ids(src: &str, list: &str) -> Vec<String> {
+        let start = src.find(&format!("export const {list} = [")).unwrap_or_else(|| panic!("{list} not in schema.ts"));
+        let body = &src[start..start + src[start..].find("] as const").expect("list end")];
+        body.lines()
+            .filter_map(|l| l.trim_start().strip_prefix("{ id: '"))
+            .map(|rest| rest[..rest.find('\'').expect("id end")].to_string())
+            .collect()
+    }
+
+    fn rust_ids<T: Copy>(all: &[T], as_str: fn(T) -> &'static str) -> Vec<String> {
+        all.iter().map(|v| as_str(*v).to_string()).collect()
+    }
+
+    fn ts_const(src: &str, name: &str) -> String {
+        let at = src.find(&format!("export const {name} = '")).unwrap_or_else(|| panic!("{name} not in paths.ts"));
+        let rest = &src[at..];
+        let value = &rest[rest.find('\'').unwrap() + 1..];
+        value[..value.find('\'').unwrap()].to_string()
+    }
+
+    #[test]
+    fn schema_matches_frontend() {
+        let schema = include_str!("../../src/lib/schema.ts");
+        assert_eq!(ts_ids(schema, "PHASES"), rust_ids(Phase::ALL, Phase::as_str));
+        assert_eq!(ts_ids(schema, "OSES"), rust_ids(Os::ALL, Os::as_str));
+        assert_eq!(ts_ids(schema, "DIFFICULTIES"), rust_ids(Difficulty::ALL, Difficulty::as_str));
+        assert_eq!(ts_ids(schema, "PROFILES"), rust_ids(Profile::ALL, Profile::as_str));
+        assert_eq!(ts_ids(schema, "LOG_KINDS"), rust_ids(LogKind::ALL, LogKind::as_str));
+
+        let paths = include_str!("../../src/lib/paths.ts");
+        assert_eq!(ts_const(paths, "BOXES_DIR"), BOXES_DIR);
+        assert_eq!(ts_const(paths, "TECHNIQUES_DIR"), crate::vault::TECHNIQUES_DIR);
+        let template = ts_const(paths, "TECHNIQUE_TEMPLATE");
+        assert!(crate::playbook::seed_paths().any(|p| p == template), "{template} is not seeded");
+    }
+
+    #[test]
+    fn hosts_cmd_uses_profile_template() {
+        let (_d, v) = vault();
+        let mut b = new_box("Lame");
+        b.hosts = vec!["dev.lame.htb".into()];
+        let view = create(&v, b).unwrap();
+        assert_eq!(view.hosts_cmd.as_deref(), Some("echo '10.10.10.3 lame.htb dev.lame.htb' | sudo tee -a /etc/hosts"));
+
+        v.create_folder("", "profiles").unwrap();
+        v.create_file("profiles/parrot.md", "---\nvars:\n  HOSTS_CMD: sudo hostctl add {{HOSTS}} --ip {{IP}}\n---\n").unwrap();
+        assert_eq!(get(&v, "Lame").unwrap().hosts_cmd.as_deref(), Some("sudo hostctl add lame.htb dev.lame.htb --ip 10.10.10.3"));
+
+        v.write_note("profiles/parrot.md", "---\nvars:\n  HOSTS_CMD: add {{IP}} {{NOPE}}\n---\n").unwrap();
+        assert_eq!(get(&v, "Lame").unwrap().hosts_cmd, None, "unknown variable: no command offered");
     }
 
     #[test]

@@ -16,7 +16,9 @@ const MAX_REL_PATH: usize = 1024;
 const MAX_DEPTH: usize = 24;
 const MAX_ENTRIES: usize = 20_000;
 
-const SCAFFOLD_DIRS: &[&str] = &["boxes", "techniques", "playbooks", "profiles", "templates"];
+/// Technique notes; wikilinks to missing notes are created here.
+pub const TECHNIQUES_DIR: &str = "techniques";
+const SCAFFOLD_DIRS: &[&str] = &[crate::boxes::BOXES_DIR, TECHNIQUES_DIR, "playbooks", "profiles", "templates"];
 const GITIGNORE: &str = "# HTB Notepad\n.index/\n**/loot.md\n*.tmp\n";
 const WELCOME: &str = include_str!("../resources/Welcome.md");
 

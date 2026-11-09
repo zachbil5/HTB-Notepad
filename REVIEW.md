@@ -16,7 +16,14 @@ Severity is about impact on this app, a single-user local notebook whose main th
   - **E1:** measured, not removed. The first IPC waits for the isolation frame's encrypted round trip. Without isolation the vault opens at about 100 ms after page load; with it, 260–900 ms. The iframe itself is ready at about 110 ms, and turning off site isolation made no difference. Isolation stays (security layer). The app now paints its frame at once: first paint at 80–88 ms, down from 456–1,156 ms.
   - **E2:** notes over 2 MB, or with a block of more than 2,000 lines with no blank line, open as plain text with a banner. The 8,000-line case went from 363 ms to 4.4 ms per keystroke.
   - **E3:** no inbox polling until an inbox is set: 0 calls in 12 s idle, down from 2–3. Config caching was skipped (a read every 5 s only happens with an inbox, and it's cheap).
-- **Still open:** S7, H1 and H3–H7, R1–R4.
+- **Batch 3 (hard-coded values) done:**
+  - **H1:** `schema.ts` is the one frontend source for the choice lists; the box form, stepper and quick log are built from it, and a Rust test compares it with the enums.
+  - **H3:** `paths.ts`, also checked by that test; the SQL and scaffold use the Rust constants too.
+  - **H4:** `templates/technique.md`, seeded with the starter files.
+  - **H5:** the `HOSTS_CMD` profile variable, rendered in Rust; `{{HOSTS}}` is also available to playbooks.
+  - **H6:** `timings.ts`.
+  - **H7:** `--diff-*` theme tokens.
+- **Still open:** S7, R1–R4.
 
 ## Summary
 

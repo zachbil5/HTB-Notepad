@@ -62,7 +62,7 @@ fn db_err(e: rusqlite::Error) -> AppError {
 fn box_of(path: &str) -> Option<String> {
     let mut parts = path.split('/');
     match (parts.next(), parts.next(), parts.next()) {
-        (Some("boxes"), Some(name), Some(_)) => Some(name.to_string()),
+        (Some(crate::boxes::BOXES_DIR), Some(name), Some(_)) => Some(name.to_string()),
         _ => None,
     }
 }
@@ -310,11 +310,13 @@ impl Index {
                  FROM notes t
                  LEFT JOIN links l ON l.target = t.stem OR l.target = lower(substr(t.path, 1, length(t.path) - 3))
                  LEFT JOIN notes n ON n.id = l.src_id AND n.id != t.id
-                 WHERE t.path LIKE 'techniques/%'",
+                 WHERE t.path LIKE ?1 || '/%'",
             )
             .map_err(db_err)?;
         let rows = stmt
-            .query_map([], |r| Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?, r.get::<_, Option<String>>(2)?)))
+            .query_map([crate::vault::TECHNIQUES_DIR], |r| {
+                Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?, r.get::<_, Option<String>>(2)?))
+            })
             .map_err(db_err)?;
         let mut out: Vec<TechniqueUsage> = Vec::new();
         for row in rows {

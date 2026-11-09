@@ -3,7 +3,6 @@
   import { SvelteSet } from 'svelte/reactivity';
   import {
     api,
-    boxOf,
     errorMessage,
     flattenNotes,
     type Backlink,
@@ -19,6 +18,8 @@
     type StepView,
     type VaultInfo,
   } from './lib/api';
+  import { TECHNIQUES_DIR, TECHNIQUE_TEMPLATE, boxNotesPath, boxOf } from './lib/paths';
+  import { FLASH_MS, INBOX_POLL_MS } from './lib/timings';
   import FileTree from './lib/FileTree.svelte';
   import Editor, { type Note, type SaveStatus } from './lib/Editor.svelte';
   import Modal from './lib/Modal.svelte';
@@ -117,7 +118,7 @@
   function showFlash(msg: string) {
     flash = msg;
     clearTimeout(flashTimer);
-    flashTimer = setTimeout(() => (flash = null), 2200);
+    flashTimer = setTimeout(() => (flash = null), FLASH_MS);
   }
 
   async function refresh() {
@@ -223,7 +224,7 @@
       await api.writeNote(path, text);
       // Hand edits to box.md frontmatter should show up in the header,
       // including recovering from a previously broken box.md.
-      if (boxName && path === `boxes/${boxName}/box.md`) void loadBox(boxName);
+      if (boxName && path === boxNotesPath(boxName)) void loadBox(boxName);
       // Edited a playbook, profile or this note's step progress by hand: refresh the guide.
       if (guide && (path.startsWith('playbooks/') || path.startsWith('profiles/') || path === guide.stateNote)) {
         void loadGuide();
@@ -436,13 +437,11 @@
       const found = await api.resolveLink(target);
       if (found) return void (await openNote(found));
       if (target.includes('/')) return void showFlash(`No note at ${target}`);
-      if (!tree.some((e) => e.kind === 'dir' && e.name === 'techniques')) await api.createFolder('', 'techniques');
-      const path = await api.createNote('techniques', target);
-      const title = target.replace(/\.md$/i, '');
-      await api.writeNote(
-        path,
-        `# ${title}\n\n## What it is\n\n## When to use it\n\n## How I used it\n\nBoxes that link here are listed in the side panel.\n`,
-      );
+      if (!tree.some((e) => e.kind === 'dir' && e.name === TECHNIQUES_DIR)) await api.createFolder('', TECHNIQUES_DIR);
+      const path = await api.createNote(TECHNIQUES_DIR, target);
+      // Body from templates/technique.md when it exists; otherwise create_note's "# Title".
+      const template = await api.readNote(TECHNIQUE_TEMPLATE).catch(() => null);
+      if (template) await api.writeNote(path, template.replaceAll('{{NAME}}', target.replace(/\.md$/i, '')));
       await refresh();
       await openNote(path);
       showFlash(`Created ${path}`);
@@ -479,6 +478,11 @@
       { id: 'progress', label: 'Progress & techniques', run: () => (dialog = 'progress') },
       { id: 'vault', label: 'Open another vault', hint: 'Ctrl+O', run: () => void pickVault() },
       { id: 'settings', label: 'Settings: theme & effects', hint: 'Ctrl+,', run: () => (dialog = 'settings') },
+      {
+        id: 'seed',
+        label: 'Add missing starter files (playbooks, profiles, templates)',
+        run: () => void seedPlaybooks(),
+      },
       ...THEMES.filter((t) => t.id !== fx.theme).map((t) => ({
         id: `theme-${t.id}`,
         label: `Theme: ${t.label}`,
@@ -590,7 +594,7 @@
     // visible), only once an inbox folder has been set.
     const poll = setInterval(() => {
       if (vault && inboxSet && document.visibilityState === 'visible') void pollInbox();
-    }, 5000);
+    }, INBOX_POLL_MS);
 
     api
       .openLastVault()
