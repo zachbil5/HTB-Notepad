@@ -134,7 +134,7 @@
 
   {#if error}<p class="error" role="alert">{error}</p>{/if}
 
-  <footer>
+  <footer class="dialog-footer">
     <button type="button" class="ghost" onclick={oncancel}>Cancel</button>
     <button type="submit" class="primary" disabled={busy}>{mode === 'new' ? 'Create box' : 'Save'}</button>
   </footer>
@@ -202,10 +202,6 @@
     color: var(--fg);
     font-size: 13px;
   }
-  code {
-    font-family: var(--font-mono);
-    color: var(--code);
-  }
   .var {
     display: grid;
     grid-template-columns: 140px 1fr 30px;
@@ -222,10 +218,7 @@
     color: var(--danger);
     font-size: 13px;
   }
-  footer {
-    display: flex;
-    justify-content: flex-end;
-    gap: 8px;
+  .dialog-footer {
     margin-top: 18px;
   }
   footer .ghost {

@@ -337,7 +337,8 @@ Notes:
 - TypeScript is pinned to 6.x because `svelte-check` doesn't support TypeScript 7 yet.
 - The frontend's choice lists (phases, OS, difficulty, profiles, log kinds) live in `src/lib/schema.ts`, vault paths in `src/lib/paths.ts`, and UI timings in `src/lib/timings.ts`. The `schema_matches_frontend` test fails if schema.ts or paths.ts drift from the Rust enums and constants.
 - Difficulty colours are theme tokens (`--diff-easy` and so on in `app.css`).
-- Shared button classes (`.primary`, `.secondary`, `.ghost`) live in `app.css`; components add only size tweaks.
+- Shared button classes (`.primary`, `.secondary`, `.ghost`) and shared basics (`.muted`, `.error`, `code`, `kbd`, `textarea`, `.dialog-footer`) live in `app.css`. Components add only their own tweaks.
+- When one component's parts share styles (for example the loot sections), the parent keeps them, scoped with `.parent :global(...)`, so the parts don't copy them.
 - Frontend layout:
   - App state lives in `src/lib/state/` as classes with `$state` fields:
     - `ui`: dialogs, status messages, side panel
@@ -435,7 +436,11 @@ Each phase is one commit, verified by the tests, the type check and an in-app sm
    - `src/lib/state/` has `ui`, `workspace`, `box`, `guide`, `loot`, `backlinks` and `inbox`.
    - `App.svelte` went from 790 to 384 lines, about 100 of them styles; its script is now about 110 lines of construction and wiring.
    - The guide reloads when the box changes, instead of being reloaded by hand after each box update.
-5. **Component splits and shared UI classes:**
-   - split `ImportScan` (paste and inbox tabs), `PlaybookPanel` (step), `LootPanel` (sections) and `BoxHeader` (chips, stepper, tabs)
-   - move `.badge`, `.check`, `.muted`, `.error` and the dialog footer into `app.css`
+5. **Component splits and shared UI classes.** Done:
+   - `BoxHeader` is now the title row plus `BoxChips`, `PhaseStepper` and `BoxTabs`.
+   - `PlaybookPanel` lists the steps, and `PlaybookStep` is one expanded step. It only exists while open, so an unsaved command edit is dropped on collapse without extra code.
+   - `LootPanel` holds the four section components in `box/loot/`, which share masking helpers from `reveal.svelte.ts`.
+   - `ImportScan` holds the paste tab and the import flow; `box/import/` has `InboxSetup`, `InboxFiles` and `ScanPreviewTable`.
+   - The repeated text, code, kbd, textarea and dialog-footer styles moved into `app.css`.
+   - No box component is over about 230 lines.
 6. **Folder layout:** arrange `src/lib/` as `api/`, `state/` and `components/{app,box,editor,fx,common}/`, add a `$lib` import alias, and split `api.ts` into types and calls.

@@ -57,7 +57,7 @@
         <input type="checkbox" bind:checked={confirmRetired} />
         <span>I've checked: {box.meta.name} is retired on Hack The Box</span>
       </label>
-      <footer>
+      <footer class="dialog-footer">
         <button class="ghost" onclick={oncancel}>Close</button>
         <button class="secondary" disabled={!confirmRetired} onclick={onmarkretired}>Mark retired</button>
       </footer>
@@ -93,7 +93,7 @@
       <pre class="preview">{preview.text}</pre>
     {/if}
     {#if error}<p class="error">{error}</p>{/if}
-    <footer>
+    <footer class="dialog-footer">
       <button class="ghost" onclick={oncancel}>Cancel</button>
       <button class="primary" disabled={!preview || busy} onclick={save}>Save as…</button>
     </footer>
@@ -111,9 +111,6 @@
   .guard p {
     margin: 0 0 8px;
     line-height: 1.5;
-  }
-  .muted {
-    color: var(--muted);
   }
   .warnings {
     margin: 0 0 8px;
@@ -168,14 +165,5 @@
     font-family: var(--font-mono);
     font-size: 11.5px;
     white-space: pre-wrap;
-  }
-  .error {
-    color: var(--danger);
-  }
-  footer {
-    display: flex;
-    justify-content: flex-end;
-    gap: 8px;
-    margin-top: 14px;
   }
 </style>

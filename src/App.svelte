@@ -374,11 +374,4 @@
     color: var(--muted);
     text-align: center;
   }
-  kbd {
-    padding: 1px 5px;
-    border: 1px solid var(--border);
-    border-radius: 3px;
-    font-family: var(--font-mono);
-    font-size: 12px;
-  }
 </style>

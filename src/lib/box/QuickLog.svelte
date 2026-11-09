@@ -108,20 +108,9 @@
     color: var(--accent);
   }
   textarea {
-    width: 100%;
     padding: 10px;
-    border: 1px solid var(--border);
-    border-radius: 6px;
-    outline: none;
-    resize: vertical;
-    background: var(--bg);
-    color: var(--fg);
-    font: inherit;
     font-size: 14px;
     line-height: 1.5;
-  }
-  textarea:focus {
-    border-color: var(--accent-dim);
   }
   textarea.mono {
     font-family: var(--font-mono);

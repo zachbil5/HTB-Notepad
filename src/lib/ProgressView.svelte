@@ -227,17 +227,7 @@
     grid-column: 1 / -1;
     font-size: 11.5px;
   }
-  .muted {
-    color: var(--muted);
-  }
   .small {
     font-size: 12px;
-  }
-  .error {
-    color: var(--danger);
-  }
-  code {
-    font-family: var(--font-mono);
-    color: var(--code);
   }
 </style>

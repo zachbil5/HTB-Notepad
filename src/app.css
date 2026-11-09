@@ -94,6 +94,45 @@ body {
   background: transparent;
 }
 
+/* Shared text and form basics. Components keep only what's their own. */
+.muted {
+  color: var(--muted);
+}
+.error {
+  color: var(--danger);
+}
+code {
+  color: var(--code);
+  font-family: var(--font-mono);
+}
+kbd {
+  padding: 1px 5px;
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+}
+textarea {
+  width: 100%;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  outline: none;
+  resize: vertical;
+  background: var(--bg);
+  color: var(--fg);
+  font: inherit;
+}
+textarea:focus {
+  border-color: var(--accent-dim);
+}
+/* Cancel / confirm row at the bottom of a dialog. */
+.dialog-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 14px;
+}
+
 /* Shared buttons. Components add only size tweaks (their scoped rules win). */
 .primary,
 .secondary,

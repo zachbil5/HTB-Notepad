@@ -1,8 +1,11 @@
 <script lang="ts">
+  // The box header: title, badges and actions, then the target chips, the
+  // phase stepper and the note tabs.
   import type { BoxPatch, BoxView } from '../api';
-  import { createCopier } from '../copier.svelte';
-  import { PHASES, type Milestone, type Phase } from '../schema';
   import { fx } from '../fx/prefs.svelte';
+  import BoxChips from './BoxChips.svelte';
+  import BoxTabs from './BoxTabs.svelte';
+  import PhaseStepper from './PhaseStepper.svelte';
 
   interface Props {
     box: BoxView;
@@ -22,34 +25,7 @@
   let { box, activePath, onopen, onupdate, onedit, onlog, onimport, onexport, inboxCount, guideOpen, ontoggleguide }: Props =
     $props();
   const m = $derived(box.meta);
-
-  type Step = { kind: 'phase'; id: Phase; label: string } | { kind: 'milestone'; id: Milestone; label: string };
-
-  // Phases are what you're working on; User/Root are milestones you tick,
-  // each placed after the phase it closes.
-  const steps: Step[] = PHASES.flatMap((p): Step[] => [
-    { kind: 'phase', id: p.id, label: p.label },
-    ...('milestone' in p ? [{ kind: 'milestone' as const, id: p.milestone.id, label: p.milestone.label }] : []),
-  ]);
-  const order: Phase[] = PHASES.map((p) => p.id);
-  const current = $derived(order.indexOf(m.phase));
-
-  const owned = (id: Milestone) => (id === 'user' ? m.userOwned : m.rootOwned);
   const when = (iso: string | null) => (iso ? new Date(iso).toLocaleString() : '');
-
-  const copier = createCopier();
-  const copy = copier.copy;
-
-  const names = $derived([m.domain, ...m.hosts].filter((h): h is string => !!h));
-  // Rendered in Rust from the profile's HOSTS_CMD with validated IP/hostnames.
-  const hostsLine = $derived(box.hostsCmd);
-
-  const tabs = $derived([
-    { label: 'Notes', path: box.notes },
-    { label: 'Timeline', path: box.timeline },
-    { label: 'Loot', path: box.loot },
-    ...(box.retro ? [{ label: 'Retro', path: box.retro }] : []),
-  ]);
 </script>
 
 <section class="box">
@@ -70,74 +46,9 @@
     <button class="btn" title="Edit box details" onclick={onedit}>Edit</button>
   </div>
 
-  <div class="chips">
-    {#if m.ip}
-      <button class="chip" title="Copy IP" onclick={() => copy('ip', m.ip!)}>
-        <span class="k">IP</span><span class="v">{copier.is('ip') ? 'copied' : m.ip}</span>
-      </button>
-    {:else}
-      <button class="chip missing" onclick={onedit}><span class="k">IP</span><span class="v">set target IP</span></button>
-    {/if}
-    {#each names as h (h)}
-      <button class="chip" title="Copy hostname" onclick={() => copy(`h:${h}`, h)}>
-        <span class="v">{copier.is(`h:${h}`) ? 'copied' : h}</span>
-      </button>
-    {/each}
-    {#if hostsLine}
-      <button class="chip" title={hostsLine} onclick={() => copy('hosts', hostsLine)}>
-        <span class="k">/etc/hosts</span><span class="v">{copier.is('hosts') ? 'copied' : 'copy line'}</span>
-      </button>
-    {/if}
-    {#each Object.entries(m.vars) as [k, v] (k)}
-      <button class="chip" title="Copy value of {k}" onclick={() => copy(`v:${k}`, v)}>
-        <span class="k">{k}</span><span class="v">{copier.is(`v:${k}`) ? 'copied' : v}</span>
-      </button>
-    {/each}
-  </div>
-
-  <ol class="stepper" aria-label="Progress">
-    {#each steps as s (s.id)}
-      {#if s.kind === 'phase'}
-        {@const idx = order.indexOf(s.id)}
-        <li>
-          <button
-            class="step"
-            class:done={idx < current}
-            class:current={idx === current}
-            aria-current={idx === current ? 'step' : undefined}
-            onclick={() => onupdate({ phase: s.id })}
-          >
-            {s.label}
-          </button>
-        </li>
-      {:else}
-        {@const o = owned(s.id)}
-        <li>
-          <button
-            class="milestone"
-            class:owned={!!o}
-            title={o ? `${s.label} owned ${when(o)} (click to unmark)` : `Mark ${s.label.toLowerCase()} as owned`}
-            aria-pressed={!!o}
-            onclick={() => onupdate(s.id === 'user' ? { userOwned: !o } : { rootOwned: !o })}
-          >
-            <span class="flag">{o ? '◆' : '◇'}</span>{s.label}
-          </button>
-        </li>
-      {/if}
-    {/each}
-  </ol>
-
-  <nav class="tabs">
-    {#each tabs as t (t.path)}
-      <button class="tab" class:active={activePath === t.path} onclick={() => onopen(t.path)}>{t.label}</button>
-    {/each}
-    {#if box.services.length}<span class="sep" aria-hidden="true"></span>{/if}
-    {#each box.services as s (s.path)}
-      <button class="tab svc" class:active={activePath === s.path} title={s.banner || s.service} onclick={() => onopen(s.path)}>
-        <span class="port">{s.port}</span>{s.service}
-      </button>
-    {/each}
-  </nav>
+  <BoxChips meta={m} hostsCmd={box.hostsCmd} {onedit} />
+  <PhaseStepper meta={m} {onupdate} />
+  <BoxTabs {box} {activePath} {onopen} />
 </section>
 
 <style>
@@ -195,102 +106,7 @@
     font-size: 12.5px;
     cursor: pointer;
   }
-  .btn:hover {
-    border-color: var(--accent-dim);
-    color: var(--accent);
-  }
-
-  .chips {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
-    margin-top: 10px;
-  }
-  .chip {
-    display: inline-flex;
-    overflow: hidden;
-    padding: 0;
-    border: 1px solid var(--border);
-    border-radius: 5px;
-    background: var(--bg);
-    font-family: var(--font-mono);
-    font-size: 12px;
-    cursor: pointer;
-  }
-  .chip span {
-    padding: 3px 8px;
-  }
-  .chip .k {
-    background: var(--hover);
-    color: var(--muted);
-  }
-  .chip .v {
-    color: var(--code);
-  }
-  .chip:hover {
-    border-color: var(--accent-dim);
-  }
-  .chip.missing .v {
-    color: var(--muted);
-    font-style: italic;
-  }
-
-  .stepper {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 4px;
-    margin: 12px 0 0;
-    padding: 0;
-    list-style: none;
-  }
-  .stepper li {
-    display: flex;
-    align-items: center;
-  }
-  .stepper li + li::before {
-    content: '';
-    width: 12px;
-    height: 1px;
-    margin-right: 4px;
-    background: var(--border);
-  }
-  .step,
-  .milestone {
-    padding: 3px 10px;
-    border: 1px solid var(--border);
-    border-radius: 999px;
-    background: none;
-    color: var(--muted);
-    font: inherit;
-    font-size: 12px;
-    cursor: pointer;
-  }
-  .step:hover,
-  .milestone:hover {
-    color: var(--fg);
-  }
-  .step.done {
-    color: var(--fg);
-    border-color: var(--accent-dim);
-  }
-  .step.current {
-    border-color: var(--accent);
-    background: var(--accent);
-    color: var(--bg);
-    font-weight: 600;
-  }
-  .milestone {
-    border-style: dashed;
-  }
-  .milestone .flag {
-    margin-right: 4px;
-  }
-  .milestone.owned {
-    border-style: solid;
-    border-color: var(--accent);
-    color: var(--accent);
-  }
-
+  .btn:hover,
   .btn.on {
     border-color: var(--accent-dim);
     color: var(--accent);
@@ -303,41 +119,5 @@
     color: var(--bg);
     font-size: 11px;
     font-weight: 700;
-  }
-  .sep {
-    width: 1px;
-    margin: 6px 6px;
-    background: var(--border);
-  }
-  .tab.svc {
-    font-family: var(--font-mono);
-    font-size: 12px;
-  }
-  .tab .port {
-    margin-right: 5px;
-    color: var(--code);
-  }
-  .tabs {
-    overflow-x: auto;
-    display: flex;
-    gap: 2px;
-    margin-top: 10px;
-  }
-  .tab {
-    padding: 6px 12px;
-    border: 0;
-    border-bottom: 2px solid transparent;
-    background: none;
-    color: var(--muted);
-    font: inherit;
-    font-size: 13px;
-    cursor: pointer;
-  }
-  .tab:hover {
-    color: var(--fg);
-  }
-  .tab.active {
-    border-bottom-color: var(--accent);
-    color: var(--fg-strong);
   }
 </style>

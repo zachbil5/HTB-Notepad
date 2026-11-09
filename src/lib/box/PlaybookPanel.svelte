@@ -1,6 +1,8 @@
 <script lang="ts">
+  // The playbook guide in the side panel: the playbooks that match the open
+  // note, each a list of question steps. A step's details are in PlaybookStep.
   import type { Guide, PlaybookView, StepState, StepView } from '../api';
-  import { createCopier } from '../copier.svelte';
+  import PlaybookStep from './PlaybookStep.svelte';
 
   interface Props {
     guide: Guide;
@@ -15,36 +17,14 @@
 
   let { guide, phase, onstate, onfound, onsavecmd, onopenref, onopen, onseed }: Props = $props();
 
+  /** The expanded step (one at a time). */
   let open = $state<string | null>(null);
-  let editing = $state<string | null>(null);
-  let draft = $state('');
-  const copier = createCopier();
 
   const finished = (s: StepView) => s.state === 'done' || s.state === 'skipped';
   const progress = (p: PlaybookView) => p.steps.filter((s) => s.state !== 'todo').length;
 
   function toggle(s: StepView) {
     open = open === s.key ? null : s.key;
-    editing = null;
-  }
-
-  function setState(s: StepView, st: StepState) {
-    const next = s.state === st ? 'todo' : st;
-    if (next === 'found') onfound(s);
-    else onstate(s, next);
-  }
-
-  async function copy(s: StepView) {
-    if (s.cmd) await copier.copy(s.key, s.cmd.text);
-  }
-
-  function startEdit(s: StepView) {
-    editing = s.key;
-    draft = s.template;
-  }
-
-  async function save(p: PlaybookView, s: StepView) {
-    if (await onsavecmd(p, s, draft)) editing = null;
   }
 
   const stateIcon: Record<StepState, string> = { todo: '○', done: '✓', skipped: '–', found: '★' };
@@ -85,54 +65,7 @@
               <span>{s.ask}</span>
             </button>
             {#if open === s.key}
-              <div class="body">
-                {#if s.why}<p class="why">{s.why}</p>{/if}
-
-                {#if s.learn.length}
-                  <div class="learn">
-                    {#each s.learn as r (r.id)}
-                      {#if r.known && r.available}
-                        <button class="ref" onclick={() => onopenref(r.id)}>{r.title} ↗</button>
-                      {:else if r.known}
-                        <span class="ref off" title="Writeups are only offered for boxes marked retired (HTB rules)">{r.title} · retired only</span>
-                      {:else}
-                        <span class="ref off" title="Unknown reference id">{r.id}</span>
-                      {/if}
-                    {/each}
-                  </div>
-                {/if}
-
-                {#if editing === s.key}
-                  <textarea bind:value={draft} rows="4" spellcheck="false" placeholder={'command using {{IP}} {{DOMAIN}} {{PORT}} {{LHOST}} {{WL_DIRS}} ...'}></textarea>
-                  <div class="row">
-                    <span class="muted small">Saved into {p.path}</span>
-                    <button class="ghost" onclick={() => (editing = null)}>Cancel</button>
-                    <button class="secondary" onclick={() => save(p, s)}>Save</button>
-                  </div>
-                {:else if s.cmd}
-                  <div class="cmd">
-                    <pre>{s.cmd.text}</pre>
-                    <div class="cmd-actions">
-                      <button class="secondary" onclick={() => copy(s)}>{copier.is(s.key) ? 'Copied' : 'Copy'}</button>
-                      <button class="ghost" onclick={() => startEdit(s)}>Edit</button>
-                    </div>
-                  </div>
-                  {#if s.cmd.missing.length}
-                    <p class="warn">Not set: {s.cmd.missing.map((m) => `{{${m}}}`).join(', ')}. Set it in the box variables or your profile.</p>
-                  {/if}
-                  {#if s.cmd.quoted.length}
-                    <p class="note">Quoted for the shell: {s.cmd.quoted.join(', ')} (contains special characters).</p>
-                  {/if}
-                {:else}
-                  <button class="ghost add" onclick={() => startEdit(s)}>+ Add the command you used</button>
-                {/if}
-
-                <div class="states">
-                  <button class:on={s.state === 'done'} onclick={() => setState(s, 'done')}>✓ Done</button>
-                  <button class:on={s.state === 'found'} onclick={() => setState(s, 'found')} title="Mark and log a finding">★ Found something</button>
-                  <button class:on={s.state === 'skipped'} onclick={() => setState(s, 'skipped')}>– Skip</button>
-                </div>
-              </div>
+              <PlaybookStep step={s} playbook={p} {onstate} {onfound} {onsavecmd} {onopenref} />
             {/if}
           </li>
         {/each}
@@ -148,15 +81,6 @@
 </div>
 
 <style>
-  /* Step buttons are small; the panel background shows through. */
-  .ghost,
-  .secondary {
-    padding: 3px 10px;
-    font-size: 12px;
-  }
-  .secondary {
-    background: var(--panel);
-  }
   .primary {
     padding: 6px 14px;
   }
@@ -182,12 +106,6 @@
   }
   .empty p {
     margin: 0 0 10px;
-  }
-  .muted {
-    color: var(--muted);
-  }
-  .small {
-    font-size: 11.5px;
   }
   .playbook {
     padding: 10px 8px 4px;
@@ -250,115 +168,6 @@
   .done .icon,
   .found .icon {
     color: var(--accent);
-  }
-  .body {
-    padding: 2px 6px 10px 28px;
-  }
-  .why {
-    margin: 0 0 8px;
-    color: var(--muted);
-    line-height: 1.45;
-  }
-  .learn {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 4px;
-    margin-bottom: 8px;
-  }
-  .ref {
-    padding: 2px 8px;
-    border: 1px solid var(--border);
-    border-radius: 999px;
-    background: none;
-    color: var(--link);
-    font: inherit;
-    font-size: 11.5px;
-    cursor: pointer;
-  }
-  .ref:hover {
-    border-color: var(--link);
-  }
-  .ref.off {
-    color: var(--muted);
-    cursor: default;
-  }
-  .cmd {
-    border: 1px solid var(--border);
-    border-radius: 6px;
-    background: var(--bg);
-  }
-  pre {
-    margin: 0;
-    padding: 8px 10px;
-    overflow-x: auto;
-    color: var(--code);
-    font-family: var(--font-mono);
-    font-size: 11.5px;
-    white-space: pre-wrap;
-    word-break: break-all;
-  }
-  .cmd-actions {
-    display: flex;
-    gap: 4px;
-    padding: 0 6px 6px;
-  }
-  textarea {
-    width: 100%;
-    padding: 8px;
-    border: 1px solid var(--accent-dim);
-    border-radius: 6px;
-    outline: none;
-    resize: vertical;
-    background: var(--bg);
-    color: var(--fg);
-    font-family: var(--font-mono);
-    font-size: 11.5px;
-  }
-  .row {
-    display: flex;
-    align-items: center;
-    gap: 4px;
-    margin-top: 4px;
-  }
-  .row .small {
-    flex: 1;
-  }
-  .warn {
-    margin: 6px 0 0;
-    color: var(--code);
-    font-size: 11.5px;
-  }
-  .note {
-    margin: 6px 0 0;
-    color: var(--muted);
-    font-size: 11.5px;
-  }
-  .states {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 4px;
-    margin-top: 10px;
-  }
-  .states button {
-    padding: 3px 8px;
-    border: 1px solid var(--border);
-    border-radius: 999px;
-    background: none;
-    color: var(--muted);
-    font: inherit;
-    font-size: 11.5px;
-    cursor: pointer;
-  }
-  .states button:hover {
-    color: var(--fg);
-  }
-  .states button.on {
-    border-color: var(--accent);
-    color: var(--accent);
-  }
-  .add {
-    padding: 4px 0;
-    color: var(--link);
   }
   .errors {
     padding: 10px 14px;

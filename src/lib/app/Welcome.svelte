@@ -57,7 +57,4 @@
   .hint {
     font-size: 12.5px;
   }
-  .error {
-    color: var(--danger);
-  }
 </style>
