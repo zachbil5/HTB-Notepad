@@ -1,6 +1,6 @@
 # Repo review: 2026-11-08
 
-Scope: the whole repo at `51574fd` (about 10.5k lines: Rust core, Svelte UI, isolation script, Tauri config).
+Scope: the whole repo at `4a94110` (about 10.5k lines: Rust core, Svelte UI, isolation script, Tauri config).
 
 Method:
 - Read every Rust module and the security-relevant UI code against DESIGN §6.

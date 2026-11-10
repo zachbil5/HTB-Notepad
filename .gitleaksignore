@@ -1,5 +1,6 @@
 # False positives, by fingerprint (commit:file:rule:line). Both are the doc
 # phrase "crypt/Kerberos/NetNTLM hashes", which generic-api-key mistakes for a
-# key. Fingerprints pin these exact lines, so a real secret elsewhere still fails.
-04478fca8f6b8940adb4b5e17a13b446f0357cd4:src-tauri/src/export.rs:generic-api-key:8
-04478fca8f6b8940adb4b5e17a13b446f0357cd4:src/lib/box/ExportDialog.svelte:generic-api-key:74
+# key. Fingerprints pin these exact lines, so a real secret elsewhere still
+# fails. The commit IDs are the ones after the 2026-11-09 email rewrite.
+81d8efb46b4cdf8a3082c702c79384a841fd7562:src-tauri/src/export.rs:generic-api-key:8
+81d8efb46b4cdf8a3082c702c79384a841fd7562:src/lib/box/ExportDialog.svelte:generic-api-key:74
