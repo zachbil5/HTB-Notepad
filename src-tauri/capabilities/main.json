@@ -11,6 +11,7 @@
     "allow-write-note",
     "allow-create-note",
     "allow-create-folder",
+    "allow-delete-entry",
     "allow-create-box",
     "allow-get-box",
     "allow-update-box",

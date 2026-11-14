@@ -16,6 +16,7 @@ pub const RETROSPECTIVE: &str = include_str!("../resources/retrospective.md");
 pub const LOOT: &str = include_str!("../resources/loot.md");
 
 const WELCOME: &str = include_str!("../resources/Welcome.md");
+const WELCOME_NOTE: &str = "Welcome.md";
 const GITIGNORE: &str = "# HTB Notepad\n.index/\n**/loot.md\n*.tmp\n";
 const FOLDERS: &[&str] = &[BOXES_DIR, TECHNIQUES_DIR, "playbooks", "profiles", "templates"];
 
@@ -41,6 +42,18 @@ const SEEDS: &[(&str, &str)] = &[
     ("profiles/kali.md", include_str!("../resources/profiles/kali.md")),
     ("templates/technique.md", include_str!("../resources/templates/technique.md")),
 ];
+
+/// The vault's fixed layout: the top-level folders and Welcome.md that the
+/// app creates. Compared without case, as Windows paths are.
+pub fn is_layout(rel: &str) -> bool {
+    FOLDERS.iter().chain([&WELCOME_NOTE]).any(|f| f.eq_ignore_ascii_case(rel))
+}
+
+/// The fixed layout's paths, for the frontend contract test.
+#[cfg(test)]
+pub fn layout() -> impl Iterator<Item = &'static str> {
+    FOLDERS.iter().copied().chain([WELCOME_NOTE])
+}
 
 /// Write the starter files that don't exist yet; returns how many were added.
 pub fn seed(vault: &Vault) -> Result<usize> {
@@ -76,7 +89,7 @@ pub fn scaffold_if_empty(vault: &Vault) -> Result<bool> {
         fs::create_dir(root.join(d))?;
     }
     atomic_write(&root.join(".gitignore"), GITIGNORE.as_bytes())?;
-    atomic_write(&root.join("Welcome.md"), WELCOME.as_bytes())?;
+    atomic_write(&root.join(WELCOME_NOTE), WELCOME.as_bytes())?;
     atomic_write(&root.join("templates").join("new-box.md"), NEW_BOX.as_bytes())?;
     atomic_write(&root.join("templates").join("retrospective.md"), RETROSPECTIVE.as_bytes())?;
     seed(vault)?;

@@ -1,14 +1,16 @@
 <script lang="ts">
-  // "Are you sure?" before deleting a box. It only asks and reports; the
-  // delete itself is BoxState.delete (the folder moves to the vault's .trash/).
+  // "Are you sure?" before deleting a box, note or folder. It only asks and
+  // reports; the caller does the delete (everything moves to the vault's .trash/).
   interface Props {
     name: string;
+    /** What goes, and where it goes. */
+    detail: string;
     /** Resolves to an error message, or null when the box was deleted. */
     onconfirm: () => Promise<string | null>;
     oncancel: () => void;
   }
 
-  let { name, onconfirm, oncancel }: Props = $props();
+  let { name, detail, onconfirm, oncancel }: Props = $props();
   let busy = $state(false);
   let error = $state<string | null>(null);
 
@@ -21,10 +23,7 @@
 
 <div class="body">
   <p class="ask">Are you sure you want to delete <strong>{name}</strong>?</p>
-  <p class="muted">
-    Its notes, timeline, loot, service notes and scans move to the vault's <code>.trash</code> folder. You can get
-    them back from there by hand; the app won't show them again.
-  </p>
+  <p class="muted">{detail}</p>
   {#if error}<p class="error">{error}</p>{/if}
   <div class="dialog-footer">
     <!-- Cancel has focus, so Enter or Esc never deletes by accident. -->

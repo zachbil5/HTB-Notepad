@@ -8,6 +8,7 @@ export type Dialog =
   | 'new-box'
   | 'edit-box'
   | 'delete-box'
+  | 'delete-entry'
   | 'log'
   | 'import'
   | 'palette'
@@ -26,6 +27,9 @@ export class Ui {
   /** Starting text for the quick log (e.g. from a playbook step marked found). */
   logInitial = $state<{ kind: LogKind; text: string } | undefined>();
 
+  /** The note or folder the delete-entry dialog asks about. */
+  deleteTarget = $state<{ path: string; kind: 'note' | 'folder' } | null>(null);
+
   #flashTimer: ReturnType<typeof setTimeout> | undefined;
 
   open(dialog: Dialog) {
@@ -34,6 +38,12 @@ export class Ui {
 
   close() {
     this.dialog = null;
+  }
+
+  /** Ask before deleting a note or folder. */
+  confirmDelete(path: string, kind: 'note' | 'folder') {
+    this.deleteTarget = { path, kind };
+    this.dialog = 'delete-entry';
   }
 
   showFlash(message: string) {

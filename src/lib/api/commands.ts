@@ -30,6 +30,8 @@ export const api = {
   writeNote: (path: string, content: string) => invoke<void>('write_note', { path, content }),
   createNote: (parent: string, name: string) => invoke<string>('create_note', { parent, name }),
   createFolder: (parent: string, name: string) => invoke<string>('create_folder', { parent, name }),
+  /** Move a note or folder to the vault's .trash/; resolves to where it went. */
+  deleteEntry: (path: string) => invoke<string>('delete_entry', { path }),
   createBox: (input: NewBox) => invoke<BoxView>('create_box', { input }),
   getBox: (name: string) => invoke<BoxView>('get_box', { name }),
   updateBox: (name: string, patch: BoxPatch) => invoke<BoxView>('update_box', { name, patch }),

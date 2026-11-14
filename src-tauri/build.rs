@@ -10,6 +10,7 @@ fn main() {
             "write_note",
             "create_note",
             "create_folder",
+            "delete_entry",
             "create_box",
             "get_box",
             "update_box",

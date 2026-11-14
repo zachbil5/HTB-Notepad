@@ -6,6 +6,7 @@ mod boxes;
 mod clock;
 mod commands;
 mod config;
+mod entries;
 mod error;
 mod export;
 mod frontmatter;
@@ -104,6 +105,7 @@ pub fn run() {
             commands::vault::write_note,
             commands::vault::create_note,
             commands::vault::create_folder,
+            commands::vault::delete_entry,
             commands::boxes::create_box,
             commands::boxes::get_box,
             commands::boxes::update_box,

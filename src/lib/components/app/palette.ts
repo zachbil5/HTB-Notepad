@@ -2,10 +2,15 @@
 import type { BoxView } from '$lib/api';
 import type { Dialog } from '$lib/state/ui.svelte';
 import type { PaletteCommand } from './Palette.svelte';
+import { BOXES_DIR, canDelete } from '$lib/core/paths';
 import { THEMES, type FxPrefs, type ThemeId } from '$lib/components/fx/prefs.svelte';
 
 export interface CommandContext {
   box: BoxView | null;
+  /** The open note and the selected folder, offered for deleting. */
+  notePath: string | null;
+  targetDir: string;
+  confirmDelete: (path: string, kind: 'note' | 'folder') => void;
   fx: FxPrefs;
   open: (dialog: Dialog) => void;
   openNote: (path: string) => void;
@@ -40,6 +45,17 @@ export function paletteCommands(c: CommandContext): PaletteCommand[] {
       run: () => c.setEffects(!c.fx.effects),
     },
   ];
+  // A box itself is deleted from its header (or "Delete <box>…" below).
+  const deletes: PaletteCommand[] = [];
+  if (c.notePath && canDelete(c.notePath)) {
+    const p = c.notePath;
+    deletes.push({ id: 'delete-note', label: `Delete note ${p.replace(/\.md$/i, '')}…`, run: () => c.confirmDelete(p, 'note') });
+  }
+  if (canDelete(c.targetDir) && !(c.box && c.targetDir === `${BOXES_DIR}/${c.box.meta.name}`)) {
+    const d = c.targetDir;
+    deletes.push({ id: 'delete-folder', label: `Delete folder ${d}…`, run: () => c.confirmDelete(d, 'folder') });
+  }
+  general.push(...deletes);
   const b = c.box;
   if (!b) return general;
   const n = b.meta.name;

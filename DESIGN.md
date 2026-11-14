@@ -63,12 +63,16 @@ vault/
   profiles/parrot.yaml, kali.yaml
   templates/*.md
   .index/index.db     cache (gitignored, rebuildable)
-  .trash/             deleted boxes, kept until you empty it by hand
+  .trash/             deleted boxes, notes and folders, kept until you empty it by hand
 ```
 
 Saves are atomic: write to a temp file, fsync, then rename. Commands that change vault files run one at a time (a vault-wide write lock), because most of them read a note, change it and write it back.
 
 **Deleting a box** (Delete in the box header, or Ctrl+K) asks "Are you sure?" first, with Cancel focused, so Enter or Esc never deletes. Then the box's whole folder moves to `.trash/<Name> <timestamp>` instead of being deleted, so it can be recovered by hand; that's the same folder Obsidian uses. Names starting with `.` are reserved, so the tree, the search index and every path the webview can name skip `.trash`. Nothing in the vault is removed outright; emptying the trash is up to you.
+
+**Deleting a note or folder** works the same way: the same "Are you sure?" dialog, then the note or folder moves to `.trash/` (a note keeps its extension: `Test <timestamp>.md`). For now it's offered as Delete in the path bar of a note that isn't in a box, as Delete folder in the error bar of a box whose box.md can't be read, and as Ctrl+K "Delete note…" / "Delete folder…" for the open note and the selected folder. Two things can't be deleted this way, and Rust refuses them as well as the UI hiding the button:
+- The fixed layout: `boxes`, `playbooks`, `profiles`, `techniques`, `templates` and `Welcome.md` at the top level. `paths.ts` lists them for the UI, and a test checks that list against `starter.rs`.
+- A box's `box.md`. Deleting it would quietly turn the box into a plain folder; delete the box instead.
 
 ### 4.1 box.md frontmatter (M1)
 
@@ -196,7 +200,7 @@ Everything here is a separate layer in `src/lib/components/fx/`. You can turn it
   - Theme, effects on/off, boot screen and static CRT scanlines.
   - Stored in the webview's `localStorage` as per-computer UI preferences, never in the vault. Bad or missing values fall back to the defaults.
 - **Themes:** Lime (default), Teal, Cobalt and Amber CRT. Themes only override CSS variables on `:root[data-theme]`; derived colours use `color-mix()` from `--accent`. The theme is applied before the first paint.
-- **Flag capture:** when User or Root flips to owned on the open box (header click, a flag saved in loot, or a hand edit of `box.md`), the title decrypts out of random glyphs, glitches once, and for root a PWNED stamp lands. It lasts about 2.5 s, never takes focus or blocks clicks, and Esc dismisses it. Screen readers get a single status message.
+- **Flag capture:** when User or Root flips to owned on the open box (header click, a flag saved in loot, or a hand edit of `box.md`), the title decrypts out of random glyphs, glitches once, and for root a PWNED stamp lands. It lasts about 2.5 s, never takes focus or blocks clicks, and Esc dismisses it. Screen readers get a single status message. It is a manual popover, so it plays in the browser's top layer, over any open dialog (the Settings preview buttons live in one). No z-index can draw above a modal `<dialog>`.
 - **PWNED stamp:** a static stamp in the box header of rooted boxes, while effects are on.
 - **Boot screen:** a short terminal sequence shown over the app while it loads. It doesn't delay start-up by more than about 1 s (capped at 2.5 s), and any key or click skips it.
 - **Reduced motion:** if Windows asks for reduced motion (Animation effects off), animations are skipped and the global CSS rule disables transitions. Themes and the static stamp still apply. **Play effects anyway** in Settings is an explicit opt-in that overrides this.
@@ -308,6 +312,7 @@ Take VM snapshots (Parrot or Kali) before each box, use a host-only network plus
 | Path validation, link refusal | `src-tauri/src/vault/path.rs` (tests in `vault/tests.rs`) |
 | Atomic writes | `src-tauri/src/vault/atomic.rs` |
 | Deleting by moving to `.trash/` (no link following) | `src-tauri/src/vault/trash.rs` |
+| Which notes and folders the tree may delete | `src-tauri/src/entries.rs` |
 | IPC surface | `src-tauri/src/commands/` (one file per feature; shared state and the write lock in `commands/state.rs`) |
 | Per-command permissions | `src-tauri/build.rs` + `src-tauri/capabilities/main.json` |
 | Isolation hook (command allowlist) | `isolation/index.js` |

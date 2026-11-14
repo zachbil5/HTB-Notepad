@@ -7,7 +7,7 @@
   import Modal from '$lib/components/common/Modal.svelte';
   import BoxHeader from '$lib/components/box/BoxHeader.svelte';
   import BoxForm from '$lib/components/box/BoxForm.svelte';
-  import DeleteBox from '$lib/components/box/DeleteBox.svelte';
+  import ConfirmDelete from '$lib/components/common/ConfirmDelete.svelte';
   import QuickLog from '$lib/components/box/QuickLog.svelte';
   import ImportScan from '$lib/components/box/ImportScan.svelte';
   import PlaybookPanel from '$lib/components/box/PlaybookPanel.svelte';
@@ -23,6 +23,7 @@
   import StatusBar from '$lib/components/app/StatusBar.svelte';
   import Welcome from '$lib/components/app/Welcome.svelte';
   import { paletteCommands } from '$lib/components/app/palette';
+  import { BOXES_DIR, canDelete } from '$lib/core/paths';
   import { shortcutHandler } from '$lib/components/app/shortcuts';
   import { Ui } from '$lib/state/ui.svelte';
   import { Workspace } from '$lib/state/workspace.svelte';
@@ -72,6 +73,9 @@
   const commands = $derived(
     paletteCommands({
       box: boxes.box,
+      notePath: ws.note?.path ?? null,
+      targetDir: ws.targetDir,
+      confirmDelete: (p, kind) => ui.confirmDelete(p, kind),
       fx,
       open: (d) => ui.open(d),
       openNote: (p) => void ws.openNote(p),
@@ -174,12 +178,20 @@
         />
       {:else if boxes.error}
         <div class="box-error">
-          <b>{ws.boxName}</b>: box.md can't be read: {boxes.error}
+          <span><b>{ws.boxName}</b>: box.md can't be read: {boxes.error}</span>
+          <button class="bar-delete" onclick={() => ui.confirmDelete(`${BOXES_DIR}/${ws.boxName}`, 'folder')}>Delete folder</button>
         </div>
       {/if}
 
       {#if note}
-        {#if !box}<div class="crumbs">{note.path.replace(/\.md$/i, '')}</div>{/if}
+        {#if !box}
+          <div class="crumbs">
+            <span>{note.path.replace(/\.md$/i, '')}</span>
+            {#if canDelete(note.path)}
+              <button class="bar-delete" onclick={() => ui.confirmDelete(note.path, 'note')}>Delete</button>
+            {/if}
+          </div>
+        {/if}
         <div class="editor-wrap">
           {#if loot.isOpen && loot.loot && !loot.raw}
             <!-- Loot opens masked; the raw file (secrets in plain text) is one click away. -->
@@ -281,7 +293,24 @@
     </Modal>
   {:else if ui.dialog === 'delete-box' && box}
     <Modal title="Delete box" width={460} onclose={() => ui.close()}>
-      <DeleteBox name={box.meta.name} onconfirm={() => boxes.delete()} oncancel={() => ui.close()} />
+      <ConfirmDelete
+        name={box.meta.name}
+        detail="Its notes, timeline, loot, service notes and scans move to the vault's .trash folder. You can get them back from there by hand; the app won't show them again."
+        onconfirm={() => boxes.delete()}
+        oncancel={() => ui.close()}
+      />
+    </Modal>
+  {:else if ui.dialog === 'delete-entry' && ui.deleteTarget}
+    {@const t = ui.deleteTarget}
+    <Modal title="Delete {t.kind}" width={460} onclose={() => ui.close()}>
+      <ConfirmDelete
+        name={t.path.replace(/\.md$/i, '')}
+        detail={t.kind === 'folder'
+          ? "The folder and everything in it move to the vault's .trash folder. You can get them back from there by hand; the app won't show them again."
+          : "The note moves to the vault's .trash folder. You can get it back from there by hand; the app won't show it again."}
+        onconfirm={() => ws.deleteEntry(t.path)}
+        oncancel={() => ui.close()}
+      />
     </Modal>
   {:else if ui.dialog === 'log' && box}
     <Modal title="Log to {box.meta.name} timeline" width={640} onclose={() => ui.close()}>
@@ -317,6 +346,9 @@
     min-height: 0;
   }
   .crumbs {
+    display: flex;
+    align-items: center;
+    gap: 8px;
     padding: 8px 16px;
     color: var(--muted);
     font-size: 12.5px;
@@ -325,7 +357,32 @@
     overflow: hidden;
     text-overflow: ellipsis;
   }
+  .crumbs span,
+  .box-error span {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .bar-delete {
+    flex-shrink: 0;
+    padding: 2px 10px;
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    background: none;
+    color: var(--muted);
+    font: inherit;
+    font-size: 12px;
+    cursor: pointer;
+  }
+  .bar-delete:hover {
+    border-color: var(--danger);
+    color: var(--danger);
+  }
   .box-error {
+    display: flex;
+    align-items: center;
+    gap: 8px;
     padding: 10px 16px;
     border-bottom: 1px solid var(--border);
     background: rgba(255, 92, 92, 0.08);

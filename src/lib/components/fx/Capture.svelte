@@ -17,10 +17,14 @@
   const HOLD_MS = 2000;
   const FADE_MS = 400;
 
+  let el: HTMLDivElement;
   let shown = $state('');
   let stage = $state<'decode' | 'glitch' | 'hold' | 'out'>('decode');
 
   onMount(() => {
+    // A manual popover joins the browser's top layer, above any open <dialog>
+    // (Settings' preview buttons sit in one); no z-index can get above a modal.
+    el.showPopover();
     const text = target;
     const start = performance.now();
     // Each character settles at its own time, left to right.
@@ -53,7 +57,7 @@
   });
 </script>
 
-<div class="capture {stage} {kind}" role="status">
+<div class="capture {stage} {kind}" role="status" popover="manual" bind:this={el}>
   <span class="sr">{box}: {kind} flag captured</span>
   <div class="card" aria-hidden="true">
     <div class="sub">{box} <span class="sep">//</span> {kind} flag</div>
@@ -68,7 +72,14 @@
   .capture {
     position: fixed;
     inset: 0;
-    z-index: 1000;
+    /* Undo the popover defaults (centred, fit-content, bordered box). */
+    width: auto;
+    height: auto;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    overflow: visible;
+    color: inherit;
     display: grid;
     place-items: center;
     pointer-events: none;

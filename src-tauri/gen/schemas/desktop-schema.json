@@ -387,6 +387,12 @@
           "markdownDescription": "Enables the delete_box command without any pre-configured scope."
         },
         {
+          "description": "Enables the delete_entry command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-delete-entry",
+          "markdownDescription": "Enables the delete_entry command without any pre-configured scope."
+        },
+        {
           "description": "Enables the export_preview command without any pre-configured scope.",
           "type": "string",
           "const": "allow-export-preview",
@@ -577,6 +583,12 @@
           "type": "string",
           "const": "deny-delete-box",
           "markdownDescription": "Denies the delete_box command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the delete_entry command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-delete-entry",
+          "markdownDescription": "Denies the delete_entry command without any pre-configured scope."
         },
         {
           "description": "Denies the export_preview command without any pre-configured scope.",

@@ -9,6 +9,7 @@ use tauri_plugin_dialog::DialogExt;
 
 use crate::config;
 use crate::error::{AppError, Result};
+use crate::entries;
 use crate::index::Index;
 use crate::starter;
 use crate::vault::{Entry, Vault};
@@ -85,6 +86,12 @@ pub async fn create_note(state: State<'_, AppState>, parent: String, name: Strin
 #[tauri::command]
 pub async fn create_folder(state: State<'_, AppState>, parent: String, name: String) -> Result<String> {
     state.mutate(|v| v.create_folder(&parent, &name))
+}
+
+/// Move a note or folder to the vault's `.trash/`; returns its new path.
+#[tauri::command]
+pub async fn delete_entry(state: State<'_, AppState>, path: String) -> Result<String> {
+    state.mutate(|v| entries::delete(v, &path))
 }
 
 /// Called by the frontend once pending edits are flushed.

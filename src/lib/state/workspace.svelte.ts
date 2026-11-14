@@ -2,7 +2,7 @@
 // notes. Other state classes react to `note` and `boxName`, and hear about
 // saves through `onSaved`.
 import { SvelteSet } from 'svelte/reactivity';
-import { api, type Entry, type VaultInfo } from '$lib/api';
+import { api, errorMessage, type Entry, type VaultInfo } from '$lib/api';
 import { flattenNotes } from '$lib/util/tree';
 import { TECHNIQUES_DIR, TECHNIQUE_TEMPLATE, boxOf } from '$lib/core/paths';
 import type { Ui } from './ui.svelte';
@@ -158,6 +158,27 @@ export class Workspace {
       }
     } catch (e) {
       this.ui.fail(e);
+    }
+  }
+
+  /**
+   * Move a note or folder to the vault's .trash/ (after the user confirmed).
+   * Resolves to an error message, or null on success.
+   */
+  async deleteEntry(path: string): Promise<string | null> {
+    const inside = (p: string) => p === path || p.startsWith(`${path}/`);
+    try {
+      await this.flush();
+      const movedTo = await api.deleteEntry(path);
+      this.ui.close();
+      if (this.note && inside(this.note.path)) this.closeNote();
+      if (inside(this.targetDir)) this.targetDir = parentOf(path);
+      for (const p of [...this.expanded]) if (inside(p)) this.expanded.delete(p);
+      await this.refresh();
+      this.ui.showFlash(`Deleted ${path.replace(/\.md$/i, '')} (moved to ${movedTo})`);
+      return null;
+    } catch (e) {
+      return errorMessage(e);
     }
   }
 
