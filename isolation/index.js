@@ -39,7 +39,8 @@ const ALLOWED = new Set([
 ]);
 
 // For the cold-start benchmark (DESIGN §7): when the hook became available.
-performance.mark('startup:isolation-hook-set');
+// Optional: the security tests run this file where there is no `performance`.
+globalThis.performance?.mark('startup:isolation-hook-set');
 
 window.__TAURI_ISOLATION_HOOK__ = (payload) => {
   if (!payload || typeof payload.cmd !== 'string' || !ALLOWED.has(payload.cmd)) {
