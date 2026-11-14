@@ -22,6 +22,7 @@ mod starter;
 mod startup;
 mod template;
 mod text;
+mod usage;
 mod validate;
 mod vault;
 
@@ -130,6 +131,7 @@ pub fn run() {
             commands::loot::get_loot,
             commands::loot::save_loot,
             commands::progress::get_progress,
+            commands::progress::box_usage,
             commands::export::export_preview,
             commands::export::export_save,
             commands::vault::close_window,

@@ -40,6 +40,13 @@ choice!(Difficulty { Easy => "easy", Medium => "medium", Hard => "hard", Insane 
 choice!(Profile { Parrot => "parrot", Kali => "kali" });
 choice!(LogKind { Note => "note", Finding => "finding", DeadEnd => "dead-end", Command => "command", Output => "output" });
 
+impl LogKind {
+    /// The word written in timeline headings ("dead end" reads better than the id).
+    pub(super) fn heading(self) -> &'static str {
+        if self == LogKind::DeadEnd { "dead end" } else { self.as_str() }
+    }
+}
+
 impl Phase {
     pub(super) fn label(self) -> &'static str {
         match self {

@@ -48,6 +48,16 @@ export interface Progress {
   techniques: TechniqueUsage[];
 }
 
+/** One box's usage (box_usage): what it linked, worked through and found. Loot is counts only. */
+export interface BoxUsage {
+  meta: BoxMeta;
+  techniques: { path: string; title: string }[];
+  playbooks: { id: string; title: string; path: string; steps: number; done: number; found: number; skipped: number }[];
+  services: ServiceSummary[];
+  loot: { credentials: number; users: number; hashes: number; cracked: number; userFlag: boolean; rootFlag: boolean };
+  timeline: { entries: number; findings: number; deadEnds: number };
+}
+
 export interface ExportOptions {
   services: boolean;
   timeline: boolean;

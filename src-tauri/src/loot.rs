@@ -32,10 +32,10 @@ mod store;
 #[cfg(test)]
 mod tests;
 
-pub use model::{Loot, LootView};
+pub use model::{Loot, LootTally, LootView};
 // Row types are part of the API through `Loot`'s fields; only tests name them directly.
 #[allow(unused_imports)]
 pub use model::{Credential, HashEntry};
-pub use store::{get, save};
+pub use store::{get, save, tally};
 #[cfg(fuzzing)]
 pub(crate) use doc::{parse as parse_doc, render as render_doc};

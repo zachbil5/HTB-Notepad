@@ -8,6 +8,7 @@
   import Modal from '$lib/components/common/Modal.svelte';
   import BoxHeader from '$lib/components/box/BoxHeader.svelte';
   import BoxForm from '$lib/components/box/BoxForm.svelte';
+  import BoxInfo from '$lib/components/box/BoxInfo.svelte';
   import ConfirmDelete from '$lib/components/common/ConfirmDelete.svelte';
   import QuickLog from '$lib/components/box/QuickLog.svelte';
   import ImportScan from '$lib/components/box/ImportScan.svelte';
@@ -68,7 +69,10 @@
 
   /** A tree row's hover icon. */
   function entryAction(action: EntryAction, e: Entry) {
-    if (action === 'properties' && e.kind === 'dir' && e.isBox) void boxes.openEdit(e.path);
+    if (action === 'info' && e.kind === 'dir' && e.isBox) {
+      ui.infoBox = e.name;
+      ui.open('box-info');
+    } else if (action === 'properties' && e.kind === 'dir' && e.isBox) void boxes.openEdit(e.path);
     else if (action === 'delete') ui.confirmDelete(e.path, e.kind === 'file' ? 'note' : e.isBox ? 'box' : 'folder');
   }
 
@@ -308,6 +312,16 @@
         kind="box"
         onconfirm={() => boxes.delete()}
         oncancel={() => ui.close()}
+      />
+    </Modal>
+  {:else if ui.dialog === 'box-info' && ui.infoBox}
+    <Modal title="{ui.infoBox} at a glance" width={640} onclose={() => ui.close()}>
+      <BoxInfo
+        name={ui.infoBox}
+        onopen={(p) => {
+          ui.close();
+          void ws.openNote(p);
+        }}
       />
     </Modal>
   {:else if ui.dialog === 'delete-entry' && ui.deleteTarget}

@@ -6,7 +6,7 @@ use crate::validate;
 use crate::vault::Vault;
 
 use super::doc::{parse, render};
-use super::model::{validated, Loot, LootView};
+use super::model::{validated, Loot, LootTally, LootView};
 
 fn loot_path(name: &str) -> Result<String> {
     Ok(format!("boxes/{}/loot.md", validate::box_name(name)?))
@@ -20,6 +20,19 @@ pub fn get(vault: &Vault, name: &str) -> Result<LootView> {
         Err(e) => return Err(e),
     };
     Ok(LootView { loot: parse(&doc), path, owned: Vec::new() })
+}
+
+/// How much loot a box has, as counts only: no value leaves this function.
+pub fn tally(vault: &Vault, name: &str) -> Result<LootTally> {
+    let l = get(vault, name)?.loot;
+    Ok(LootTally {
+        credentials: l.credentials.len(),
+        users: l.users.len(),
+        hashes: l.hashes.len(),
+        cracked: l.hashes.iter().filter(|h| !h.cracked.trim().is_empty()).count(),
+        user_flag: !l.user_flag.trim().is_empty(),
+        root_flag: !l.root_flag.trim().is_empty(),
+    })
 }
 
 /// Save loot. Adding a user or root flag also ticks that milestone on the

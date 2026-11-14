@@ -1,4 +1,5 @@
-//! The Progress view: every box plus technique usage.
+//! The Progress view (every box plus technique usage) and one box's usage
+//! for the tree's info panel.
 
 use serde::Serialize;
 use tauri::State;
@@ -6,6 +7,7 @@ use tauri::State;
 use crate::boxes::{self, BoxMeta};
 use crate::error::Result;
 use crate::index::TechniqueUsage;
+use crate::usage::{self, BoxUsage};
 
 use super::state::AppState;
 
@@ -30,4 +32,12 @@ pub async fn get_progress(state: State<'_, AppState>) -> Result<Progress> {
     }
     let techniques = state.with_index(|i| i.technique_usage())?;
     Ok(Progress { boxes, broken, techniques })
+}
+
+/// What one box used: techniques, playbooks, services, loot and timeline counts.
+#[tauri::command]
+pub async fn box_usage(state: State<'_, AppState>, name: String) -> Result<BoxUsage> {
+    let vault = state.current()?;
+    let techniques = state.with_index(|i| i.technique_usage())?;
+    usage::box_usage(&vault, &techniques, &name)
 }

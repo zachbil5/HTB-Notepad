@@ -75,6 +75,7 @@ Saves are atomic: write to a temp file, fsync, then rename. Commands that change
 - A box's `box.md`. Deleting it would quietly turn the box into a plain folder; delete the box instead.
 
 **The sidebar tree** pins the fixed layout on top as sections, in this order: Boxes, Playbooks, Profiles, Techniques, Templates, Welcome. Each has an icon and an item count, and none has hover actions. Everything else in the vault follows under "Your notes", which also sets the vault root as the folder new notes go into. Hovering a row there or below a section (or giving it keyboard focus) slides in its icons and shortens the name to make room:
+- **Info** (boxes only): "<Box> at a glance", without opening the box. It shows time to user and root, timeline entries, findings and dead ends, and the techniques its notes link to. It also shows the playbooks it worked through (steps done, found and skipped, from box.md and its service notes), its services and its loot as counts. Loot values never leave Rust for this view: `box_usage` returns counts only, and a test checks the JSON for the values. Techniques, playbooks and services open their note when clicked.
 - **Properties** (boxes only): opens the box and its Edit dialog. Renaming notes and folders comes with moving them.
 - **Delete**: the "Are you sure?" dialog, then `.trash/` as above. A box deleted from the tree goes through `delete_entry` as a folder; the result is the same as the box header's Delete.
 
@@ -319,6 +320,7 @@ Take VM snapshots (Parrot or Kali) before each box, use a host-only network plus
 | Atomic writes | `src-tauri/src/vault/atomic.rs` |
 | Deleting by moving to `.trash/` (no link following) | `src-tauri/src/vault/trash.rs` |
 | Which notes and folders the tree may delete | `src-tauri/src/entries.rs` |
+| What one box used (the info panel; the summary builds on it) | `src-tauri/src/usage.rs`, with the counting in each module: `playbook/usage.rs`, `loot::tally`, `boxes::tally_timeline` |
 | IPC surface | `src-tauri/src/commands/` (one file per feature; shared state and the write lock in `commands/state.rs`) |
 | Per-command permissions | `src-tauri/build.rs` + `src-tauri/capabilities/main.json` |
 | Isolation hook (command allowlist) | `isolation/index.js` |

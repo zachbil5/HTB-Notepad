@@ -25,4 +25,4 @@ pub use model::{services_dir, BoxMeta, BoxPatch, BoxView, LogKind, NewBox, Profi
 #[allow(unused_imports)]
 pub use model::{Difficulty, Os, Phase};
 pub use store::{create, delete, get, list_names, update};
-pub use timeline::{append, entry, log};
+pub use timeline::{append, entry, log, tally as tally_timeline, TimelineTally};

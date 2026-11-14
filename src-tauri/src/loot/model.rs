@@ -44,6 +44,18 @@ pub struct LootView {
     pub owned: Vec<String>,
 }
 
+/// Loot as counts, for stats (never the values themselves).
+#[derive(Debug, Default, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct LootTally {
+    pub credentials: usize,
+    pub users: usize,
+    pub hashes: usize,
+    pub cracked: usize,
+    pub user_flag: bool,
+    pub root_flag: bool,
+}
+
 /// One table cell / list item: no control or invisible characters, single
 /// line, length-capped.
 fn clean(s: &str, max: usize) -> String {

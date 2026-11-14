@@ -33,6 +33,7 @@ fn main() {
             "get_loot",
             "save_loot",
             "get_progress",
+            "box_usage",
             "export_preview",
             "export_save",
             "close_window",

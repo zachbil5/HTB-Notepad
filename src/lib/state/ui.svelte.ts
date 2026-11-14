@@ -9,6 +9,7 @@ export type Dialog =
   | 'edit-box'
   | 'delete-box'
   | 'delete-entry'
+  | 'box-info'
   | 'log'
   | 'import'
   | 'palette'
@@ -32,6 +33,9 @@ export class Ui {
 
   /** The note or folder the delete-entry dialog asks about. */
   deleteTarget = $state<{ path: string; kind: DeleteKind } | null>(null);
+
+  /** The box the box-info dialog shows. */
+  infoBox = $state<string | null>(null);
 
   #flashTimer: ReturnType<typeof setTimeout> | undefined;
 

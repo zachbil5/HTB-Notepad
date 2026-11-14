@@ -34,6 +34,7 @@
     "allow-get-loot",
     "allow-save-loot",
     "allow-get-progress",
+    "allow-box-usage",
     "allow-export-preview",
     "allow-export-save",
     "allow-close-window"

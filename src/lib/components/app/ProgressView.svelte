@@ -2,6 +2,7 @@
   import { onMount } from 'svelte';
   import { api, errorMessage, type Progress } from '$lib/api';
   import { boxNotesPath } from '$lib/core/paths';
+  import { elapsed } from '$lib/core/duration';
 
   interface Props {
     onopen: (path: string) => void;
@@ -20,13 +21,6 @@
       error = errorMessage(e);
     }
   });
-
-  function since(from: string | null, to: string | null): string {
-    if (!from || !to) return '';
-    const mins = Math.round((Date.parse(to) - Date.parse(from)) / 60000);
-    if (!Number.isFinite(mins) || mins < 0) return '';
-    return mins >= 1440 ? `${Math.floor(mins / 1440)}d ${Math.floor((mins % 1440) / 60)}h` : `${Math.floor(mins / 60)}h ${mins % 60}m`;
-  }
 
   const stats = $derived.by(() => {
     const b = data?.boxes ?? [];
@@ -75,8 +69,8 @@
                 <td><button class="link" onclick={() => onopen(boxNotesPath(b.name))}>{b.name}</button> <span class="muted">{b.os}</span></td>
                 <td class="diff" style:color="var(--diff-{b.difficulty}, inherit)">{b.difficulty}</td>
                 <td>{b.phase}</td>
-                <td>{#if b.userOwned}<span class="ok">◆</span> {since(b.created, b.userOwned)}{:else}<span class="muted">—</span>{/if}</td>
-                <td>{#if b.rootOwned}<span class="ok">◆</span> {since(b.created, b.rootOwned)}{:else}<span class="muted">—</span>{/if}</td>
+                <td>{#if b.userOwned}<span class="ok">◆</span> {elapsed(b.created, b.userOwned)}{:else}<span class="muted">—</span>{/if}</td>
+                <td>{#if b.rootOwned}<span class="ok">◆</span> {elapsed(b.created, b.rootOwned)}{:else}<span class="muted">—</span>{/if}</td>
                 <td class="muted">{b.retired ? 'retired' : ''}</td>
               </tr>
             {/each}

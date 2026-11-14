@@ -357,6 +357,12 @@
           "markdownDescription": "Enables the backlinks command without any pre-configured scope."
         },
         {
+          "description": "Enables the box_usage command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-box-usage",
+          "markdownDescription": "Enables the box_usage command without any pre-configured scope."
+        },
+        {
           "description": "Enables the close_window command without any pre-configured scope.",
           "type": "string",
           "const": "allow-close-window",
@@ -553,6 +559,12 @@
           "type": "string",
           "const": "deny-backlinks",
           "markdownDescription": "Denies the backlinks command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the box_usage command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-box-usage",
+          "markdownDescription": "Denies the box_usage command without any pre-configured scope."
         },
         {
           "description": "Denies the close_window command without any pre-configured scope.",

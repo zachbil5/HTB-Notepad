@@ -1,6 +1,6 @@
 <script lang="ts" module>
   /** What a row's hover icons ask for; App decides what each one does. */
-  export type EntryAction = 'properties' | 'delete';
+  export type EntryAction = 'info' | 'properties' | 'delete';
 </script>
 
 <script lang="ts">
@@ -60,6 +60,9 @@
           <!-- Hidden until the row is hovered or has focus; the name gives way. -->
           <span class="acts">
             {#if isBox}
+              <button title="What this box used" aria-label="Info about {e.name}" onclick={() => onaction('info', e)}>
+                <Icon name="info" size={13} />
+              </button>
               <button title="Box properties" aria-label="Properties of {e.name}" onclick={() => onaction('properties', e)}>
                 <Icon name="sliders" size={13} />
               </button>
@@ -158,7 +161,7 @@
   }
   .item:hover .acts,
   .item:focus-within .acts {
-    max-width: 60px;
+    max-width: 80px;
     padding-right: 3px;
     opacity: 1;
   }
