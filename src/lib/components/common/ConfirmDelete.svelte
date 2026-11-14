@@ -1,16 +1,23 @@
 <script lang="ts">
   // "Are you sure?" before deleting a box, note or folder. It only asks and
   // reports; the caller does the delete (everything moves to the vault's .trash/).
+  import type { DeleteKind } from '$lib/state/ui.svelte';
+
   interface Props {
     name: string;
-    /** What goes, and where it goes. */
-    detail: string;
+    kind: DeleteKind;
     /** Resolves to an error message, or null when the box was deleted. */
     onconfirm: () => Promise<string | null>;
     oncancel: () => void;
   }
 
-  let { name, detail, onconfirm, oncancel }: Props = $props();
+  let { name, kind, onconfirm, oncancel }: Props = $props();
+
+  const DETAIL: Record<DeleteKind, string> = {
+    box: "Its notes, timeline, loot, service notes and scans move to the vault's .trash folder.",
+    folder: "The folder and everything in it move to the vault's .trash folder.",
+    note: "The note moves to the vault's .trash folder.",
+  };
   let busy = $state(false);
   let error = $state<string | null>(null);
 
@@ -23,7 +30,7 @@
 
 <div class="body">
   <p class="ask">Are you sure you want to delete <strong>{name}</strong>?</p>
-  <p class="muted">{detail}</p>
+  <p class="muted">{DETAIL[kind]} You can get it back from there by hand; the app won't show it again.</p>
   {#if error}<p class="error">{error}</p>{/if}
   <div class="dialog-footer">
     <!-- Cancel has focus, so Enter or Esc never deletes by accident. -->

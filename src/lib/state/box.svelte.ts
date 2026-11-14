@@ -69,6 +69,15 @@ export class BoxState {
     else if (patch.userOwned || patch.rootOwned) this.ui.showFlash(`${patch.userOwned ? 'User' : 'Root'} owned ◆`);
   }
 
+  /** A box's properties icon in the tree: open the box, then its Edit dialog. */
+  async openEdit(boxDir: string) {
+    const name = boxDir.slice(boxDir.lastIndexOf('/') + 1);
+    await this.ws.openNote(`${boxDir}/box.md`);
+    await this.load(name);
+    if (this.box?.meta.name === name) this.ui.open('edit-box');
+    else this.ui.error = this.error ?? `Can't open ${name}`;
+  }
+
   /** The Edit dialog. */
   async saveForm(v: BoxFormValues): Promise<string | null> {
     const err = await this.update({

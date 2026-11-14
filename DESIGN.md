@@ -70,9 +70,15 @@ Saves are atomic: write to a temp file, fsync, then rename. Commands that change
 
 **Deleting a box** (Delete in the box header, or Ctrl+K) asks "Are you sure?" first, with Cancel focused, so Enter or Esc never deletes. Then the box's whole folder moves to `.trash/<Name> <timestamp>` instead of being deleted, so it can be recovered by hand; that's the same folder Obsidian uses. Names starting with `.` are reserved, so the tree, the search index and every path the webview can name skip `.trash`. Nothing in the vault is removed outright; emptying the trash is up to you.
 
-**Deleting a note or folder** works the same way: the same "Are you sure?" dialog, then the note or folder moves to `.trash/` (a note keeps its extension: `Test <timestamp>.md`). For now it's offered as Delete in the path bar of a note that isn't in a box, as Delete folder in the error bar of a box whose box.md can't be read, and as Ctrl+K "Delete note…" / "Delete folder…" for the open note and the selected folder. Two things can't be deleted this way, and Rust refuses them as well as the UI hiding the button:
+**Deleting a note or folder** works the same way: the same "Are you sure?" dialog, then the note or folder moves to `.trash/` (a note keeps its extension: `Test <timestamp>.md`). It's offered from the tree's hover icons (below), as Delete in the path bar of a note that isn't in a box, as Delete folder in the error bar of a box whose box.md can't be read, and as Ctrl+K "Delete note…" / "Delete folder…" for the open note and the selected folder. Two things can't be deleted this way, and Rust refuses them as well as the UI hiding the button:
 - The fixed layout: `boxes`, `playbooks`, `profiles`, `techniques`, `templates` and `Welcome.md` at the top level. `paths.ts` lists them for the UI, and a test checks that list against `starter.rs`.
 - A box's `box.md`. Deleting it would quietly turn the box into a plain folder; delete the box instead.
+
+**The sidebar tree** pins the fixed layout on top as sections, in this order: Boxes, Playbooks, Profiles, Techniques, Templates, Welcome. Each has an icon and an item count, and none has hover actions. Everything else in the vault follows under "Your notes", which also sets the vault root as the folder new notes go into. Hovering a row there or below a section (or giving it keyboard focus) slides in its icons and shortens the name to make room:
+- **Properties** (boxes only): opens the box and its Edit dialog. Renaming notes and folders comes with moving them.
+- **Delete**: the "Are you sure?" dialog, then `.trash/` as above. A box deleted from the tree goes through `delete_entry` as a folder; the result is the same as the box header's Delete.
+
+Rows only report the action; `App.svelte` decides what it does. Section labels and icons are in `components/app/sections.ts`, and every icon is drawn by `components/common/Icon.svelte`.
 
 ### 4.1 box.md frontmatter (M1)
 
@@ -397,7 +403,7 @@ Notes:
   | `core/` | `schema.ts`, `paths.ts`, `timings.ts`: constants shared with Rust | nothing |
   | `util/` | `clipboard.ts`, `copier.svelte.ts`, `tree.ts` | `api/`, `core/` |
   | `state/` | the state classes, plus `storage.ts` (per-computer UI flags) | `api/`, `core/`, `util/` |
-  | `components/` | `app/` (sidebar, status bar, palette, progress, shortcuts), `box/` (header, forms, playbook, `loot/`, `import/`), `editor/` (CodeMirror setup), `fx/` (effects and their settings), `common/` (`Modal`) | everything above |
+  | `components/` | `app/` (sidebar, status bar, palette, progress, shortcuts), `box/` (header, forms, playbook, `loot/`, `import/`), `editor/` (CodeMirror setup), `fx/` (effects and their settings), `common/` (`Modal`, `ConfirmDelete`, `Icon`) | everything above |
 
   - `App.svelte` sits on top and lays the window out.
   - Types that state classes need (`Dialog`, `Note`, `SaveStatus`, `BoxFormValues`) are defined in `state/`, so state never imports from components.

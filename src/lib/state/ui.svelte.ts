@@ -16,6 +16,9 @@ export type Dialog =
   | 'export'
   | 'settings';
 
+/** What the delete dialog is about (its wording depends on it). */
+export type DeleteKind = 'box' | 'note' | 'folder';
+
 export class Ui {
   dialog = $state<Dialog | null>(null);
   /** Sticky error in the status bar, until dismissed. */
@@ -28,7 +31,7 @@ export class Ui {
   logInitial = $state<{ kind: LogKind; text: string } | undefined>();
 
   /** The note or folder the delete-entry dialog asks about. */
-  deleteTarget = $state<{ path: string; kind: 'note' | 'folder' } | null>(null);
+  deleteTarget = $state<{ path: string; kind: DeleteKind } | null>(null);
 
   #flashTimer: ReturnType<typeof setTimeout> | undefined;
 
@@ -41,7 +44,7 @@ export class Ui {
   }
 
   /** Ask before deleting a note or folder. */
-  confirmDelete(path: string, kind: 'note' | 'folder') {
+  confirmDelete(path: string, kind: DeleteKind) {
     this.deleteTarget = { path, kind };
     this.dialog = 'delete-entry';
   }

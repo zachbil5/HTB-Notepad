@@ -2,7 +2,9 @@
   import { tick } from 'svelte';
   import type { SvelteSet } from 'svelte/reactivity';
   import type { Entry } from '$lib/api';
-  import FileTree from './FileTree.svelte';
+  import FileTree, { type EntryAction } from './FileTree.svelte';
+  import Icon from '$lib/components/common/Icon.svelte';
+  import { splitTree } from './sections';
 
   interface Props {
     /** Null while the vault is still opening: a skeleton is drawn instead. */
@@ -19,6 +21,8 @@
     oncreate: (kind: 'note' | 'folder', name: string) => void;
     onopen: (path: string) => void;
     onselectdir: (path: string, isBox: boolean) => void;
+    /** A row's hover icon (properties, delete). */
+    onaction: (action: EntryAction, entry: Entry) => void;
   }
 
   let {
@@ -34,7 +38,12 @@
     oncreate,
     onopen,
     onselectdir,
+    onaction,
   }: Props = $props();
+
+  // The vault layout is pinned on top in a fixed order; the rest follows.
+  const split = $derived(splitTree(tree));
+  const count = (e: Entry) => (e.kind === 'dir' ? e.children.length : 0);
 
   let creating = $state<'note' | 'folder' | null>(null);
   let newName = $state('');
@@ -97,8 +106,43 @@
     {/if}
 
     <nav class="tree">
-      <button class="root" class:target={targetDir === ''} onclick={() => (targetDir = '')}>/</button>
-      <FileTree entries={tree} {expanded} {activePath} {targetDir} {onopen} {onselectdir} />
+      {#each split.sections as s (s.entry.path)}
+        {@const e = s.entry}
+        <div class="section">
+          {#if e.kind === 'dir'}
+            <button
+              class="section-row"
+              class:target={targetDir === e.path}
+              aria-expanded={expanded.has(e.path)}
+              onclick={() => onselectdir(e.path, false)}
+            >
+              <Icon name={s.icon} />
+              <span class="section-name">{s.label}</span>
+              <span class="count">{count(e)}</span>
+              <span class="chev" class:open={expanded.has(e.path)}>▸</span>
+            </button>
+            {#if expanded.has(e.path)}
+              <FileTree entries={e.children} depth={1} {expanded} {activePath} {targetDir} {onopen} {onselectdir} {onaction} />
+            {/if}
+          {:else}
+            <button class="section-row" class:active={activePath === e.path} onclick={() => onopen(e.path)}>
+              <Icon name={s.icon} />
+              <span class="section-name">{s.label}</span>
+            </button>
+          {/if}
+        </div>
+      {/each}
+
+      <div class="divider">
+        <button class="root" class:target={targetDir === ''} title="New notes and folders go in the vault root" onclick={() => (targetDir = '')}>
+          Your notes
+        </button>
+      </div>
+      {#if split.rest.length}
+        <FileTree entries={split.rest} {expanded} {activePath} {targetDir} {onopen} {onselectdir} {onaction} />
+      {:else}
+        <p class="empty">Ctrl+N for a note, Ctrl+Shift+N for a folder.</p>
+      {/if}
     </nav>
   {/if}
 </aside>
@@ -212,6 +256,69 @@
     overflow: auto;
     padding: 0 6px 12px;
   }
+  .section + .section {
+    margin-top: 1px;
+  }
+  .section-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    padding: 5px 8px;
+    border: 0;
+    border-left: 2px solid transparent;
+    border-radius: 0 4px 4px 0;
+    background: none;
+    color: var(--fg-strong);
+    font: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    text-align: left;
+    cursor: pointer;
+  }
+  .section-row :global(svg) {
+    color: var(--accent);
+  }
+  .section-row:hover {
+    background: var(--hover);
+  }
+  .section-row:focus-visible {
+    outline: 1px solid var(--accent);
+    outline-offset: -1px;
+  }
+  .section-row.target,
+  .section-row.active {
+    border-left-color: var(--accent);
+    background: var(--active);
+  }
+  .section-name {
+    flex: 1;
+    min-width: 0;
+  }
+  .count {
+    min-width: 18px;
+    padding: 0 5px;
+    border-radius: 8px;
+    background: var(--hover);
+    color: var(--muted);
+    font-size: 11px;
+    font-weight: 500;
+    text-align: center;
+  }
+  .chev {
+    width: 10px;
+    color: var(--muted);
+    font-size: 10px;
+    transition: transform 80ms ease-out;
+  }
+  .chev.open {
+    transform: rotate(90deg);
+  }
+  .divider {
+    margin: 10px 0 4px;
+    padding-top: 8px;
+    border-top: 1px solid var(--border);
+  }
   .root {
     width: 100%;
     padding: 3px 8px;
@@ -220,9 +327,17 @@
     background: none;
     color: var(--muted);
     font: inherit;
-    font-size: 12px;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.6px;
+    text-transform: uppercase;
     text-align: left;
     cursor: pointer;
+  }
+  .empty {
+    margin: 4px 8px;
+    color: var(--muted);
+    font-size: 12px;
   }
   .root:hover {
     background: var(--hover);

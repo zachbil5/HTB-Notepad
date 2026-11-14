@@ -2,7 +2,8 @@
   // Layout and wiring. State and its loading live in src/lib/state/; this
   // file creates those objects, connects them and lays out the window.
   import { onMount } from 'svelte';
-  import { api, type StepView } from '$lib/api';
+  import { api, type Entry, type StepView } from '$lib/api';
+  import type { EntryAction } from '$lib/components/app/FileTree.svelte';
   import Editor from '$lib/components/editor/Editor.svelte';
   import Modal from '$lib/components/common/Modal.svelte';
   import BoxHeader from '$lib/components/box/BoxHeader.svelte';
@@ -63,6 +64,12 @@
     ui.logInitial = initial;
     if (boxes.box) ui.open('log');
     else ui.showFlash(ws.boxName ? 'Fix box.md before logging' : 'Open a box to log to its timeline');
+  }
+
+  /** A tree row's hover icon. */
+  function entryAction(action: EntryAction, e: Entry) {
+    if (action === 'properties' && e.kind === 'dir' && e.isBox) void boxes.openEdit(e.path);
+    else if (action === 'delete') ui.confirmDelete(e.path, e.kind === 'file' ? 'note' : e.isBox ? 'box' : 'folder');
   }
 
   /** A playbook step marked "found": record it, then log what you found. */
@@ -136,7 +143,7 @@
   <div class="layout">
     <Sidebar vaultName={null} tree={[]} expanded={ws.expanded} activePath={null} targetDir=""
       onpickvault={() => {}} onnewbox={() => {}} onprogress={() => {}} onsettings={() => {}}
-      oncreate={() => {}} onopen={() => {}} onselectdir={() => {}} />
+      oncreate={() => {}} onopen={() => {}} onselectdir={() => {}} onaction={() => {}} />
     <section class="main">
       <div class="empty"></div>
       <StatusBar hints={['Opening vault…']} />
@@ -160,6 +167,7 @@
       oncreate={(kind, name) => void ws.createEntry(kind, name)}
       onopen={(p) => ws.openNote(p)}
       onselectdir={(p, isBox) => ws.selectDir(p, isBox)}
+      onaction={entryAction}
     />
 
     <section class="main">
@@ -297,7 +305,7 @@
     <Modal title="Delete box" width={460} onclose={() => ui.close()}>
       <ConfirmDelete
         name={box.meta.name}
-        detail="Its notes, timeline, loot, service notes and scans move to the vault's .trash folder. You can get them back from there by hand; the app won't show them again."
+        kind="box"
         onconfirm={() => boxes.delete()}
         oncancel={() => ui.close()}
       />
@@ -306,10 +314,8 @@
     {@const t = ui.deleteTarget}
     <Modal title="Delete {t.kind}" width={460} onclose={() => ui.close()}>
       <ConfirmDelete
-        name={t.path.replace(/\.md$/i, '')}
-        detail={t.kind === 'folder'
-          ? "The folder and everything in it move to the vault's .trash folder. You can get them back from there by hand; the app won't show them again."
-          : "The note moves to the vault's .trash folder. You can get it back from there by hand; the app won't show it again."}
+        name={t.kind === 'box' ? t.path.slice(t.path.lastIndexOf('/') + 1) : t.path.replace(/\.md$/i, '')}
+        kind={t.kind}
         onconfirm={() => ws.deleteEntry(t.path)}
         oncancel={() => ui.close()}
       />
