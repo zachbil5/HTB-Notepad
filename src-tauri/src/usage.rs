@@ -118,8 +118,9 @@ mod tests {
 
         // No loot value crosses the API, only counts.
         let json = serde_json::to_string(&u).unwrap();
-        for secret in ["0123456789abcdef", "makis", "abc\"", "\"pw\""] {
-            assert!(!json.contains(secret), "{secret} leaked: {json}");
+        // The message names the value by position only, so a failure never prints it.
+        for (i, value) in ["0123456789abcdef", "makis", "abc\"", "\"pw\""].iter().enumerate() {
+            assert!(!json.contains(value), "loot value #{i} leaked into the usage JSON");
         }
 
         // Blue has nothing marked: no playbooks, its own technique only.
