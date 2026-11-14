@@ -6,6 +6,7 @@
   import Boot from './Boot.svelte';
   import Capture from './Capture.svelte';
   import { animate, fx, motionOK } from './prefs.svelte';
+  import { startupMark } from '$lib/core/startup';
 
   interface Props {
     /** The open box, watched for User/Root flipping to owned. */
@@ -40,7 +41,14 @@
 </script>
 
 {#if booting}
-  <Boot {ready} {vaultName} ondone={() => (booting = false)} />
+  <Boot
+    {ready}
+    {vaultName}
+    ondone={() => {
+      booting = false;
+      startupMark('boot:done');
+    }}
+  />
 {/if}
 {#if capture}
   {#key capture.id}

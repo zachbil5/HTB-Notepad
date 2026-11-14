@@ -19,7 +19,8 @@
         "height": 800,
         "minWidth": 640,
         "minHeight": 400,
-        "backgroundColor": "#0d1117"
+        "backgroundColor": "#0d1117",
+        "additionalBrowserArgs": "--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection --disable-background-timer-throttling"
       }
     ],
     "security": {

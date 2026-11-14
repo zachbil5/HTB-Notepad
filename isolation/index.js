@@ -38,6 +38,9 @@ const ALLOWED = new Set([
   'close_window',
 ]);
 
+// For the cold-start benchmark (DESIGN §7): when the hook became available.
+performance.mark('startup:isolation-hook-set');
+
 window.__TAURI_ISOLATION_HOOK__ = (payload) => {
   if (!payload || typeof payload.cmd !== 'string' || !ALLOWED.has(payload.cmd)) {
     throw new Error('blocked IPC command: ' + (payload && payload.cmd));

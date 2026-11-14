@@ -5,6 +5,7 @@ import { SvelteSet } from 'svelte/reactivity';
 import { api, errorMessage, type Entry, type VaultInfo } from '$lib/api';
 import { flattenNotes } from '$lib/util/tree';
 import { TECHNIQUES_DIR, TECHNIQUE_TEMPLATE, boxOf } from '$lib/core/paths';
+import { startupMark } from '$lib/core/startup';
 import type { Ui } from './ui.svelte';
 
 const parentOf = (p: string) => (p.includes('/') ? p.slice(0, p.lastIndexOf('/')) : '');
@@ -51,7 +52,11 @@ export class Workspace {
   /** Reopen the last vault on start-up. */
   async start() {
     try {
-      await this.use(await api.openLastVault());
+      startupMark('open-vault:sent');
+      const info = await api.openLastVault();
+      startupMark('open-vault:done');
+      await this.use(info);
+      startupMark('tree:loaded');
     } catch (e) {
       this.ui.fail(e);
     } finally {

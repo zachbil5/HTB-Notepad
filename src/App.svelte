@@ -24,6 +24,7 @@
   import Welcome from '$lib/components/app/Welcome.svelte';
   import { paletteCommands } from '$lib/components/app/palette';
   import { BOXES_DIR, canDelete } from '$lib/core/paths';
+  import { startupMark } from '$lib/core/startup';
   import { shortcutHandler } from '$lib/components/app/shortcuts';
   import { Ui } from '$lib/state/ui.svelte';
   import { Workspace } from '$lib/state/workspace.svelte';
@@ -116,7 +117,8 @@
     };
     document.addEventListener('visibilitychange', onHide);
     window.addEventListener('keydown', onKeydown, { capture: true });
-    void ws.start();
+    // Two frames after the vault is in state, so the mark lands after the paint.
+    void ws.start().then(() => requestAnimationFrame(() => requestAnimationFrame(() => startupMark('painted'))));
     return () => {
       document.removeEventListener('visibilitychange', onHide);
       window.removeEventListener('keydown', onKeydown, { capture: true });

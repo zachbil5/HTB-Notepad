@@ -19,6 +19,7 @@ mod references;
 mod scan;
 mod services;
 mod starter;
+mod startup;
 mod template;
 mod text;
 mod validate;
@@ -93,6 +94,7 @@ const CLOSE_GRACE: Duration = Duration::from_millis(2500);
 
 /// Build and run the app (called from main.rs).
 pub fn run() {
+    startup::begin();
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init())
@@ -132,6 +134,15 @@ pub fn run() {
             commands::export::export_save,
             commands::vault::close_window,
         ])
+        .setup(|_| {
+            startup::mark("tauri setup");
+            Ok(())
+        })
+        .on_page_load(|webview, payload| {
+            if webview.label() == "main" {
+                startup::mark(&format!("page load {:?}", payload.event()));
+            }
+        })
         .on_window_event(|window, event| {
             // Give the editor a chance to flush its autosave before closing.
             if let WindowEvent::CloseRequested { api, .. } = event {

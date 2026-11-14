@@ -334,7 +334,22 @@ When you add a command, put it in the matching `commands/<feature>.rs` and add i
 ## 7. Performance budgets
 
 - Cold start under 500 ms, switching boxes under 50 ms.
-  - Measured (release build): the window paints the app's frame about 85 ms after the page loads. The vault opens when the first IPC call completes, which is 260–900 ms after the page loads. That wait is the isolation pattern's first encrypted round trip (without isolation the vault opens at about 100 ms). Isolation is kept on purpose: it is a security layer, and start-up happens once per session.
+  - Measured 2026-11-14 (release build, 1,000-note vault, boot screen off, ms after the process starts; medians of 7 runs):
+
+    | Step | ms |
+    |---|---|
+    | WebView2 up, page starts loading | ~260 |
+    | Bundle loaded, app mounted (frame and empty sidebar painted) | ~305 |
+    | Isolation iframe loaded and our hook set | ~340 |
+    | Isolation "ready" reaches the page (IPC calls queue until then) | **~1,300** |
+    | `open_last_vault` in Rust (index open + sync) | 21 (warm index) / 214 (index rebuilt) |
+    | `list_tree` | 6 |
+    | Tree painted | **~1,370** |
+
+  - The second away from the app is not encryption or Rust. Tauri's isolation script checks for our hook on a 50 ms `setTimeout` before it posts "ready". The isolation iframe is hidden (`display: none`), so Chromium treats it as a background frame and lines its timers up to 1-second wake-ups. The 50 ms poll fires about 1 s late, in about 90% of launches. `--disable-renderer-backgrounding` and `--disable-backgrounding-occluded-windows` made no difference.
+  - **Fix:** the main window sets `additionalBrowserArgs` in `tauri.conf.json` to Tauri's own Windows defaults (`--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection`, which setting the option replaces) plus `--disable-background-timer-throttling`. Measured with nothing attached to the webview, 7 runs each: the vault reaches the frontend at a median of **413 ms** (7 of 7 fast), against 1,385 ms without it (5 of 7 stalled). Isolation stays on. The cost is that the app's timers keep full speed while it's minimised; the inbox poll already stops when the window is hidden, and the rest are short one-off delays.
+  - Measuring: `WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS` adds to these arguments rather than replacing them, so a `--remote-debugging-port` run keeps the fix.
+  - The marks behind these numbers stay in the code: `startup:*` performance marks (`src/lib/core/startup.ts`, `isolation/index.js`) and Rust timings printed to stderr when `HTB_TIMINGS` is set (`src-tauri/src/startup.rs`).
 - FTS search under 50 ms across 1,000+ notes.
 - Typing latency under 16 ms. Long lists (timeline, scan output) are virtualized.
   - Notes over 2 MB, or with a block of more than 2,000 lines with no blank line between them (an unfenced tool dump), open as plain text without live preview. The markdown parser is roughly quadratic inside one huge paragraph, and an 8,000-line block cost 363 ms per keystroke.

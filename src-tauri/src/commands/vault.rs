@@ -12,6 +12,7 @@ use crate::error::{AppError, Result};
 use crate::entries;
 use crate::index::Index;
 use crate::starter;
+use crate::startup;
 use crate::vault::{Entry, Vault};
 
 use super::state::AppState;
@@ -31,7 +32,8 @@ fn activate(app: &AppHandle, state: &AppState, path: &Path) -> Result<VaultInfo>
     cfg.last_vault = Some(vault.root().to_path_buf());
     let _ = config::save(app, &cfg); // not fatal: worst case we ask again next launch
 
-    let index = Index::open(&vault).and_then(|mut i| i.sync(&vault).map(|_| i));
+    let index = startup::time("index open", || Index::open(&vault))
+        .and_then(|mut i| startup::time("index sync", || i.sync(&vault)).map(|_| i));
     if let Err(e) = &index {
         eprintln!("search index unavailable: {e}");
     }
@@ -58,14 +60,14 @@ pub async fn pick_vault(app: AppHandle, state: State<'_, AppState>) -> Result<Op
 #[tauri::command]
 pub async fn open_last_vault(app: AppHandle, state: State<'_, AppState>) -> Result<Option<VaultInfo>> {
     match config::load(&app).last_vault {
-        Some(p) if p.is_dir() => activate(&app, &state, &p).map(Some),
+        Some(p) if p.is_dir() => startup::time("open_last_vault", || activate(&app, &state, &p)).map(Some),
         _ => Ok(None),
     }
 }
 
 #[tauri::command]
 pub async fn list_tree(state: State<'_, AppState>) -> Result<Vec<Entry>> {
-    state.current()?.tree()
+    startup::time("list_tree", || state.current()?.tree())
 }
 
 #[tauri::command]
