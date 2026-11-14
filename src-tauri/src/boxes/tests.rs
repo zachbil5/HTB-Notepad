@@ -169,6 +169,42 @@ fn hand_edited_bad_frontmatter_is_reported() {
 }
 
 #[test]
+fn delete_moves_the_box_to_the_trash() {
+    let (_d, v) = vault();
+    create(&v, new_box("Lame")).unwrap();
+    create(&v, new_box("Blue")).unwrap();
+
+    let moved = delete(&v, "Lame").unwrap();
+    assert!(moved.starts_with(".trash/Lame "), "{moved}");
+    assert!(v.root().join(&moved).join("loot.md").is_file(), "the whole folder is kept");
+    assert_eq!(list_names(&v), ["Blue"]);
+    assert!(matches!(get(&v, "Lame"), Err(AppError::NotFound(_))));
+
+    // The name is free again, and deleting it a second time keeps both copies.
+    create(&v, new_box("Lame")).unwrap();
+    assert_ne!(delete(&v, "Lame").unwrap(), moved);
+}
+
+#[test]
+fn delete_works_on_a_broken_box_and_refuses_bad_names() {
+    let (_d, v) = vault();
+    let b = create(&v, new_box("Lame")).unwrap();
+    v.write_note(&b.notes, "no frontmatter at all
+").unwrap();
+    assert!(get(&v, "Lame").is_err());
+    assert!(delete(&v, "Lame").is_ok(), "a broken box.md must not block deleting");
+
+    assert!(matches!(delete(&v, "Ghost"), Err(AppError::NotFound(_))));
+    for bad in ["", "../Blue", ".trash", "a/b", "con"] {
+        assert!(delete(&v, bad).is_err(), "{bad:?}");
+    }
+    // A plain folder under boxes/ without box.md isn't a box.
+    v.create_folder("boxes", "Notes").unwrap();
+    assert!(matches!(delete(&v, "Notes"), Err(AppError::NotFound(_))));
+    assert!(v.root().join("boxes/Notes").is_dir());
+}
+
+#[test]
 fn log_sanitizes_and_fences() {
     let (_d, v) = vault();
     let b = create(&v, new_box("Lame")).unwrap();

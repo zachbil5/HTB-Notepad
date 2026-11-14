@@ -92,6 +92,16 @@ export class Workspace {
     }
   }
 
+  /**
+   * Close the open note without saving (its file is gone, e.g. its box was
+   * deleted). Call flush() first if edits might be pending.
+   */
+  closeNote() {
+    this.note = null;
+    this.status = 'saved';
+    this.targetDir = '';
+  }
+
   /** Re-read the open note if it's one of `paths` (a backend change touched it). */
   async reloadIfOpen(paths: string[]) {
     const open = this.note;

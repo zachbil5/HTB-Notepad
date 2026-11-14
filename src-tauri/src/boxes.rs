@@ -5,7 +5,7 @@
 //!
 //! - `model`: types and where a box's files live
 //! - `meta`: box.md frontmatter ↔ `BoxMeta`, validated
-//! - `store`: create, read, update
+//! - `store`: create, read, update, delete (to the vault trash)
 //! - `timeline`: dated entries
 //! - `retro`: the retrospective note
 //! - `hosts`: the `/etc/hosts` command
@@ -24,5 +24,5 @@ pub use model::{services_dir, BoxMeta, BoxPatch, BoxView, LogKind, NewBox, Profi
 // The other choice types are part of the API through BoxMeta's fields; only tests name them directly.
 #[allow(unused_imports)]
 pub use model::{Difficulty, Os, Phase};
-pub use store::{create, get, list_names, update};
+pub use store::{create, delete, get, list_names, update};
 pub use timeline::{append, entry, log};

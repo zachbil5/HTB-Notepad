@@ -4,7 +4,16 @@ import { errorMessage, type LogKind } from '$lib/api';
 import { readFlag, writeFlag } from './storage';
 import { FLASH_MS } from '$lib/core/timings';
 
-export type Dialog = 'new-box' | 'edit-box' | 'log' | 'import' | 'palette' | 'progress' | 'export' | 'settings';
+export type Dialog =
+  | 'new-box'
+  | 'edit-box'
+  | 'delete-box'
+  | 'log'
+  | 'import'
+  | 'palette'
+  | 'progress'
+  | 'export'
+  | 'settings';
 
 export class Ui {
   dialog = $state<Dialog | null>(null);

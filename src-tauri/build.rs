@@ -13,6 +13,7 @@ fn main() {
             "create_box",
             "get_box",
             "update_box",
+            "delete_box",
             "append_timeline",
             "preview_scan",
             "import_scan",

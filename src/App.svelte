@@ -7,6 +7,7 @@
   import Modal from '$lib/components/common/Modal.svelte';
   import BoxHeader from '$lib/components/box/BoxHeader.svelte';
   import BoxForm from '$lib/components/box/BoxForm.svelte';
+  import DeleteBox from '$lib/components/box/DeleteBox.svelte';
   import QuickLog from '$lib/components/box/QuickLog.svelte';
   import ImportScan from '$lib/components/box/ImportScan.svelte';
   import PlaybookPanel from '$lib/components/box/PlaybookPanel.svelte';
@@ -163,6 +164,7 @@
           onopen={(p) => ws.openNote(p)}
           onupdate={(patch) => boxes.updateFromHeader(patch)}
           onedit={() => ui.open('edit-box')}
+          ondelete={() => ui.open('delete-box')}
           onlog={() => openLog()}
           onimport={openImport}
           onexport={() => ui.open('export')}
@@ -276,6 +278,10 @@
   {:else if ui.dialog === 'edit-box' && box}
     <Modal title="Edit {box.meta.name}" onclose={() => ui.close()}>
       <BoxForm mode="edit" initial={box.meta} onsubmit={(v) => boxes.saveForm(v)} oncancel={() => ui.close()} />
+    </Modal>
+  {:else if ui.dialog === 'delete-box' && box}
+    <Modal title="Delete box" width={460} onclose={() => ui.close()}>
+      <DeleteBox name={box.meta.name} onconfirm={() => boxes.delete()} oncancel={() => ui.close()} />
     </Modal>
   {:else if ui.dialog === 'log' && box}
     <Modal title="Log to {box.meta.name} timeline" width={640} onclose={() => ui.close()}>

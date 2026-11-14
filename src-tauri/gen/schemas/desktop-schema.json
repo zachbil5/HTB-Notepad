@@ -381,6 +381,12 @@
           "markdownDescription": "Enables the create_note command without any pre-configured scope."
         },
         {
+          "description": "Enables the delete_box command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-delete-box",
+          "markdownDescription": "Enables the delete_box command without any pre-configured scope."
+        },
+        {
           "description": "Enables the export_preview command without any pre-configured scope.",
           "type": "string",
           "const": "allow-export-preview",
@@ -565,6 +571,12 @@
           "type": "string",
           "const": "deny-create-note",
           "markdownDescription": "Denies the create_note command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the delete_box command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-delete-box",
+          "markdownDescription": "Denies the delete_box command without any pre-configured scope."
         },
         {
           "description": "Denies the export_preview command without any pre-configured scope.",

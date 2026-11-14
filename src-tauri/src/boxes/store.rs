@@ -1,4 +1,4 @@
-//! Creating, reading and updating box workspaces on disk.
+//! Creating, reading, updating and deleting box workspaces on disk.
 
 use crate::clock::{self, now_iso};
 use crate::error::{AppError, Result};
@@ -151,4 +151,16 @@ pub fn update(vault: &Vault, name: &str, patch: BoxPatch) -> Result<BoxView> {
         append(vault, &p.timeline, &name, &entry(meta.phase, "retro", &format!("Retrospective started: [[{link}]].")))?;
     }
     Ok(view(vault, meta))
+}
+
+/// Delete a box: its whole folder moves to the vault's `.trash/`, so it can
+/// still be recovered by hand. Returns where it went. Only needs box.md to
+/// exist, so a box whose frontmatter is broken can still be deleted.
+pub fn delete(vault: &Vault, name: &str) -> Result<String> {
+    let name = validate::box_name(name)?;
+    let p = paths(&name);
+    if !vault.file_exists(&p.notes) {
+        return Err(AppError::NotFound(format!("box {name}")));
+    }
+    vault.trash_dir(&p.dir)
 }

@@ -6,10 +6,12 @@
 //! - `store`: the open vault (resolve, read, write, create)
 //! - `tree`: the sidebar folder tree
 //! - `atomic`: crash-safe writes
+//! - `trash`: deleting by moving to `.trash/`
 
 mod atomic;
 mod path;
 mod store;
+mod trash;
 mod tree;
 #[cfg(test)]
 mod tests;

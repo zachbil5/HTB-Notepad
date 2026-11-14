@@ -27,3 +27,9 @@ pub async fn update_box(state: State<'_, AppState>, name: String, patch: BoxPatc
 pub async fn append_timeline(state: State<'_, AppState>, name: String, kind: LogKind, text: String) -> Result<()> {
     state.mutate(|v| boxes::log(v, &name, kind, &text))
 }
+
+/// Move a box to the vault's `.trash/`; returns its new vault-relative path.
+#[tauri::command]
+pub async fn delete_box(state: State<'_, AppState>, name: String) -> Result<String> {
+    state.mutate(|v| boxes::delete(v, &name))
+}

@@ -63,9 +63,12 @@ vault/
   profiles/parrot.yaml, kali.yaml
   templates/*.md
   .index/index.db     cache (gitignored, rebuildable)
+  .trash/             deleted boxes, kept until you empty it by hand
 ```
 
 Saves are atomic: write to a temp file, fsync, then rename. Commands that change vault files run one at a time (a vault-wide write lock), because most of them read a note, change it and write it back.
+
+**Deleting a box** (Delete in the box header, or Ctrl+K) asks "Are you sure?" first, with Cancel focused, so Enter or Esc never deletes. Then the box's whole folder moves to `.trash/<Name> <timestamp>` instead of being deleted, so it can be recovered by hand; that's the same folder Obsidian uses. Names starting with `.` are reserved, so the tree, the search index and every path the webview can name skip `.trash`. Nothing in the vault is removed outright; emptying the trash is up to you.
 
 ### 4.1 box.md frontmatter (M1)
 
@@ -304,6 +307,7 @@ Take VM snapshots (Parrot or Kali) before each box, use a host-only network plus
 |---|---|
 | Path validation, link refusal | `src-tauri/src/vault/path.rs` (tests in `vault/tests.rs`) |
 | Atomic writes | `src-tauri/src/vault/atomic.rs` |
+| Deleting by moving to `.trash/` (no link following) | `src-tauri/src/vault/trash.rs` |
 | IPC surface | `src-tauri/src/commands/` (one file per feature; shared state and the write lock in `commands/state.rs`) |
 | Per-command permissions | `src-tauri/build.rs` + `src-tauri/capabilities/main.json` |
 | Isolation hook (command allowlist) | `isolation/index.js` |

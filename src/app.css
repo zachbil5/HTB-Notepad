@@ -135,6 +135,7 @@ textarea:focus {
 
 /* Shared buttons. Components add only size tweaks (their scoped rules win). */
 .primary,
+.danger,
 .secondary,
 .ghost {
   border-radius: 5px;
@@ -145,6 +146,14 @@ textarea:focus {
   padding: 7px 16px;
   border: 1px solid var(--accent);
   background: var(--accent);
+  color: var(--bg);
+  font-weight: 600;
+}
+/* For actions that remove things; always behind a confirmation. */
+.danger {
+  padding: 7px 16px;
+  border: 1px solid var(--danger);
+  background: var(--danger);
   color: var(--bg);
   font-weight: 600;
 }
@@ -169,6 +178,7 @@ textarea:focus {
   color: var(--fg);
 }
 .primary:disabled,
+.danger:disabled,
 .secondary:disabled {
   opacity: 0.5;
   cursor: default;

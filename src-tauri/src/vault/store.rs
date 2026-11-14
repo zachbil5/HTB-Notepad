@@ -1,5 +1,5 @@
 //! The open vault: resolving, reading, writing and creating notes and
-//! folders through the path rules.
+//! folders through the path rules. Deleting is in trash.rs.
 
 use std::fs::{self, OpenOptions};
 use std::io::{self, Write};
@@ -133,7 +133,7 @@ impl Vault {
     }
 
     /// Resolve a folder; "" is the vault root.
-    fn resolve_dir(&self, rel: &str) -> Result<PathBuf> {
+    pub(super) fn resolve_dir(&self, rel: &str) -> Result<PathBuf> {
         if rel.is_empty() {
             return Ok(self.root.clone());
         }

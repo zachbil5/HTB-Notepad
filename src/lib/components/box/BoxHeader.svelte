@@ -13,6 +13,8 @@
     onopen: (path: string) => void;
     onupdate: (patch: BoxPatch) => void;
     onedit: () => void;
+    /** Opens the "Are you sure?" dialog; nothing is deleted from here. */
+    ondelete: () => void;
     onlog: () => void;
     onimport: () => void;
     onexport: () => void;
@@ -22,8 +24,20 @@
     ontoggleguide: () => void;
   }
 
-  let { box, activePath, onopen, onupdate, onedit, onlog, onimport, onexport, inboxCount, guideOpen, ontoggleguide }: Props =
-    $props();
+  let {
+    box,
+    activePath,
+    onopen,
+    onupdate,
+    onedit,
+    ondelete,
+    onlog,
+    onimport,
+    onexport,
+    inboxCount,
+    guideOpen,
+    ontoggleguide,
+  }: Props = $props();
   const m = $derived(box.meta);
   const when = (iso: string | null) => (iso ? new Date(iso).toLocaleString() : '');
 </script>
@@ -44,6 +58,7 @@
     <button class="btn" class:on={guideOpen} title="Toggle playbook panel (Ctrl+G)" onclick={ontoggleguide}>☰ Guide</button>
     <button class="btn" title="Export a redacted writeup (retired boxes only)" onclick={onexport}>⇪ Export</button>
     <button class="btn" title="Edit box details" onclick={onedit}>Edit</button>
+    <button class="btn delete" title="Delete this box (asks first)" onclick={ondelete}>Delete</button>
   </div>
 
   <BoxChips meta={m} hostsCmd={box.hostsCmd} {onedit} />
@@ -110,6 +125,10 @@
   .btn.on {
     border-color: var(--accent-dim);
     color: var(--accent);
+  }
+  .btn.delete:hover {
+    border-color: var(--danger);
+    color: var(--danger);
   }
   .badge-count {
     margin-left: 6px;

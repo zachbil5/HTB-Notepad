@@ -50,6 +50,7 @@ export function paletteCommands(c: CommandContext): PaletteCommand[] {
     { id: 'timeline', label: `${n}: timeline`, run: () => c.openNote(b.timeline) },
     { id: 'loot', label: `${n}: loot`, run: () => c.openNote(b.loot) },
     { id: 'edit-box', label: `Edit ${n} details`, run: () => c.open('edit-box') },
+    { id: 'delete-box', label: `Delete ${n}…`, run: () => c.open('delete-box') },
     { id: 'export', label: `Export ${n} writeup`, run: () => c.open('export') },
     ...(b.retro ? [{ id: 'retro', label: `${n}: retrospective`, run: () => c.openNote(b.retro!) }] : []),
     ...general,

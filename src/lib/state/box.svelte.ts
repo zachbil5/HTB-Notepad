@@ -1,5 +1,5 @@
 // The box the open note belongs to: its details, phase and milestones, and
-// the box-level actions (create, edit, log, import).
+// the box-level actions (create, edit, delete, log, import).
 import { untrack } from 'svelte';
 import { api, errorMessage, type BoxPatch, type BoxView, type ImportResult, type LogKind, type NewBox } from '$lib/api';
 import { boxNotesPath } from '$lib/core/paths';
@@ -94,6 +94,26 @@ export class BoxState {
       await this.ws.refresh();
       await this.ws.openNote(created.notes);
       this.ui.showFlash(`Box ${created.meta.name} created`);
+      return null;
+    } catch (e) {
+      return errorMessage(e);
+    }
+  }
+
+  /**
+   * The Delete box dialog, after the user confirmed: the box's folder moves to
+   * the vault's .trash/. Resolves to an error message, or null on success.
+   */
+  async delete(): Promise<string | null> {
+    if (!this.box) return 'no box open';
+    const name = this.box.meta.name;
+    try {
+      await this.ws.flush();
+      const movedTo = await api.deleteBox(name);
+      this.ui.close();
+      this.ws.closeNote();
+      await this.ws.refresh();
+      this.ui.showFlash(`Box ${name} deleted (moved to ${movedTo})`);
       return null;
     } catch (e) {
       return errorMessage(e);

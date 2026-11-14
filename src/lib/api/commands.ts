@@ -33,6 +33,8 @@ export const api = {
   createBox: (input: NewBox) => invoke<BoxView>('create_box', { input }),
   getBox: (name: string) => invoke<BoxView>('get_box', { name }),
   updateBox: (name: string, patch: BoxPatch) => invoke<BoxView>('update_box', { name, patch }),
+  /** Moves the box folder to the vault's .trash/; resolves to where it went. */
+  deleteBox: (name: string) => invoke<string>('delete_box', { name }),
   appendTimeline: (name: string, kind: LogKind, text: string) =>
     invoke<void>('append_timeline', { name, kind, text }),
   previewScan: (text: string) => invoke<ScanPreview>('preview_scan', { text }),

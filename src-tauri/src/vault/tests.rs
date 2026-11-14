@@ -1,9 +1,10 @@
-//! Vault tests: name rules, traversal and links refused, atomic writes, the tree.
+//! Vault tests: name rules, traversal and links refused, atomic writes, the tree, the trash.
 
 use std::fs;
 
 use crate::error::AppError;
 
+use super::trash::TRASH_DIR;
 use super::*;
 
 fn vault() -> (tempfile::TempDir, Vault) {
@@ -98,7 +99,59 @@ fn junctions_are_not_followed() {
     assert!(v.read_note("link/x.md").is_err());
     assert!(v.write_note("link/x.md", "pwn").is_err());
     assert!(v.tree().unwrap().is_empty());
+    // Deleting a junction must not move (or touch) what it points to.
+    assert!(v.trash_dir("link").is_err());
     assert_eq!(fs::read_to_string(outside.path().join("x.md")).unwrap(), "outside");
+}
+
+#[test]
+fn trash_moves_a_folder_out_of_sight() {
+    let (_d, v) = vault();
+    v.create_folder("", "boxes").unwrap();
+    v.create_folder("boxes", "Lame").unwrap();
+    v.write_note("boxes/Lame/box.md", "# Lame
+").unwrap();
+
+    let moved = v.trash_dir("boxes/Lame").unwrap();
+    assert!(moved.starts_with(".trash/Lame "), "{moved}");
+    assert!(!v.root().join("boxes/Lame").exists());
+    assert_eq!(fs::read_to_string(v.root().join(&moved).join("box.md")).unwrap(), "# Lame
+");
+    // The trash is hidden from the tree and the index, and can't be named.
+    assert!(v.md_files().is_empty());
+    let top: Vec<String> = v
+        .tree()
+        .unwrap()
+        .into_iter()
+        .map(|e| match e {
+            Entry::Dir { name, .. } | Entry::File { name, .. } => name,
+        })
+        .collect();
+    assert_eq!(top, ["boxes"]);
+    assert!(v.read_note(&format!("{moved}/box.md")).is_err());
+
+    // A second delete of the same name gets its own entry.
+    v.create_folder("boxes", "Lame").unwrap();
+    let again = v.trash_dir("boxes/Lame").unwrap();
+    assert_ne!(again, moved);
+    assert!(v.root().join(&again).is_dir() && v.root().join(&moved).is_dir());
+}
+
+#[test]
+fn trash_refuses_the_root_missing_folders_files_and_a_fake_trash() {
+    let (_d, v) = vault();
+    assert!(matches!(v.trash_dir(""), Err(AppError::Rejected(_))));
+    assert!(matches!(v.trash_dir("nope"), Err(AppError::NotFound(_))));
+    for bad in ["../x", ".trash", "a/../b"] {
+        assert!(v.trash_dir(bad).is_err(), "{bad:?}");
+    }
+    v.write_note("note.md", "x").unwrap();
+    assert!(v.trash_dir("note.md").is_err(), "files aren't folders");
+
+    v.create_folder("", "keep").unwrap();
+    fs::write(v.root().join(TRASH_DIR), "not a folder").unwrap();
+    assert!(matches!(v.trash_dir("keep"), Err(AppError::Rejected(_))));
+    assert!(v.root().join("keep").is_dir(), "nothing moved");
 }
 
 proptest::proptest! {

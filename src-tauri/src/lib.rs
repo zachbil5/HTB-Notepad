@@ -107,6 +107,7 @@ pub fn run() {
             commands::boxes::create_box,
             commands::boxes::get_box,
             commands::boxes::update_box,
+            commands::boxes::delete_box,
             commands::boxes::append_timeline,
             commands::scan::preview_scan,
             commands::scan::import_scan,
