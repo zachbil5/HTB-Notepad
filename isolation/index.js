@@ -32,7 +32,7 @@ const ALLOWED = new Set([
   'resolve_link',
   'get_loot',
   'save_loot',
-  'get_progress',
+  'vault_summary',
   'box_usage',
   'export_preview',
   'export_save',

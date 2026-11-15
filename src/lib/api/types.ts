@@ -42,21 +42,119 @@ export interface TechniqueUsage {
   boxes: string[];
 }
 
-export interface Progress {
-  boxes: BoxMeta[];
-  broken: [string, string][];
-  techniques: TechniqueUsage[];
+
+export interface TechniqueRef {
+  path: string;
+  title: string;
 }
 
-/** One box's usage (box_usage): what it linked, worked through and found. Loot is counts only. */
+/** A playbook a box worked through: marked steps, summed over its notes. */
+export interface PlaybookUsage {
+  id: string;
+  title: string;
+  path: string;
+  steps: number;
+  done: number;
+  found: number;
+  skipped: number;
+  foundAsks: string[];
+}
+
+/** Loot as counts only: no value is ever sent for stats. */
+export interface LootTally {
+  credentials: number;
+  users: number;
+  hashes: number;
+  cracked: number;
+  userFlag: boolean;
+  rootFlag: boolean;
+}
+
+export interface TimelineTally {
+  entries: number;
+  findings: number;
+  deadEnds: number;
+}
+
+/** One box's usage (box_usage): what it linked, worked through and found. */
 export interface BoxUsage {
   meta: BoxMeta;
-  techniques: { path: string; title: string }[];
-  playbooks: { id: string; title: string; path: string; steps: number; done: number; found: number; skipped: number }[];
+  techniques: TechniqueRef[];
+  playbooks: PlaybookUsage[];
   services: ServiceSummary[];
-  loot: { credentials: number; users: number; hashes: number; cracked: number; userFlag: boolean; rootFlag: boolean };
-  timeline: { entries: number; findings: number; deadEnds: number };
+  loot: LootTally;
+  timeline: TimelineTally;
 }
+
+export interface Count {
+  label: string;
+  count: number;
+}
+
+export interface TimeStats {
+  owned: number;
+  median: string | null;
+  fastest: string | null;
+}
+
+export interface BoxRow {
+  meta: BoxMeta;
+  timeToUser: string | null;
+  timeToRoot: string | null;
+}
+
+export interface TechniqueCount {
+  path: string;
+  title: string;
+  boxes: number;
+}
+
+export interface PlaybookTotal {
+  id: string;
+  title: string;
+  path: string;
+  boxes: number;
+  done: number;
+  found: number;
+  skipped: number;
+}
+
+export interface StepCount {
+  playbook: string;
+  ask: string;
+  found: number;
+}
+
+export interface LootTotals {
+  credentials: number;
+  users: number;
+  hashes: number;
+  cracked: number;
+  userFlags: number;
+  rootFlags: number;
+}
+
+/** The Summary view (vault_summary): every box rolled up. Breakdowns keep a fixed order. */
+export interface Summary {
+  boxes: BoxRow[];
+  broken: [string, string][];
+  userOwned: number;
+  rootOwned: number;
+  retired: number;
+  timeToUser: TimeStats;
+  timeToRoot: TimeStats;
+  byDifficulty: Count[];
+  byOs: Count[];
+  byPhase: Count[];
+  techniques: TechniqueCount[];
+  unusedTechniques: TechniqueRef[];
+  playbooks: PlaybookTotal[];
+  productiveSteps: StepCount[];
+  services: Count[];
+  loot: LootTotals;
+  timeline: TimelineTally;
+}
+
 
 export interface ExportOptions {
   services: boolean;

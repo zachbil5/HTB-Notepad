@@ -74,12 +74,23 @@ Saves are atomic: write to a temp file, fsync, then rename. Commands that change
 - The fixed layout: `boxes`, `playbooks`, `profiles`, `techniques`, `templates` and `Welcome.md` at the top level. `paths.ts` lists them for the UI, and a test checks that list against `starter.rs`.
 - A box's `box.md`. Deleting it would quietly turn the box into a plain folder; delete the box instead.
 
-**The sidebar tree** pins the fixed layout on top as sections, in this order: Boxes, Playbooks, Profiles, Techniques, Templates, Welcome. Each has an icon and an item count, and none has hover actions. Everything else in the vault follows under "Your notes", which also sets the vault root as the folder new notes go into. Hovering a row there or below a section (or giving it keyboard focus) slides in its icons and shortens the name to make room:
+**The sidebar tree** starts with a Summary row (below), then pins the fixed layout as sections, in this order: Boxes, Playbooks, Profiles, Techniques, Templates, Welcome. Each has an icon and an item count, and none has hover actions. Everything else in the vault follows under "Your notes", which also sets the vault root as the folder new notes go into. Hovering a row there or below a section (or giving it keyboard focus) slides in its icons and shortens the name to make room:
 - **Info** (boxes only): "<Box> at a glance", without opening the box. It shows time to user and root, timeline entries, findings and dead ends, and the techniques its notes link to. It also shows the playbooks it worked through (steps done, found and skipped, from box.md and its service notes), its services and its loot as counts. Loot values never leave Rust for this view: `box_usage` returns counts only, and a test checks the JSON for the values. Techniques, playbooks and services open their note when clicked.
 - **Properties** (boxes only): opens the box and its Edit dialog. Renaming notes and folders comes with moving them.
 - **Delete**: the "Are you sure?" dialog, then `.trash/` as above. A box deleted from the tree goes through `delete_entry` as a folder; the result is the same as the box header's Delete.
 
 Rows only report the action; `App.svelte` decides what it does. Section labels and icons are in `components/app/sections.ts`, and every icon is drawn by `components/common/Icon.svelte`.
+
+**The Summary view** fills the main pane (the Summary row, or Ctrl+K "Summary"); opening any note leaves it. It replaced the Progress dialog. It shows:
+- tiles: boxes, user and root owned, median and best time to user and root, findings and dead ends
+- breakdowns by difficulty, OS and phase, every choice in its fixed order with zeros kept, so rows never move
+- techniques linked from boxes (most used first) and the ones not linked yet
+- playbooks used (boxes with marked steps, plus done/found/skipped)
+- the steps marked found most often, and the services seen on the most boxes
+- loot and timeline totals, as counts
+- a table of every box with its owned times
+
+All counting is in Rust: `summary.rs` rolls up each box's `box_usage`, and `summarize` is a pure function with its own tests. The view only lays it out. Each bar list is one series in the theme accent with the count printed beside it, so nothing is read from colour alone. It loads when opened and has a Refresh button.
 
 ### 4.1 box.md frontmatter (M1)
 
@@ -320,7 +331,8 @@ Take VM snapshots (Parrot or Kali) before each box, use a host-only network plus
 | Atomic writes | `src-tauri/src/vault/atomic.rs` |
 | Deleting by moving to `.trash/` (no link following) | `src-tauri/src/vault/trash.rs` |
 | Which notes and folders the tree may delete | `src-tauri/src/entries.rs` |
-| What one box used (the info panel; the summary builds on it) | `src-tauri/src/usage.rs`, with the counting in each module: `playbook/usage.rs`, `loot::tally`, `boxes::tally_timeline` |
+| What one box used (the info panel and the Summary's input) | `src-tauri/src/usage.rs`, with the counting in each module: `playbook/usage.rs`, `loot::tally`, `boxes::tally_timeline` |
+| The vault-wide Summary rollup | `src-tauri/src/summary.rs` |
 | IPC surface | `src-tauri/src/commands/` (one file per feature; shared state and the write lock in `commands/state.rs`) |
 | Per-command permissions | `src-tauri/build.rs` + `src-tauri/capabilities/main.json` |
 | Isolation hook (command allowlist) | `isolation/index.js` |
@@ -371,7 +383,7 @@ When you add a command, put it in the matching `commands/<feature>.rs` and add i
 - **M1 Box workspace (done):** new-box wizard (Ctrl+Shift+B), box header with copyable IP, hosts, `/etc/hosts` line and variables, typed and validated variables, phase and milestone tracker that logs automatically, timeline quick-log (Ctrl+L) with paste sanitizing.
 - **M2 Enumeration engine (done):** nmap import (paste, or the shared-folder inbox; XML, normal and grepable), service notes with tabs in the box header, question-style starter playbooks with reference links, step progress and "found" logging, saving your own commands into playbooks, safe templating, Parrot/Kali profiles. Shortcuts: Ctrl+I import, Ctrl+G toggle the guide panel.
 - **M3 Knowledge (done):** masked loot view backed by markdown tables, wikilink follow/create/autocomplete, backlinks panel, SQLite FTS5 search, Ctrl+K palette.
-- **M4 Learning loop (done):** auto-filled retrospective on the Retro phase, Progress view with technique usage, redacted retired-only writeup export.
+- **M4 Learning loop (done):** auto-filled retrospective on the Retro phase, Progress view with technique usage (since replaced by the Summary view), redacted retired-only writeup export.
 - **M5 Fun (done):** flag-capture decrypt/glitch, PWNED stamp, skippable boot screen, four themes and optional scanlines, settings dialog (Ctrl+,), respects reduced motion unless you opt in.
 
 ## 9. Development
@@ -405,7 +417,7 @@ Notes:
   | `core/` | `schema.ts`, `paths.ts`, `timings.ts`: constants shared with Rust | nothing |
   | `util/` | `clipboard.ts`, `copier.svelte.ts`, `tree.ts` | `api/`, `core/` |
   | `state/` | the state classes, plus `storage.ts` (per-computer UI flags) | `api/`, `core/`, `util/` |
-  | `components/` | `app/` (sidebar, status bar, palette, progress, shortcuts), `box/` (header, forms, playbook, `loot/`, `import/`), `editor/` (CodeMirror setup), `fx/` (effects and their settings), `common/` (`Modal`, `ConfirmDelete`, `Icon`) | everything above |
+  | `components/` | `app/` (sidebar, status bar, palette, `summary/`, shortcuts), `box/` (header, forms, playbook, `loot/`, `import/`), `editor/` (CodeMirror setup), `fx/` (effects and their settings), `common/` (`Modal`, `ConfirmDelete`, `Icon`) | everything above |
 
   - `App.svelte` sits on top and lays the window out.
   - Types that state classes need (`Dialog`, `Note`, `SaveStatus`, `BoxFormValues`) are defined in `state/`, so state never imports from components.

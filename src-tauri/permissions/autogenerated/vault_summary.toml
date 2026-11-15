@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-vault-summary"
+description = "Enables the vault_summary command without any pre-configured scope."
+commands.allow = ["vault_summary"]
+
+[[permission]]
+identifier = "deny-vault-summary"
+description = "Denies the vault_summary command without any pre-configured scope."
+commands.deny = ["vault_summary"]

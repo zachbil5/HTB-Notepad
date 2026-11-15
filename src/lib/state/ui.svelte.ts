@@ -13,7 +13,6 @@ export type Dialog =
   | 'log'
   | 'import'
   | 'palette'
-  | 'progress'
   | 'export'
   | 'settings';
 
@@ -34,6 +33,8 @@ export class Ui {
   /** The note or folder the delete-entry dialog asks about. */
   deleteTarget = $state<{ path: string; kind: DeleteKind } | null>(null);
 
+  /** The Summary view fills the main pane (opening any note leaves it). */
+  summaryOpen = $state(false);
   /** The box the box-info dialog shows. */
   infoBox = $state<string | null>(null);
 

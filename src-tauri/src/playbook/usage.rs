@@ -22,6 +22,8 @@ pub struct PlaybookUsage {
     pub done: usize,
     pub found: usize,
     pub skipped: usize,
+    /// The question of each step marked found, once per note it was found in.
+    pub found_asks: Vec<String>,
 }
 
 /// Playbooks with at least one marked step in any of `notes`, in playbook order.
@@ -38,13 +40,17 @@ pub fn usage(vault: &Vault, notes: &[String]) -> Vec<PlaybookUsage> {
                 done: 0,
                 found: 0,
                 skipped: 0,
+                found_asks: Vec::new(),
             };
             for step in &pb.steps {
                 let key = format!("{}_{}", pb.id, step.id);
                 for s in states.iter().filter_map(|m| m.get(&key)) {
                     match s {
                         StepState::Done => u.done += 1,
-                        StepState::Found => u.found += 1,
+                        StepState::Found => {
+                            u.found += 1;
+                            u.found_asks.push(step.ask.clone());
+                        }
                         StepState::Skipped => u.skipped += 1,
                         StepState::Todo => {}
                     }

@@ -7,7 +7,7 @@ pub mod boxes;
 pub mod export;
 pub mod guide;
 pub mod loot;
-pub mod progress;
+pub mod summary;
 pub mod scan;
 pub mod search;
 mod state;

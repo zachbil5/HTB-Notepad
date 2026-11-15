@@ -36,16 +36,24 @@ pub fn today() -> String {
     Moment::now().date()
 }
 
-/// Time between two stored timestamps, as "3h 25m" or "2d 4h"; None if
-/// either can't be read or the end is before the start.
-pub fn elapsed(from: &str, to: &str) -> Option<String> {
+/// Whole minutes between two stored timestamps; None if either can't be
+/// read or the end is before the start.
+pub fn minutes_between(from: &str, to: &str) -> Option<i64> {
     let a = DateTime::parse_from_rfc3339(from).ok()?;
     let b = DateTime::parse_from_rfc3339(to).ok()?;
     let mins = (b - a).num_minutes();
-    if mins < 0 {
-        return None;
-    }
-    Some(if mins >= 1440 { format!("{}d {}h", mins / 1440, mins % 1440 / 60) } else { format!("{}h {}m", mins / 60, mins % 60) })
+    (mins >= 0).then_some(mins)
+}
+
+/// Minutes as "3h 25m", or "2d 4h" from a day up.
+pub fn format_minutes(mins: i64) -> String {
+    if mins >= 1440 { format!("{}d {}h", mins / 1440, mins % 1440 / 60) } else { format!("{}h {}m", mins / 60, mins % 60) }
+}
+
+/// Time between two stored timestamps, as "3h 25m" or "2d 4h"; None if
+/// either can't be read or the end is before the start.
+pub fn elapsed(from: &str, to: &str) -> Option<String> {
+    minutes_between(from, to).map(format_minutes)
 }
 
 #[cfg(test)]

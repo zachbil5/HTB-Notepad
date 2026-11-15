@@ -11,6 +11,7 @@
     sliders: 'M5 7h9M18 7h1M5 17h3M12 17h7M16 5v4M10 15v4',
     trash: 'M4 7h16M9 7V4.5h6V7M6.5 7l1 13h9l1-13M10 11v5M14 11v5',
     info: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18ZM12 11v5.5M12 7.5v.5',
+    chart: 'M4 20h16M7 16v-5M12 16V6M17 16v-8',
   } as const;
   export type IconName = keyof typeof PATHS;
 </script>

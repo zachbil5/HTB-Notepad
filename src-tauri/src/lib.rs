@@ -19,6 +19,7 @@ mod references;
 mod scan;
 mod services;
 mod starter;
+mod summary;
 mod startup;
 mod template;
 mod text;
@@ -130,8 +131,8 @@ pub fn run() {
             commands::search::resolve_link,
             commands::loot::get_loot,
             commands::loot::save_loot,
-            commands::progress::get_progress,
-            commands::progress::box_usage,
+            commands::summary::vault_summary,
+            commands::summary::box_usage,
             commands::export::export_preview,
             commands::export::export_save,
             commands::vault::close_window,

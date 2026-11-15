@@ -16,6 +16,7 @@ export interface CommandContext {
   openNote: (path: string) => void;
   startCreate: (kind: 'note' | 'folder') => void;
   toggleSide: () => void;
+  openSummary: () => void;
   pickVault: () => void;
   seed: () => void;
   importScan: () => void;
@@ -30,7 +31,7 @@ export function paletteCommands(c: CommandContext): PaletteCommand[] {
     { id: 'new-note', label: 'New note', hint: 'Ctrl+N', run: () => c.startCreate('note') },
     { id: 'new-folder', label: 'New folder', hint: 'Ctrl+Shift+N', run: () => c.startCreate('folder') },
     { id: 'side', label: 'Toggle side panel', hint: 'Ctrl+G', run: c.toggleSide },
-    { id: 'progress', label: 'Progress & techniques', run: () => c.open('progress') },
+    { id: 'summary', label: 'Summary: stats, techniques and playbooks', run: c.openSummary },
     { id: 'vault', label: 'Open another vault', hint: 'Ctrl+O', run: c.pickVault },
     { id: 'settings', label: 'Settings: theme & effects', hint: 'Ctrl+,', run: () => c.open('settings') },
     { id: 'seed', label: 'Add missing starter files (playbooks, profiles, templates)', run: c.seed },

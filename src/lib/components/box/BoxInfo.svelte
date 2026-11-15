@@ -5,6 +5,7 @@
   import { onMount } from 'svelte';
   import { api, errorMessage, type BoxUsage } from '$lib/api';
   import { elapsed } from '$lib/core/duration';
+  import { noun } from '$lib/core/plural';
 
   interface Props {
     name: string;
@@ -48,9 +49,9 @@
       <div class:on={!!m.rootOwned}>
         <b>{m.rootOwned ? elapsed(m.created, m.rootOwned) || '◆' : '—'}</b><span>to root</span>
       </div>
-      <div><b>{u.timeline.entries}</b><span>timeline entries</span></div>
-      <div><b>{u.timeline.findings}</b><span>findings</span></div>
-      <div><b>{u.timeline.deadEnds}</b><span>dead ends</span></div>
+      <div><b>{u.timeline.entries}</b><span>{noun(u.timeline.entries, 'timeline entry', 'timeline entries')}</span></div>
+      <div><b>{u.timeline.findings}</b><span>{noun(u.timeline.findings, 'finding')}</span></div>
+      <div><b>{u.timeline.deadEnds}</b><span>{noun(u.timeline.deadEnds, 'dead end')}</span></div>
     </div>
 
     <section>
@@ -104,9 +105,9 @@
     <section>
       <h3>Loot</h3>
       <div class="loot">
-        <span><b>{u.loot.credentials}</b> credentials</span>
-        <span><b>{u.loot.users}</b> users</span>
-        <span><b>{u.loot.hashes}</b> hashes ({u.loot.cracked} cracked)</span>
+        <span><b>{u.loot.credentials}</b> {noun(u.loot.credentials, 'credential')}</span>
+        <span><b>{u.loot.users}</b> {noun(u.loot.users, 'user')}</span>
+        <span><b>{u.loot.hashes}</b> {noun(u.loot.hashes, 'hash', 'hashes')} ({u.loot.cracked} cracked)</span>
         <span class:on={u.loot.userFlag}>{u.loot.userFlag ? '◆' : '◇'} user flag</span>
         <span class:on={u.loot.rootFlag}>{u.loot.rootFlag ? '◆' : '◇'} root flag</span>
       </div>

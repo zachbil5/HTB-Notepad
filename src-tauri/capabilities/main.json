@@ -33,7 +33,7 @@
     "allow-resolve-link",
     "allow-get-loot",
     "allow-save-loot",
-    "allow-get-progress",
+    "allow-vault-summary",
     "allow-box-usage",
     "allow-export-preview",
     "allow-export-save",

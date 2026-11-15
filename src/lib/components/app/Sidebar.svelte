@@ -16,7 +16,9 @@
     targetDir: string;
     onpickvault: () => void;
     onnewbox: () => void;
-    onprogress: () => void;
+    /** The Summary view is showing (its row is highlighted). */
+    summaryOpen: boolean;
+    onsummary: () => void;
     onsettings: () => void;
     oncreate: (kind: 'note' | 'folder', name: string) => void;
     onopen: (path: string) => void;
@@ -33,7 +35,8 @@
     targetDir = $bindable(),
     onpickvault,
     onnewbox,
-    onprogress,
+    summaryOpen,
+    onsummary,
     onsettings,
     oncreate,
     onopen,
@@ -86,7 +89,6 @@
 
     <div class="side-actions">
       <button class="new-box" title="New box (Ctrl+Shift+B)" onclick={onnewbox}>◆ New box</button>
-      <button class="icon-btn" title="Progress & techniques" onclick={onprogress}>▤</button>
       <button class="icon-btn" title="Theme & effects (Ctrl+,)" aria-label="Settings" onclick={onsettings}>⚙</button>
     </div>
 
@@ -106,6 +108,12 @@
     {/if}
 
     <nav class="tree">
+      <div class="section">
+        <button class="section-row" class:active={summaryOpen} onclick={onsummary}>
+          <Icon name="chart" />
+          <span class="section-name">Summary</span>
+        </button>
+      </div>
       {#each split.sections as s (s.entry.path)}
         {@const e = s.entry}
         <div class="section">

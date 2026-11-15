@@ -11,7 +11,6 @@ use crate::scan;
 use crate::services;
 use crate::vault::Vault;
 
-use super::progress::Progress;
 use super::scan::InboxStatus;
 use super::state::AppState;
 use super::vault::VaultInfo;
@@ -88,13 +87,17 @@ fn api_types_match_rust_json() {
     let hits = index.search("apache", 5).unwrap();
     let links = index.backlinks("techniques/SUID.md").unwrap();
     let usage = index.technique_usage().unwrap();
+    // A step marked found, so the usage and summary samples have playbooks and steps.
+    let key = serde_json::to_value(&guide).unwrap()["playbooks"][0]["steps"][0]["key"].as_str().unwrap().to_string();
+    playbook::set_step_state(&v, &view.services[0].path, &key, playbook::StepState::Found).unwrap();
+    let box_usage = crate::usage::box_usage(&v, &usage, "Lame").unwrap();
+    let summary = crate::summary::summarize(vec![crate::usage::box_usage(&v, &usage, "Lame").unwrap()], vec![], &usage);
     boxes::update(&v, "Lame", boxes::BoxPatch { retired: Some(true), ..Default::default() }).unwrap();
     let export = crate::export::build(&v, "Lame", ExportOptions { services: true, timeline: true, retro: true }).unwrap();
     let inbox_dir = tempfile::tempdir().unwrap();
     std::fs::write(inbox_dir.path().join("scan.xml"), "<nmaprun/>").unwrap();
     let files = Inbox::open(inbox_dir.path(), None).unwrap().list().unwrap();
     let status = InboxStatus { path: Some("x".into()), files, error: None };
-    let progress = Progress { boxes: vec![view.meta.clone()], broken: vec![], techniques: usage };
     let info = VaultInfo { name: "v".into(), scaffolded: true };
 
     let j = |x: &dyn erased::Ser| x.to_json();
@@ -103,6 +106,8 @@ fn api_types_match_rust_json() {
     let step = guide_json["playbooks"][0]["steps"][0].clone();
     let loot_json = j(&loot_view);
     let preview_json = j(&preview);
+    let usage_json = j(&box_usage);
+    let summary_json = j(&summary);
     let samples: Vec<(&str, Value)> = vec![
         ("BoxView", view_json.clone()),
         ("BoxMeta", view_json["meta"].clone()),
@@ -121,8 +126,20 @@ fn api_types_match_rust_json() {
         ("HashEntry", loot_json["loot"]["hashes"][0].clone()),
         ("SearchHit", j(&hits[0])),
         ("Backlink", j(&links[0])),
-        ("TechniqueUsage", progress_usage(&progress)),
-        ("Progress", j(&progress)),
+        ("TechniqueUsage", j(&usage[0])),
+        ("BoxUsage", usage_json.clone()),
+        ("TechniqueRef", usage_json["techniques"][0].clone()),
+        ("PlaybookUsage", usage_json["playbooks"][0].clone()),
+        ("LootTally", usage_json["loot"].clone()),
+        ("TimelineTally", usage_json["timeline"].clone()),
+        ("Summary", summary_json.clone()),
+        ("BoxRow", summary_json["boxes"][0].clone()),
+        ("Count", summary_json["byOs"][0].clone()),
+        ("TimeStats", summary_json["timeToUser"].clone()),
+        ("TechniqueCount", summary_json["techniques"][0].clone()),
+        ("PlaybookTotal", summary_json["playbooks"][0].clone()),
+        ("StepCount", summary_json["productiveSteps"][0].clone()),
+        ("LootTotals", summary_json["loot"].clone()),
         ("ExportPreview", j(&export)),
         ("InboxFile", j(&status.files[0])),
         ("InboxStatus", j(&status)),
@@ -140,10 +157,6 @@ fn api_types_match_rust_json() {
         let ts_fields = ts.get(*name).unwrap_or_else(|| panic!("api/types.ts has no interface {name}"));
         assert_eq!(&rust, ts_fields, "{name}: Rust JSON fields (left) vs api/types.ts (right)");
     }
-}
-
-fn progress_usage(p: &Progress) -> serde_json::Value {
-    serde_json::to_value(&p.techniques[0]).unwrap()
 }
 
 /// Serialise any of the response types without naming each one.

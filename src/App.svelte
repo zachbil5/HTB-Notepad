@@ -17,7 +17,7 @@
   import ExportDialog from '$lib/components/box/ExportDialog.svelte';
   import Backlinks from '$lib/components/app/Backlinks.svelte';
   import Palette from '$lib/components/app/Palette.svelte';
-  import ProgressView from '$lib/components/app/ProgressView.svelte';
+  import Summary from '$lib/components/app/summary/Summary.svelte';
   import Effects from '$lib/components/fx/Effects.svelte';
   import Settings from '$lib/components/fx/Settings.svelte';
   import { fx, setFx } from '$lib/components/fx/prefs.svelte';
@@ -67,6 +67,12 @@
     else ui.showFlash(ws.boxName ? 'Fix box.md before logging' : 'Open a box to log to its timeline');
   }
 
+  /** The Summary view in the main pane (pending edits are saved first). */
+  async function openSummary() {
+    await ws.flush();
+    ui.summaryOpen = true;
+  }
+
   /** A tree row's hover icon. */
   function entryAction(action: EntryAction, e: Entry) {
     if (action === 'info' && e.kind === 'dir' && e.isBox) {
@@ -93,6 +99,7 @@
       openNote: (p) => void ws.openNote(p),
       startCreate,
       toggleSide: () => ui.toggleSide(),
+      openSummary: () => void openSummary(),
       pickVault: () => void ws.pickVault(),
       seed: () => void guide.seed(),
       importScan: openImport,
@@ -146,7 +153,7 @@
 {#if ws.starting}
   <div class="layout">
     <Sidebar vaultName={null} tree={[]} expanded={ws.expanded} activePath={null} targetDir=""
-      onpickvault={() => {}} onnewbox={() => {}} onprogress={() => {}} onsettings={() => {}}
+      onpickvault={() => {}} onnewbox={() => {}} summaryOpen={false} onsummary={() => {}} onsettings={() => {}}
       oncreate={() => {}} onopen={() => {}} onselectdir={() => {}} onaction={() => {}} />
     <section class="main">
       <div class="empty"></div>
@@ -166,7 +173,8 @@
       activePath={note?.path ?? null}
       onpickvault={() => ws.pickVault()}
       onnewbox={() => ui.open('new-box')}
-      onprogress={() => ui.open('progress')}
+      summaryOpen={ui.summaryOpen}
+      onsummary={openSummary}
       onsettings={() => ui.open('settings')}
       oncreate={(kind, name) => void ws.createEntry(kind, name)}
       onopen={(p) => ws.openNote(p)}
@@ -175,6 +183,9 @@
     />
 
     <section class="main">
+      {#if ui.summaryOpen}
+        <Summary onopen={(p) => void ws.openNote(p)} />
+      {:else}
       {#if box}
         <BoxHeader
           {box}
@@ -255,6 +266,7 @@
           <p>Select a note, press <kbd>Ctrl</kbd>+<kbd>N</kbd> for a new note, or <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>B</kbd> for a new box.</p>
         </div>
       {/if}
+      {/if}
       <StatusBar
         error={ui.error}
         flash={ui.flash}
@@ -268,15 +280,6 @@
   {#if ui.dialog === 'settings'}
     <Modal title="Theme & effects" width={460} onclose={() => ui.close()}>
       <Settings onpreview={(k) => effects?.celebrate(k, box?.meta.name ?? 'Preview')} />
-    </Modal>
-  {:else if ui.dialog === 'progress'}
-    <Modal title="Progress" width={720} onclose={() => ui.close()}>
-      <ProgressView
-        onopen={(p) => {
-          ui.close();
-          void ws.openNote(p);
-        }}
-      />
     </Modal>
   {:else if ui.dialog === 'export' && box}
     <Modal title="Export {box.meta.name} writeup" width={720} onclose={() => ui.close()}>
