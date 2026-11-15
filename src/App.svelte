@@ -170,7 +170,7 @@
       vaultName={ws.vault.name}
       tree={ws.tree}
       expanded={ws.expanded}
-      activePath={note?.path ?? null}
+      activePath={ui.summaryOpen ? null : (note?.path ?? null)}
       onpickvault={() => ws.pickVault()}
       onnewbox={() => ui.open('new-box')}
       summaryOpen={ui.summaryOpen}

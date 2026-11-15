@@ -44,7 +44,7 @@
             class:box={isBox}
             style:padding-left="{8 + depth * 14}px"
             aria-expanded={expanded.has(e.path)}
-            title={isBox ? 'Box workspace' : undefined}
+            title={targetDir === e.path ? 'Selected: new notes and folders go here' : isBox ? 'Box workspace' : undefined}
             onclick={() => onselectdir(e.path, isBox)}
           >
             <span class="chev" class:open={expanded.has(e.path)}>▸</span>
@@ -52,7 +52,12 @@
             <span class="name">{e.name}</span>
           </button>
         {:else}
-          <button class="row file" style:padding-left="{24 + depth * 14}px" onclick={() => onopen(e.path)}>
+          <button
+            class="row file"
+            style:padding-left="{24 + depth * 14}px"
+            aria-current={activePath === e.path ? 'page' : undefined}
+            onclick={() => onopen(e.path)}
+          >
             <span class="name">{label(e)}</span>
           </button>
         {/if}
@@ -95,8 +100,15 @@
   .item:focus-within {
     background: var(--hover);
   }
+  /* Two different things, two greens (DESIGN §4): the open note is filled
+     with a bright edge; the selected folder (where new notes go) only has a
+     darker edge. */
   .item.active {
     background: var(--active);
+    box-shadow: inset 2px 0 0 var(--accent);
+  }
+  .item.target {
+    box-shadow: inset 2px 0 0 var(--accent-dim);
   }
   .row {
     display: flex;

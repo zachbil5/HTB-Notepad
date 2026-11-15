@@ -79,6 +79,8 @@ Saves are atomic: write to a temp file, fsync, then rename. Commands that change
 - **Properties** (boxes only): opens the box and its Edit dialog. Renaming notes and folders comes with moving them.
 - **Delete**: the "Are you sure?" dialog, then `.trash/` as above. A box deleted from the tree goes through `delete_entry` as a folder; the result is the same as the box header's Delete.
 
+Two highlights mean two different things, so they use two greens. The **open note** (in the editor) is filled with a bright accent edge. The **selected folder** (where new notes and folders go) has only a darker `--accent-dim` edge, and its tooltip says so. Both greens come from the theme accent, so every theme keeps the distinction. Clicking a box opens and expands it; clicking the open, expanded box again collapses it.
+
 Rows only report the action; `App.svelte` decides what it does. Section labels and icons are in `components/app/sections.ts`, and every icon is drawn by `components/common/Icon.svelte`.
 
 **The Summary view** fills the main pane (the Summary row, or Ctrl+K "Summary"); opening any note leaves it. It replaced the Progress dialog. It shows:

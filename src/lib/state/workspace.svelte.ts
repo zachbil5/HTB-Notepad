@@ -137,9 +137,18 @@ export class Workspace {
     }
   };
 
+  /**
+   * A folder row was clicked: it becomes the folder new notes go into. A box
+   * opens (and expands); clicking the open, expanded box again collapses it.
+   */
   async selectDir(path: string, isBox: boolean) {
     this.targetDir = path;
     if (isBox) {
+      const isOpen = !!this.note?.path.startsWith(`${path}/`);
+      if (isOpen && this.expanded.has(path)) {
+        this.expanded.delete(path);
+        return;
+      }
       this.expanded.add(path);
       await this.openNote(`${path}/box.md`);
     } else if (this.expanded.has(path)) {

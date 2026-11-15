@@ -121,6 +121,7 @@
             <button
               class="section-row"
               class:target={targetDir === e.path}
+              title={targetDir === e.path ? 'Selected: new notes and folders go here' : undefined}
               aria-expanded={expanded.has(e.path)}
               onclick={() => onselectdir(e.path, false)}
             >
@@ -294,10 +295,14 @@
     outline: 1px solid var(--accent);
     outline-offset: -1px;
   }
-  .section-row.target,
+  /* Same two greens as the tree rows: open = filled, bright edge;
+     selected folder = darker edge only. */
   .section-row.active {
     border-left-color: var(--accent);
     background: var(--active);
+  }
+  .section-row.target {
+    border-left-color: var(--accent-dim);
   }
   .section-name {
     flex: 1;
@@ -351,6 +356,7 @@
     background: var(--hover);
   }
   .root.target {
+    box-shadow: inset 2px 0 0 var(--accent-dim);
     color: var(--accent);
   }
   .skeleton {
