@@ -2,6 +2,7 @@
 name = "htb-notepad"
 version = "0.1.0"
 description = "Methodology-driven notebook for HackTheBox"
+license = "MIT"
 edition = "2021"
 publish = false
 

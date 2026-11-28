@@ -1,0 +1,70 @@
+# HTB Notepad
+
+A local-first, methodology-driven notebook for Hack The Box. Desktop app for Windows (Tauri v2, Svelte 5, Rust).
+
+You keep one workspace per box. The app guides your enumeration with question-style playbooks, records what you find, and feeds what you learn back into your own methodology. Notes are plain Markdown, so the vault also opens in Obsidian.
+
+> Not affiliated with or endorsed by Hack The Box.
+
+## Features
+
+- **Box workspaces:** IP, hosts, OS, difficulty, a phase tracker (Recon · Enum · Foothold · ◆User · PrivEsc · ◆Root · Retro) and an append-only timeline (Ctrl+L).
+- **nmap import:** paste output, or drop XML, normal or grepable files into an optional shared-folder inbox from your attack VM. Each open port becomes a service note with a matching playbook.
+- **Playbooks:** steps written as questions to answer, with a short "why", reference links and a hint ladder for when you're stuck. Save the command you used, and your playbooks grow into your own tested methodology. Variables such as `{{IP}}` are filled in and shell-quoted for you.
+- **Loot:** credentials, hashes, users and flags in a masked view. Loot is kept out of search results.
+- **Knowledge:** `[[wikilinks]]` between technique notes, backlinks showing which boxes used a technique, and full-text search (Ctrl+K).
+- **Learning loop:** a pre-filled retrospective per box, and a vault-wide Summary of boxes owned, times to user and root, and techniques used.
+- **Writeup export:** for retired boxes only. Loot values and secret-shaped text are redacted.
+- **Parrot OS and Kali profiles** for wordlist paths, `LHOST` and the like.
+
+The app never runs commands. You copy them to your attack VM and bring the output back.
+
+## Security
+
+The attack VM talks to hostile networks, so the app treats everything that comes from it (scan output, pasted text, inbox files) as untrusted. Highlights:
+
+- No shell or generic filesystem access from the webview. The UI can only call a short allowlist of Rust commands, checked again by Tauri's isolation pattern.
+- A strict CSP, no raw HTML in rendered Markdown, and XML parsing with DTDs refused.
+- The inbox refuses links and reparse points, and you confirm each import after a preview.
+- Property tests and `cargo-fuzz` targets cover every parser of untrusted input. CI runs CodeQL, gitleaks, `cargo deny` and `npm audit`.
+
+The threat model and where each control lives in the code are in [DESIGN.md §6](DESIGN.md#6-security-plan).
+
+Found a vulnerability? Please report it privately through GitHub's **Report a vulnerability** button on the Security tab, not in a public issue.
+
+## Building
+
+Requirements: Windows 11 (WebView2 ships with it), Node 24+ and Rust stable (MSVC toolchain).
+
+```powershell
+npm ci
+npm run tauri dev      # run with hot reload
+npm run tauri build    # release build and installer
+```
+
+Tests and checks:
+
+```powershell
+npm run check          # type-check the frontend
+npm test               # frontend security tests
+cd src-tauri
+cargo test
+cargo clippy --all-targets -- -D warnings
+cargo deny check
+```
+
+Every development command, including fuzzing, is listed in [DESIGN.md §9](DESIGN.md#9-development).
+
+## Documentation
+
+- [DESIGN.md](DESIGN.md): decisions, architecture, vault layout, threat model, performance budgets and milestones. It is the source of truth for how the app works.
+- [REVIEW.md](REVIEW.md): a full code review from 2026-11-08 and how each finding was fixed.
+- [LEARNING.md](LEARNING.md): the plan for the learning layer (hints, an independence metric and a coverage panel).
+
+## Using it responsibly
+
+Only use the app on machines you're authorised to attack, such as Hack The Box labs. HTB's rules forbid publishing writeups for active machines, so the app exports writeups only for boxes you've marked as retired.
+
+## Licence
+
+[MIT](LICENSE)

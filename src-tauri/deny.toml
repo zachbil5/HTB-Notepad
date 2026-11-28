@@ -28,7 +28,7 @@ allow = [
 confidence-threshold = 0.9
 
 [licenses.private]
-# The app itself (publish = false) has no licence field yet: the owner's call.
+# The app itself (publish = false, MIT) is not checked against the allowlist.
 ignore = true
 
 [bans]
