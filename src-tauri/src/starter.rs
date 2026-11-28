@@ -72,6 +72,12 @@ pub fn seed(vault: &Vault) -> Result<usize> {
     Ok(written)
 }
 
+/// The starter playbooks as (vault path, content), for merging their hints
+/// into playbooks a vault already has.
+pub fn playbooks() -> impl Iterator<Item = (&'static str, &'static str)> {
+    SEEDS.iter().copied().filter(|(p, _)| p.starts_with("playbooks/"))
+}
+
 /// Vault paths of the starter files.
 #[cfg(test)]
 pub fn seed_paths() -> impl Iterator<Item = &'static str> {

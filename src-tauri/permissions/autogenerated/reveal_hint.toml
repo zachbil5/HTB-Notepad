@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-reveal-hint"
+description = "Enables the reveal_hint command without any pre-configured scope."
+commands.allow = ["reveal_hint"]
+
+[[permission]]
+identifier = "deny-reveal-hint"
+description = "Denies the reveal_hint command without any pre-configured scope."
+commands.deny = ["reveal_hint"]

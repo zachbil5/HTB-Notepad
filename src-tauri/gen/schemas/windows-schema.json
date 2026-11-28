@@ -345,6 +345,12 @@
       "description": "Permission identifier",
       "oneOf": [
         {
+          "description": "Enables the add_starter_hints command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-add-starter-hints",
+          "markdownDescription": "Enables the add_starter_hints command without any pre-configured scope."
+        },
+        {
           "description": "Enables the append_timeline command without any pre-configured scope.",
           "type": "string",
           "const": "allow-append-timeline",
@@ -501,6 +507,12 @@
           "markdownDescription": "Enables the resolve_link command without any pre-configured scope."
         },
         {
+          "description": "Enables the reveal_hint command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-reveal-hint",
+          "markdownDescription": "Enables the reveal_hint command without any pre-configured scope."
+        },
+        {
           "description": "Enables the save_loot command without any pre-configured scope.",
           "type": "string",
           "const": "allow-save-loot",
@@ -547,6 +559,12 @@
           "type": "string",
           "const": "allow-write-note",
           "markdownDescription": "Enables the write_note command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the add_starter_hints command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-add-starter-hints",
+          "markdownDescription": "Denies the add_starter_hints command without any pre-configured scope."
         },
         {
           "description": "Denies the append_timeline command without any pre-configured scope.",
@@ -703,6 +721,12 @@
           "type": "string",
           "const": "deny-resolve-link",
           "markdownDescription": "Denies the resolve_link command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the reveal_hint command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-reveal-hint",
+          "markdownDescription": "Denies the reveal_hint command without any pre-configured scope."
         },
         {
           "description": "Denies the save_loot command without any pre-configured scope.",

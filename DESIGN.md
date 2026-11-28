@@ -152,6 +152,7 @@ ports: [80, 443, 8080]       # ...or a port
 ## Does the server respond differently to other hostnames?
 why: Virtual hosts are common on HTB.
 learn: [owasp-wstg, htb-academy]
+hint: Does the site look the same by IP and by name?        # optional hint ladder (§5.6)
 
 ```bash
 your own command, with {{IP}} {{DOMAIN}} {{PORT}} {{WL_DIRS}} ...
@@ -224,6 +225,18 @@ Everything here is a separate layer in `src/lib/components/fx/`. You can turn it
 - **PWNED stamp:** a static stamp in the box header of rooted boxes, while effects are on.
 - **Boot screen:** a short terminal sequence shown over the app while it loads. It doesn't delay start-up by more than about 1 s (capped at 2.5 s), and any key or click skips it.
 - **Reduced motion:** if Windows asks for reduced motion (Animation effects off), animations are skipped and the global CSS rule disables transitions. Themes and the static stamp still apply. **Play effects anyway** in Settings is an explicit opt-in that overrides this.
+
+## 5.6 Learning layer: the hint ladder (M6)
+
+The first piece of the learning layer planned in `LEARNING.md`: getting unstuck without leaving the app, and leaving a count behind that shows whether you need less help over time.
+
+- **Format:** up to three `hint:` lines under a step's `##` heading, in ladder order: a reorienting question, a direction (the technique, no command), then the concept and tool name. Hints are capped at 300 characters each; a `hint:` line inside the command block is part of the command. Steps without hints work exactly as before.
+- **The ladder:** rungs are the step's hints plus your saved command, if it has one, as the last rung. While a step is todo, the panel shows only revealed rungs and a "Stuck? Show hint N of M" button; your command (and its Edit button) stays hidden until it's revealed. Once a step is done, found or skipped, everything shows and nothing more is counted; the step says "Solved without hints" or "Needed N of M hints".
+- **The rule lives in Rust** (`playbook/guide.rs`, `step_view`): unrevealed hints and a locked command are never sent to the webview, so the UI can't show a rung early.
+- **Counting:** `reveal_hint` records the highest rung revealed under `hints:` in the same note as the step's state (`steps:`), e.g. `hints: { web_what-is-the-site-built-with-and-which-versions: 2 }`. Rungs only go up, one at a time, so the count stays an honest record. Hand-edited values are clamped to the step's rungs, and anything that isn't a number is ignored. Markdown stays the source of truth; nothing new is stored elsewhere. The independence metric (next) reads this.
+- **Content rule:** starter hints are nudges, never payloads: tool names but no commands, flags or `{{VARS}}`. A test checks every starter step (except the Retrospective's) has a full three-rung ladder and nothing command-like.
+- **Existing vaults:** starter files are only written where none exists, so **Add starter hints to your playbooks** (Ctrl+K) inserts the starter `hint:` lines into your existing playbooks, matched by playbook id and step id. It only touches steps with no hints of their own, only inserts lines (a property test checks every original line survives, in order), and running it again changes nothing.
+- **Known edge:** if you save a command on a step after revealing all its hints, the new command becomes one more locked rung until you reveal it or finish the step.
 
 ## 6. Security plan
 
@@ -344,6 +357,7 @@ Take VM snapshots (Parrot or Kali) before each box, use a host-only network plus
 | Paste and banner cleaning (escape codes, controls, bidi/zero-width) | `src-tauri/src/text.rs` |
 | Code fences that pasted output can't break out of | `src-tauri/src/markdown.rs` |
 | Shell-safe templating | `src-tauri/src/template.rs` |
+| Hint ladder gating (unrevealed hints never leave Rust) | `src-tauri/src/playbook/guide.rs`; counts in `playbook/progress.rs` |
 | Reference URL allowlist | `src-tauri/src/references.rs` |
 | Search index (parameterised SQL, neutralised FTS queries, loot kept out) | `src-tauri/src/index/store.rs`, `index/query.rs` |
 | Loot cleaning and flag validation | `src-tauri/src/loot/model.rs` |
@@ -387,6 +401,7 @@ When you add a command, put it in the matching `commands/<feature>.rs` and add i
 - **M3 Knowledge (done):** masked loot view backed by markdown tables, wikilink follow/create/autocomplete, backlinks panel, SQLite FTS5 search, Ctrl+K palette.
 - **M4 Learning loop (done):** auto-filled retrospective on the Retro phase, Progress view with technique usage (since replaced by the Summary view), redacted retired-only writeup export.
 - **M5 Fun (done):** flag-capture decrypt/glitch, PWNED stamp, skippable boot screen, four themes and optional scanlines, settings dialog (Ctrl+,), respects reduced motion unless you opt in.
+- **M6 Learning layer (in progress, plan in `LEARNING.md`):** graduated hints in playbook steps with counted reveals (done, §5.6); next the independence metric in the Summary and the per-box coverage panel.
 
 ## 9. Development
 

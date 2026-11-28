@@ -1,7 +1,9 @@
 <script lang="ts">
-  // One expanded playbook step: why it matters, reference links, your saved
-  // command (copy or edit), and its state. Mounted only while the step is
-  // open, so an unsaved edit is dropped when you collapse it.
+  // One expanded playbook step: why it matters, reference links, the hint
+  // ladder, your saved command (copy or edit), and its state. Mounted only
+  // while the step is open, so an unsaved edit is dropped when you collapse
+  // it. Which hints and whether the command show is decided in Rust
+  // (DESIGN §5.6); this only lays out what it was sent.
   import type { PlaybookView, StepState, StepView } from '$lib/api';
   import { createCopier } from '$lib/util/copier.svelte';
 
@@ -11,10 +13,18 @@
     onstate: (step: StepView, state: StepState) => void;
     onfound: (step: StepView) => void;
     onsavecmd: (playbook: PlaybookView, step: StepView, cmd: string) => Promise<boolean>;
+    onhint: (step: StepView) => void;
     onopenref: (id: string) => void;
   }
 
-  let { step, playbook, onstate, onfound, onsavecmd, onopenref }: Props = $props();
+  let { step, playbook, onstate, onfound, onsavecmd, onhint, onopenref }: Props = $props();
+
+  /** What each rung is, in ladder order; the command is always the last. */
+  const RUNGS = ['Ask yourself', 'Direction', 'Concept and tool'];
+  const todo = $derived(step.state === 'todo');
+  const nextRung = $derived(step.hintsRevealed + 1);
+  const canReveal = $derived(todo && step.hintRungs > 0 && step.hintsRevealed < step.hintRungs);
+  const nextIsCmd = $derived(step.cmdHidden && nextRung === step.hintRungs);
 
   let editing = $state(false);
   let draft = $state('');
@@ -54,7 +64,24 @@
     </div>
   {/if}
 
-  {#if editing}
+  {#if step.hintRungs > 0}
+    <div class="hints">
+      {#each step.hints as h, i (i)}
+        <p class="hint"><span class="rung">{RUNGS[i] ?? `Hint ${i + 1}`}</span>{h}</p>
+      {/each}
+      {#if canReveal}
+        <button class="ghost reveal" onclick={() => onhint(step)} title="Try first: each hint you reveal is counted">
+          {nextIsCmd ? 'Stuck? Show your command (last rung)' : `Stuck? Show hint ${nextRung} of ${step.hintRungs}`}
+        </button>
+      {:else if !todo}
+        <p class="tally">{step.hintsRevealed ? `Needed ${step.hintsRevealed} of ${step.hintRungs} hints` : 'Solved without hints'}</p>
+      {/if}
+    </div>
+  {/if}
+
+  {#if step.cmdHidden}
+    <!-- your command is the next locked rung -->
+  {:else if editing}
     <textarea bind:value={draft} rows="4" spellcheck="false" placeholder={'command using {{IP}} {{DOMAIN}} {{PORT}} {{LHOST}} {{WL_DIRS}} ...'}></textarea>
     <div class="row">
       <span class="muted small">Saved into {playbook.path}</span>
@@ -197,6 +224,32 @@
   .states button.on {
     border-color: var(--accent);
     color: var(--accent);
+  }
+  .hints {
+    margin-bottom: 8px;
+  }
+  .hint {
+    margin: 0 0 6px;
+    padding: 6px 8px;
+    border-left: 2px solid var(--accent-dim);
+    background: var(--bg);
+    line-height: 1.45;
+  }
+  .rung {
+    display: block;
+    color: var(--muted);
+    font-size: 10.5px;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+  .reveal {
+    padding: 2px 0;
+    color: var(--link);
+  }
+  .tally {
+    margin: 0;
+    color: var(--muted);
+    font-size: 11.5px;
   }
   .add {
     padding: 4px 0;

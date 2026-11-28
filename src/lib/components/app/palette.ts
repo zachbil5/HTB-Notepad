@@ -19,6 +19,7 @@ export interface CommandContext {
   openSummary: () => void;
   pickVault: () => void;
   seed: () => void;
+  addHints: () => void;
   importScan: () => void;
   log: () => void;
   setTheme: (id: ThemeId) => void;
@@ -35,6 +36,7 @@ export function paletteCommands(c: CommandContext): PaletteCommand[] {
     { id: 'vault', label: 'Open another vault', hint: 'Ctrl+O', run: c.pickVault },
     { id: 'settings', label: 'Settings: theme & effects', hint: 'Ctrl+,', run: () => c.open('settings') },
     { id: 'seed', label: 'Add missing starter files (playbooks, profiles, templates)', run: c.seed },
+    { id: 'hints', label: 'Add starter hints to your playbooks (steps without hints only)', run: c.addHints },
     ...THEMES.filter((t) => t.id !== c.fx.theme).map((t) => ({
       id: `theme-${t.id}`,
       label: `Theme: ${t.label}`,

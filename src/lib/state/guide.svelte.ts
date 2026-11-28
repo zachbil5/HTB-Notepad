@@ -55,6 +55,18 @@ export class GuideState {
     }
   }
 
+  /** Reveal the next rung of a step's hint ladder (counted, DESIGN §5.6). */
+  async revealHint(step: StepView) {
+    const g = this.guide;
+    if (!g || step.hintsRevealed >= step.hintRungs) return;
+    try {
+      await this.ws.mutate(() => api.revealHint(g.stateNote, step.key, step.hintsRevealed + 1), [g.stateNote]);
+      await this.load();
+    } catch (e) {
+      this.ui.fail(e);
+    }
+  }
+
   async saveCommand(p: PlaybookView, step: StepView, cmd: string): Promise<boolean> {
     try {
       await this.ws.mutate(() => api.setStepCommand(p.id, step.id, cmd), [p.path]);
@@ -70,6 +82,18 @@ export class GuideState {
   async openReference(id: string) {
     try {
       await api.openReference(id, this.ws.boxName);
+    } catch (e) {
+      this.ui.fail(e);
+    }
+  }
+
+  /** Add the starter hints to existing playbook steps that have none. */
+  async addStarterHints() {
+    try {
+      const n = await api.addStarterHints();
+      await this.ws.refresh();
+      await this.load();
+      this.ui.showFlash(n ? `Added hints to ${n} step${n === 1 ? '' : 's'}` : 'Every matching step already has hints');
     } catch (e) {
       this.ui.fail(e);
     }

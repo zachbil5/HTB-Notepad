@@ -13,6 +13,9 @@
 //! why: Versions point you at documentation and known issues.
 //! learn: [owasp-wstg, hacktricks]
 //!
+//! hint: Which page did you look at first?
+//! hint: Response headers and page source often name the framework.
+//!
 //! ```bash
 //! your command, with {{IP}} {{DOMAIN}} {{PORT}} ...
 //! ```
@@ -26,19 +29,24 @@
 //! - `progress`: step state stored in notes
 //! - `guide`: the side-panel guide for the open note
 //! - `edit`: saving your own command into a step
+//! - `hints`: adding the starter hints to playbooks you already have
 //! - `usage`: which playbooks a box worked through
 
 mod edit;
 mod guide;
+mod hints;
 mod parse;
 mod progress;
 mod usage;
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod hint_tests;
 
 pub use edit::set_step_command;
 pub use guide::{guide, profile_vars, Guide};
-pub use progress::{set_step_state, StepState};
+pub use hints::add_starter_hints;
+pub use progress::{reveal_hint, set_step_state, StepState};
 pub use usage::{usage, PlaybookUsage};
 #[cfg(test)]
 pub(crate) use parse::load_all;

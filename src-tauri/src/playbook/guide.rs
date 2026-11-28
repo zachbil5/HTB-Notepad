@@ -15,7 +15,8 @@ use crate::validate;
 use crate::vault::Vault;
 
 use super::parse::{has_command, load_all, Playbook, PLAYBOOKS_DIR};
-use super::progress::{read_states, StepState};
+use super::parse::Step;
+use super::progress::{read_progress, Progress, StepState};
 
 pub fn profile_vars(vault: &Vault, profile: Profile) -> BTreeMap<String, String> {
     let path = format!("profiles/{}.md", profile.as_str());
@@ -53,6 +54,17 @@ pub struct StepView {
     /// The command with variables filled in, ready to copy.
     pub(super) cmd: Option<Rendered>,
     pub(super) state: StepState,
+    /// The hints you may see: those revealed so far, or all of them once the
+    /// step is finished. Unrevealed hints never leave Rust.
+    pub(super) hints: Vec<String>,
+    /// Rungs on this step's ladder: its hints, plus your command if it has
+    /// one. 0 for a step without hints, which works as it always did.
+    pub(super) hint_rungs: usize,
+    /// Rungs revealed while the step was open (what the metric counts).
+    pub(super) hints_revealed: usize,
+    /// Your command exists but is the last rung and isn't revealed yet;
+    /// `template` and `cmd` are empty until it is.
+    pub(super) cmd_hidden: bool,
 }
 
 #[derive(Serialize)]
@@ -88,7 +100,7 @@ pub fn guide(vault: &Vault, box_name: &str, note: &str) -> Result<Guide> {
         Some(_) => ("service", note.to_string()),
         None => ("box", bx.notes.clone()),
     };
-    let states = read_states(vault, &state_note);
+    let Progress { states, hints } = read_progress(vault, &state_note);
     let (all, errors) = load_all(vault);
 
     // Variables: profile < box vars < built-ins (validated, so trusted).
@@ -126,29 +138,9 @@ pub fn guide(vault: &Vault, box_name: &str, note: &str) -> Result<Guide> {
                 .iter()
                 .map(|s| {
                     let key = format!("{}_{}", pb.id, s.id);
-                    StepView {
-                        state: states.get(&key).copied().unwrap_or(StepState::Todo),
-                        key,
-                        id: s.id.clone(),
-                        ask: s.ask.clone(),
-                        why: s.why.clone(),
-                        learn: s
-                            .learn
-                            .iter()
-                            .map(|id| match references::find(id) {
-                                Some(r) => RefView {
-                                    id: id.clone(),
-                                    title: r.title.into(),
-                                    known: true,
-                                    available: !r.retired_only || m.retired,
-                                    retired_only: r.retired_only,
-                                },
-                                None => RefView { id: id.clone(), title: id.clone(), known: false, available: false, retired_only: false },
-                            })
-                            .collect(),
-                        template: if has_command(&s.cmd) { s.cmd.clone() } else { String::new() },
-                        cmd: has_command(&s.cmd).then(|| template::render(&s.cmd, &vars)),
-                    }
+                    let state = states.get(&key).copied().unwrap_or(StepState::Todo);
+                    let shown = hints.get(&key).copied().unwrap_or(0);
+                    step_view(s, key, state, shown, &vars, m.retired)
                 })
                 .collect(),
         })
@@ -162,4 +154,44 @@ pub fn guide(vault: &Vault, box_name: &str, note: &str) -> Result<Guide> {
         installed: !vault.list_md(PLAYBOOKS_DIR).is_empty(),
         errors,
     })
+}
+
+/// One step as the panel shows it. The hint ladder (DESIGN §5.6) is decided
+/// here, so the UI can't show a rung early: while a step with hints is still
+/// todo, only revealed hints are sent, and your command is held back until it
+/// is the next rung and revealed. A finished step shows everything.
+fn step_view(s: &Step, key: String, state: StepState, shown: usize, vars: &BTreeMap<String, Var>, retired: bool) -> StepView {
+    let has_cmd = has_command(&s.cmd);
+    let hint_rungs = if s.hints.is_empty() { 0 } else { s.hints.len() + usize::from(has_cmd) };
+    let hints_revealed = shown.min(hint_rungs);
+    let open = hint_rungs == 0 || state != StepState::Todo || hints_revealed >= hint_rungs;
+    let visible = if open { s.hints.len() } else { hints_revealed.min(s.hints.len()) };
+    let cmd_hidden = has_cmd && !open;
+    StepView {
+        state,
+        key,
+        id: s.id.clone(),
+        ask: s.ask.clone(),
+        why: s.why.clone(),
+        learn: s
+            .learn
+            .iter()
+            .map(|id| match references::find(id) {
+                Some(r) => RefView {
+                    id: id.clone(),
+                    title: r.title.into(),
+                    known: true,
+                    available: !r.retired_only || retired,
+                    retired_only: r.retired_only,
+                },
+                None => RefView { id: id.clone(), title: id.clone(), known: false, available: false, retired_only: false },
+            })
+            .collect(),
+        template: if has_cmd && !cmd_hidden { s.cmd.clone() } else { String::new() },
+        cmd: (has_cmd && !cmd_hidden).then(|| template::render(&s.cmd, vars)),
+        hints: s.hints[..visible].to_vec(),
+        hint_rungs,
+        hints_revealed,
+        cmd_hidden,
+    }
 }

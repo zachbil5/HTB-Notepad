@@ -1,5 +1,5 @@
 //! Reading playbook files: `## headings` become steps with their `why:`,
-//! `learn:` and command block.
+//! `learn:`, `hint:` lines and command block.
 
 use crate::error::{AppError, Result};
 use crate::frontmatter::{self, Frontmatter};
@@ -7,6 +7,10 @@ use crate::markdown::{self, Fence};
 use crate::vault::Vault;
 
 pub const PLAYBOOKS_DIR: &str = "playbooks";
+/// Hint rungs a playbook can give before the worked command (DESIGN §5.6):
+/// a reorienting question, a direction, then the concept and tool name.
+pub const MAX_HINTS: usize = 3;
+const MAX_HINT_CHARS: usize = 300;
 
 #[derive(Debug, Clone)]
 pub struct Step {
@@ -14,8 +18,13 @@ pub struct Step {
     pub ask: String,
     pub why: String,
     pub learn: Vec<String>,
+    /// `hint:` lines in order, at most `MAX_HINTS`.
+    pub hints: Vec<String>,
     pub cmd: String,
     pub(super) start: usize,
+    /// The line after the heading and its `why:` / `learn:` / `hint:` lines,
+    /// where new hint lines go.
+    pub(super) meta_end: usize,
     pub(super) end: usize,
     pub(super) fence: Option<(usize, usize)>,
 }
@@ -93,8 +102,10 @@ pub fn parse(path: &str, doc: &str) -> Result<Playbook> {
                 ask: h.trim().to_string(),
                 why: String::new(),
                 learn: Vec::new(),
+                hints: Vec::new(),
                 cmd: String::new(),
                 start: i,
+                meta_end: i + 1,
                 end: lines.len(),
                 fence: None,
             });
@@ -115,10 +126,23 @@ pub fn parse(path: &str, doc: &str) -> Result<Playbook> {
             continue;
         } else if let Some(s) = cur.as_mut() {
             let t = line.trim();
-            if let Some(w) = t.strip_prefix("why:") {
+            let meta = if let Some(w) = t.strip_prefix("why:") {
                 s.why = w.trim().to_string();
+                true
             } else if let Some(l) = t.strip_prefix("learn:") {
                 s.learn = parse_learn(l);
+                true
+            } else if let Some(h) = t.strip_prefix("hint:") {
+                let h: String = h.trim().chars().take(MAX_HINT_CHARS).collect();
+                if !h.is_empty() && s.hints.len() < MAX_HINTS {
+                    s.hints.push(h);
+                }
+                true
+            } else {
+                false
+            };
+            if meta && s.fence.is_none() {
+                s.meta_end = i + 1;
             }
         }
         i += 1;

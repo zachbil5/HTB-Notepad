@@ -102,6 +102,7 @@
       openSummary: () => void openSummary(),
       pickVault: () => void ws.pickVault(),
       seed: () => void guide.seed(),
+      addHints: () => void guide.addStarterHints(),
       importScan: openImport,
       log: () => openLog(),
       setTheme: (theme) => setFx({ theme }),
@@ -250,6 +251,7 @@
                   onstate={(s, state) => guide.setStepState(s, state)}
                   onfound={stepFound}
                   onsavecmd={(p, s, cmd) => guide.saveCommand(p, s, cmd)}
+                  onhint={(s) => guide.revealHint(s)}
                   onopenref={(id) => guide.openReference(id)}
                   onopen={(p) => ws.openNote(p)}
                   onseed={() => guide.seed()}

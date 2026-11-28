@@ -228,6 +228,14 @@ export interface StepView {
   template: string;
   cmd: Rendered | null;
   state: StepState;
+  /** Hints revealed so far (all of them once the step is finished). */
+  hints: string[];
+  /** Rungs on the ladder: hints plus your command; 0 = no hints. */
+  hintRungs: number;
+  /** Rungs revealed while the step was todo. */
+  hintsRevealed: number;
+  /** Your command is the next locked rung; template and cmd are empty. */
+  cmdHidden: boolean;
 }
 
 export interface PlaybookView {

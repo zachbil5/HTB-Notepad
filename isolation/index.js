@@ -21,6 +21,8 @@ const ALLOWED = new Set([
   'get_guide',
   'set_step_state',
   'set_step_command',
+  'reveal_hint',
+  'add_starter_hints',
   'seed_playbooks',
   'open_reference',
   'pick_inbox',

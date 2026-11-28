@@ -1,0 +1,7 @@
+# Seeds for failure cases proptest has generated in the past. It is
+# automatically read and these particular cases re-run before any
+# novel cases are generated.
+#
+# It is recommended to check this file in to source control so that
+# everyone who runs the test benefits from these saved cases.
+cc ec05017885421799c84b05f633816da35c884615f53c5ae07c537d5ce030756b # shrinks to doc = "## Is anonymous login allowed?\n## \n"

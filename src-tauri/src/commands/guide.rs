@@ -22,6 +22,12 @@ pub async fn set_step_state(state: State<'_, AppState>, path: String, key: Strin
     state.mutate(|v| playbook::set_step_state(v, &path, &key, step_state))
 }
 
+/// Record that the next hint rung of a step was revealed (DESIGN §5.6).
+#[tauri::command]
+pub async fn reveal_hint(state: State<'_, AppState>, path: String, key: String, rung: usize) -> Result<()> {
+    state.mutate(|v| playbook::reveal_hint(v, &path, &key, rung))
+}
+
 #[tauri::command]
 pub async fn set_step_command(state: State<'_, AppState>, playbook: String, step: String, cmd: String) -> Result<()> {
     state.mutate(|v| playbook::set_step_command(v, &playbook, &step, &cmd))
@@ -30,6 +36,12 @@ pub async fn set_step_command(state: State<'_, AppState>, playbook: String, step
 #[tauri::command]
 pub async fn seed_playbooks(state: State<'_, AppState>) -> Result<usize> {
     state.mutate(starter::seed)
+}
+
+/// Add the starter hints to your existing playbooks; returns how many steps got them.
+#[tauri::command]
+pub async fn add_starter_hints(state: State<'_, AppState>) -> Result<usize> {
+    state.mutate(playbook::add_starter_hints)
 }
 
 /// Open a built-in reference in the system browser. Only URLs from the

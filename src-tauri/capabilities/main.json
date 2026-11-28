@@ -22,6 +22,8 @@
     "allow-get-guide",
     "allow-set-step-state",
     "allow-set-step-command",
+    "allow-reveal-hint",
+    "allow-add-starter-hints",
     "allow-seed-playbooks",
     "allow-open-reference",
     "allow-pick-inbox",

@@ -10,12 +10,13 @@
     onstate: (step: StepView, state: StepState) => void;
     onfound: (step: StepView) => void;
     onsavecmd: (playbook: PlaybookView, step: StepView, cmd: string) => Promise<boolean>;
+    onhint: (step: StepView) => void;
     onopenref: (id: string) => void;
     onopen: (path: string) => void;
     onseed: () => void;
   }
 
-  let { guide, phase, onstate, onfound, onsavecmd, onopenref, onopen, onseed }: Props = $props();
+  let { guide, phase, onstate, onfound, onsavecmd, onhint, onopenref, onopen, onseed }: Props = $props();
 
   /** The expanded step (one at a time). */
   let open = $state<string | null>(null);
@@ -65,7 +66,7 @@
               <span>{s.ask}</span>
             </button>
             {#if open === s.key}
-              <PlaybookStep step={s} playbook={p} {onstate} {onfound} {onsavecmd} {onopenref} />
+              <PlaybookStep step={s} playbook={p} {onstate} {onfound} {onsavecmd} {onhint} {onopenref} />
             {/if}
           </li>
         {/each}

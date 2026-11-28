@@ -120,6 +120,8 @@ pub fn run() {
             commands::guide::get_guide,
             commands::guide::set_step_state,
             commands::guide::set_step_command,
+            commands::guide::reveal_hint,
+            commands::guide::add_starter_hints,
             commands::guide::seed_playbooks,
             commands::guide::open_reference,
             commands::scan::pick_inbox,
