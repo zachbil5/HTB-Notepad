@@ -1,30 +1,30 @@
 //! Local time in the formats the vault uses, and durations between the
 //! timestamps stored in frontmatter.
 
-use chrono::{DateTime, Local};
+use jiff::{Timestamp, ZonedDateTime};
 
 /// One instant, formatted several ways (so a note's title and file name agree).
-pub struct Moment(DateTime<Local>);
+pub struct Moment(ZonedDateTime);
 
 impl Moment {
     pub fn now() -> Self {
-        Self(Local::now())
+        Self(ZonedDateTime::now())
     }
     /// `2026-11-08T19:23:39-05:00`: frontmatter timestamps (created, owned).
     pub fn iso(&self) -> String {
-        self.0.format("%Y-%m-%dT%H:%M:%S%:z").to_string()
+        self.0.strftime("%Y-%m-%dT%H:%M:%S%:z").to_string()
     }
     /// `2026-11-08`: dates shown in notes.
     pub fn date(&self) -> String {
-        self.0.format("%Y-%m-%d").to_string()
+        self.0.strftime("%Y-%m-%d").to_string()
     }
     /// `2026-11-08 19:23`: timeline entries and scan notes.
     pub fn minute(&self) -> String {
-        self.0.format("%Y-%m-%d %H:%M").to_string()
+        self.0.strftime("%Y-%m-%d %H:%M").to_string()
     }
     /// `20261108-192339`: sortable file names.
     pub fn file_stamp(&self) -> String {
-        self.0.format("%Y%m%d-%H%M%S").to_string()
+        self.0.strftime("%Y%m%d-%H%M%S").to_string()
     }
 }
 
@@ -39,9 +39,9 @@ pub fn today() -> String {
 /// Whole minutes between two stored timestamps; None if either can't be
 /// read or the end is before the start.
 pub fn minutes_between(from: &str, to: &str) -> Option<i64> {
-    let a = DateTime::parse_from_rfc3339(from).ok()?;
-    let b = DateTime::parse_from_rfc3339(to).ok()?;
-    let mins = (b - a).num_minutes();
+    let a: Timestamp = from.parse().ok()?;
+    let b: Timestamp = to.parse().ok()?;
+    let mins = b.duration_since(a).as_secs() / 60;
     (mins >= 0).then_some(mins)
 }
 
@@ -74,5 +74,21 @@ mod tests {
         assert_eq!(elapsed(&m.iso(), &m.iso()).as_deref(), Some("0h 0m"));
         assert_eq!(m.date().len(), 10);
         assert_eq!(m.file_stamp().len(), 15);
+    }
+
+    #[test]
+    fn formats_match_what_vaults_already_hold() {
+        // Pinned instant, so the shapes are checked exactly, offset included.
+        let z: ZonedDateTime = "2026-11-08T19:23:39-05:00[-05:00]".parse().unwrap();
+        let m = Moment(z);
+        assert_eq!(m.iso(), "2026-11-08T19:23:39-05:00");
+        assert_eq!(m.date(), "2026-11-08");
+        assert_eq!(m.minute(), "2026-11-08 19:23");
+        assert_eq!(m.file_stamp(), "20261108-192339");
+        // Timestamps written by the old chrono code still parse, with or
+        // without seconds' fractions, and across offsets.
+        assert_eq!(minutes_between("2026-11-08T19:23:39-05:00", "2026-11-09T00:30:00+00:00"), Some(6));
+        assert_eq!(minutes_between("2026-11-08T10:00:00.5+00:00", "2026-11-08T10:59:59+00:00"), Some(59));
+        assert_eq!(minutes_between("2026-11-08T10:00:00", "2026-11-08T11:00:00+00:00"), None, "no offset: not ours");
     }
 }
