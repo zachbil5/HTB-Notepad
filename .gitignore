@@ -4,6 +4,10 @@ src-tauri/target/
 *.log
 .DS_Store
 
-# Local session notes (machine-specific, never published)
+# Local notes, never published
 HANDOFF.md
 LEARNING-HANDOFF.md
+LEARNING.md
+
+# Backups made before history rewrites
+*.bundle

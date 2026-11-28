@@ -59,7 +59,6 @@ Every development command, including fuzzing, is listed in [DESIGN.md §9](DESIG
 
 - [DESIGN.md](DESIGN.md): decisions, architecture, vault layout, threat model, performance budgets and milestones. It is the source of truth for how the app works.
 - [REVIEW.md](REVIEW.md): a full code review from 2026-11-08 and how each finding was fixed.
-- [LEARNING.md](LEARNING.md): the plan for the learning layer (hints, an independence metric and a coverage panel).
 
 ## Using it responsibly
 

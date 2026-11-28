@@ -228,7 +228,7 @@ Everything here is a separate layer in `src/lib/components/fx/`. You can turn it
 
 ## 5.6 Learning layer: the hint ladder (M6)
 
-The first piece of the learning layer planned in `LEARNING.md`: getting unstuck without leaving the app, and leaving a count behind that shows whether you need less help over time.
+The first piece of the learning layer: getting unstuck without leaving the app, and leaving a count behind that shows whether you need less help over time.
 
 - **Format:** up to three `hint:` lines under a step's `##` heading, in ladder order: a reorienting question, a direction (the technique, no command), then the concept and tool name. Hints are capped at 300 characters each; a `hint:` line inside the command block is part of the command. Steps without hints work exactly as before.
 - **The ladder:** rungs are the step's hints plus your saved command, if it has one, as the last rung. While a step is todo, the panel shows only revealed rungs and a "Stuck? Show hint N of M" button; your command (and its Edit button) stays hidden until it's revealed. Once a step is done, found or skipped, everything shows and nothing more is counted; the step says "Solved without hints" or "Needed N of M hints".
@@ -401,7 +401,7 @@ When you add a command, put it in the matching `commands/<feature>.rs` and add i
 - **M3 Knowledge (done):** masked loot view backed by markdown tables, wikilink follow/create/autocomplete, backlinks panel, SQLite FTS5 search, Ctrl+K palette.
 - **M4 Learning loop (done):** auto-filled retrospective on the Retro phase, Progress view with technique usage (since replaced by the Summary view), redacted retired-only writeup export.
 - **M5 Fun (done):** flag-capture decrypt/glitch, PWNED stamp, skippable boot screen, four themes and optional scanlines, settings dialog (Ctrl+,), respects reduced motion unless you opt in.
-- **M6 Learning layer (in progress, plan in `LEARNING.md`):** graduated hints in playbook steps with counted reveals (done, §5.6); next the independence metric in the Summary and the per-box coverage panel.
+- **M6 Learning layer (in progress):** graduated hints in playbook steps with counted reveals (done, §5.6); next the independence metric in the Summary and the per-box coverage panel.
 
 ## 9. Development
 
