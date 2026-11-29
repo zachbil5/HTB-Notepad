@@ -144,6 +144,31 @@ fn starter_hints_merge_into_an_older_vault() {
 }
 
 #[test]
+fn starter_hints_keep_crlf_line_endings() {
+    // A playbook saved with Windows line endings (Notepad, git autocrlf)
+    // stays CRLF throughout, and none of your lines change. CI's property
+    // test once found `lines()` + `join("\n")` turning it into LF.
+    let dir = tempfile::tempdir().unwrap();
+    let v = Vault::open(dir.path()).unwrap();
+    crate::starter::seed(&v).unwrap();
+    let path = "playbooks/ftp.md";
+    let lf: String = v.read_note(path).unwrap().lines().filter(|l| !l.starts_with("hint:")).map(|l| format!("{l}\n")).collect();
+    let old = lf.replace('\n', "\r\n") + "stray\r\r\n";
+    v.write_note(path, &old).unwrap();
+
+    assert!(add_starter_hints(&v).unwrap() > 0);
+    let doc = v.read_note(path).unwrap();
+    assert_eq!(doc.matches('\n').count(), doc.matches("\r\n").count(), "no bare LF lines");
+    assert!(doc.ends_with("stray\r\r\n"), "a stray '\\r' is kept");
+    let mut rest = doc.split('\n');
+    for line in old.split('\n') {
+        assert!(rest.any(|l| l == line), "lost {line:?}");
+    }
+    assert_eq!(parse(path, &doc).unwrap().steps[0].hints.len(), MAX_HINTS);
+    assert_eq!(add_starter_hints(&v).unwrap(), 0, "running it again changes nothing");
+}
+
+#[test]
 fn starter_hints_are_nudges_not_commands() {
     for (path, content) in crate::starter::playbooks() {
         let pb = parse(path, content).unwrap();

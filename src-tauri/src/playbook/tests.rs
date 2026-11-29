@@ -127,7 +127,8 @@ proptest::proptest! {
     }
 
     /// Adding the starter hints only ever inserts lines: whatever you wrote
-    /// in a playbook is still there, in order, afterwards.
+    /// in a playbook is still there, byte for byte (line endings and stray
+    /// '\r's included), in order, afterwards.
     #[test]
     fn adding_hints_only_inserts(doc in "((## [^\n]{0,20}|## Is anonymous login allowed\\?|why: [^\n]{0,10}|hint: [^\n]{0,10}|```|[^\n]{0,20})\n){0,12}") {
         let dir = tempfile::tempdir().unwrap();
@@ -137,8 +138,9 @@ proptest::proptest! {
         v.create_file("playbooks/ftp.md", &doc).unwrap();
         let _ = add_starter_hints(&v);
         let after = v.read_note("playbooks/ftp.md").unwrap();
-        let mut rest = after.lines();
-        for line in doc.lines() {
+        // Split on '\n' alone: `lines()` would hide a lost '\r'.
+        let mut rest = after.split('\n');
+        for line in doc.split('\n') {
             proptest::prop_assert!(rest.any(|l| l == line), "lost {line:?}");
         }
     }
