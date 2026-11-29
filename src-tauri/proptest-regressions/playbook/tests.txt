@@ -5,3 +5,4 @@
 # It is recommended to check this file in to source control so that
 # everyone who runs the test benefits from these saved cases.
 cc ec05017885421799c84b05f633816da35c884615f53c5ae07c537d5ce030756b # shrinks to doc = "## Is anonymous login allowed?\n## \n"
+cc 70144c89c630a295cccd926961b33efe153df241e4b7ed245e8a498acfd70318 # shrinks to doc = "```\n```\nhint: \r\n## Is anonymous login allowed?\n"
