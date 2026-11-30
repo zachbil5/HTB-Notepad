@@ -97,6 +97,32 @@ fn set_command_edits_only_that_step() {
 }
 
 #[test]
+fn set_command_keeps_crlf_and_every_other_byte() {
+    // A playbook saved with Windows line endings (Notepad, git autocrlf)
+    // stays CRLF when a command is added, replaced or removed.
+    let (_d, v) = setup();
+    let crlf = PB.replace('\n', "\r\n").replace("Trailing notes.", "stray\r\r\nTrailing notes.");
+    v.write_note("playbooks/web.md", &crlf).unwrap();
+    let crlf_only = |doc: &str| doc.matches('\n').count() == doc.matches("\r\n").count();
+
+    set_step_command(&v, "web", "what-is-it-built-with", "whatweb {{IP}}").unwrap(); // insert
+    let doc = v.read_note("playbooks/web.md").unwrap();
+    assert!(crlf_only(&doc), "{doc:?}");
+    assert!(doc.contains("learn: [owasp-wstg, nope, 0xdf]\r\n\r\n```bash\r\nwhatweb {{IP}}\r\n```\r\n"), "{doc:?}");
+    assert!(doc.contains("stray\r\r\n"), "a stray '\\r' is kept");
+
+    set_step_command(&v, "web", "what-is-it-built-with-2", "id").unwrap(); // replace
+    set_step_command(&v, "web", "what-is-it-built-with", "").unwrap(); // remove
+    let doc = v.read_note("playbooks/web.md").unwrap();
+    assert!(crlf_only(&doc), "{doc:?}");
+    assert!(!doc.contains("whatweb") && doc.contains("```bash\r\nid\r\n```"), "{doc:?}");
+    // Everything outside those two steps' blocks is byte for byte the same.
+    let cut = crlf.find("## What is it built with?\r\n\r\n```").unwrap();
+    assert!(doc.starts_with(&crlf[..cut]), "{doc:?}");
+    assert!(doc.ends_with(&crlf[crlf.find("## Hidden content?").unwrap()..]), "{doc:?}");
+}
+
+#[test]
 fn seeds_parse_cleanly_and_match() {
     let dir = tempfile::tempdir().unwrap();
     let v = Vault::open(dir.path()).unwrap();
@@ -124,6 +150,32 @@ proptest::proptest! {
     #[test]
     fn playbook_parse_never_panics(doc in "((---|## [^\n]{0,20}|# [^\n]{0,10}|```[a-z]{0,4}|````|why: [^\n]{0,10}|learn: [^\n]{0,15}|hint: [^\n]{0,15}|[^\n]{0,20})\n){0,15}") {
         let _ = parse("playbooks/x.md", &doc);
+    }
+
+    /// Saving a command changes only that step's code block: every line
+    /// outside it is still there, byte for byte ('\r's included), in order.
+    #[test]
+    fn saving_a_command_keeps_other_lines(
+        doc in "((## [^\r\n]{0,12}|why: [^\r\n]{0,10}|```|```bash|[^\r\n]{0,16})\r?\n){0,12}",
+        cmd in "[a-z {}]{0,12}",
+    ) {
+        let dir = tempfile::tempdir().unwrap();
+        let v = Vault::open(dir.path()).unwrap();
+        v.create_folder("", "playbooks").unwrap();
+        let doc = format!("---\ntype: playbook\nid: p\n---\n## First\n{doc}");
+        v.create_file("playbooks/p.md", &doc).unwrap();
+        let step = parse("playbooks/p.md", &doc).unwrap().steps.remove(0);
+        if set_step_command(&v, "p", &step.id, &cmd).is_ok() {
+            let after = v.read_note("playbooks/p.md").unwrap();
+            // Split on '\n' alone: `lines()` would hide a lost '\r'.
+            let mut rest = after.split('\n');
+            for (i, line) in doc.split('\n').enumerate() {
+                if step.fence.is_some_and(|(a, b)| (a..=b).contains(&i)) {
+                    continue; // the block being replaced
+                }
+                proptest::prop_assert!(rest.any(|l| l == line), "lost line {i}: {line:?}");
+            }
+        }
     }
 
     /// Adding the starter hints only ever inserts lines: whatever you wrote

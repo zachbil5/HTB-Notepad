@@ -1,11 +1,12 @@
 //! Saving your own command into a playbook step, changing only that step's
-//! code block.
+//! code block (every other byte, line endings included, stays as it was).
 
 use crate::error::{AppError, Result};
 use crate::markdown;
 use crate::text::{is_deceptive, sanitize};
 use crate::vault::Vault;
 
+use super::lines::splice_lines;
 use super::parse::load_all;
 
 const MAX_CMD_BYTES: usize = 4096;
@@ -26,25 +27,24 @@ pub fn set_step_command(vault: &Vault, playbook_id: &str, step_id: &str, cmd: &s
     let step = pb.steps.iter().find(|s| s.id == step_id).ok_or_else(|| AppError::NotFound(format!("step {step_id}")))?;
 
     let doc = vault.read_note(&pb.path)?;
-    let mut lines: Vec<String> = doc.lines().map(str::to_string).collect();
     let block: Vec<String> = if cmd.trim().is_empty() {
         Vec::new()
     } else {
         markdown::fenced("bash", cmd).lines().map(str::to_string).collect()
     };
-    match step.fence {
-        Some((a, b)) => {
-            lines.splice(a..=b, block);
-        }
+    // Only that step's block changes, through `splice_lines`, so the rest
+    // of the file keeps its bytes and line endings.
+    let edit = match step.fence {
+        Some((a, b)) => Some((a..b + 1, block)),
         None if !block.is_empty() => {
+            let lines: Vec<&str> = doc.lines().collect();
             let last = (step.start..step.end).rev().find(|&i| !lines[i].trim().is_empty()).unwrap_or(step.start);
             let mut insert = vec![String::new()];
             insert.extend(block);
-            lines.splice(last + 1..last + 1, insert);
+            Some((last + 1..last + 1, insert))
         }
-        None => {}
-    }
-    let mut out = lines.join("\n");
-    out.push('\n');
-    vault.write_note(&pb.path, &out)
+        None => None,
+    };
+    let Some(edit) = edit else { return Ok(()) };
+    vault.write_note(&pb.path, &splice_lines(&doc, vec![edit]))
 }
