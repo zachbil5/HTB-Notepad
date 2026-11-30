@@ -28,10 +28,12 @@
 //! - `parse`: reading playbook files
 //! - `progress`: step state stored in notes
 //! - `guide`: the side-panel guide for the open note
+//! - `coverage`: what a box hasn't tried yet
 //! - `edit`: saving your own command into a step
 //! - `hints`: adding the starter hints to playbooks you already have
 //! - `usage`: which playbooks a box worked through
 
+mod coverage;
 mod edit;
 mod guide;
 mod hints;
@@ -42,6 +44,8 @@ mod usage;
 mod tests;
 #[cfg(test)]
 mod hint_tests;
+#[cfg(test)]
+mod coverage_tests;
 
 pub use edit::set_step_command;
 pub use guide::{guide, profile_vars, Guide};

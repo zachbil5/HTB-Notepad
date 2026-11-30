@@ -276,6 +276,44 @@ export interface Guide {
   playbooks: PlaybookView[];
   installed: boolean;
   errors: string[];
+  /** What this box hasn't tried yet, box-wide (DESIGN §5.8). */
+  coverage: Coverage;
+}
+
+/** A playbook step nobody has marked yet. */
+export interface Untried {
+  playbook: string;
+  ask: string;
+}
+
+/** Steps in the playbooks that apply, and which are still todo. */
+export interface Tally {
+  playbooks: number;
+  steps: number;
+  untried: Untried[];
+}
+
+export interface ServiceCoverage {
+  path: string;
+  port: number;
+  proto: string;
+  service: string;
+  /** `playbooks` is 0 when no playbook matches this service. */
+  tally: Tally;
+}
+
+export interface PhaseCoverage {
+  phase: Phase;
+  current: boolean;
+  /** An earlier phase with playbooks in which no step was marked. */
+  skipped: boolean;
+  tally: Tally;
+}
+
+export interface Coverage {
+  services: ServiceCoverage[];
+  /** Recon up to the box's current phase. */
+  phases: PhaseCoverage[];
 }
 
 export interface InboxFile {

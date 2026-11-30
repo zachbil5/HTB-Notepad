@@ -15,6 +15,7 @@ use crate::validate;
 use crate::vault::Vault;
 
 use super::parse::{has_command, load_all, Playbook, PLAYBOOKS_DIR};
+use super::coverage::{coverage, Coverage};
 use super::parse::Step;
 use super::progress::{read_progress, Progress, StepState};
 
@@ -87,6 +88,8 @@ pub struct Guide {
     pub(super) playbooks: Vec<PlaybookView>,
     pub(super) installed: bool,
     pub(super) errors: Vec<String>,
+    /// What this box hasn't tried yet, box-wide (DESIGN §5.8).
+    pub(super) coverage: Coverage,
 }
 
 pub fn guide(vault: &Vault, box_name: &str, note: &str) -> Result<Guide> {
@@ -121,10 +124,8 @@ pub fn guide(vault: &Vault, box_name: &str, note: &str) -> Result<Guide> {
     }
 
     let matches = |pb: &Playbook| match &service {
-        Some(s) => pb.services.contains(&s.service) || pb.ports.contains(&s.port),
-        None => {
-            pb.phases.iter().any(|p| p == m.phase.as_str()) && (pb.os.is_empty() || pb.os.iter().any(|o| o == m.os.as_str()))
-        }
+        Some(s) => pb.applies_to_service(s),
+        None => pb.applies_to_phase(m.phase, m.os),
     };
     let playbooks = all
         .iter()
@@ -152,6 +153,7 @@ pub fn guide(vault: &Vault, box_name: &str, note: &str) -> Result<Guide> {
         service,
         playbooks,
         installed: !vault.list_md(PLAYBOOKS_DIR).is_empty(),
+        coverage: coverage(vault, &bx, &all),
         errors,
     })
 }

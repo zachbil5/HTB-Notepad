@@ -13,6 +13,7 @@
   import QuickLog from '$lib/components/box/QuickLog.svelte';
   import ImportScan from '$lib/components/box/ImportScan.svelte';
   import PlaybookPanel from '$lib/components/box/PlaybookPanel.svelte';
+  import CoveragePanel from '$lib/components/box/CoveragePanel.svelte';
   import LootPanel from '$lib/components/box/LootPanel.svelte';
   import ExportDialog from '$lib/components/box/ExportDialog.svelte';
   import Backlinks from '$lib/components/app/Backlinks.svelte';
@@ -245,6 +246,7 @@
                 <LootPanel loot={loot.loot} onsave={(l) => loot.save(l)} />
                 <button class="raw-toggle" onclick={() => (loot.raw = false)}>Back to masked view</button>
               {:else if box && guide.guide && !loot.isOpen}
+                <CoveragePanel coverage={guide.guide.coverage} onopen={(p) => ws.openNote(p)} />
                 <PlaybookPanel
                   guide={guide.guide}
                   phase={box.meta.phase}

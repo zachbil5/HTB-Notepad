@@ -5,6 +5,8 @@ use crate::error::{AppError, Result};
 use crate::frontmatter::{self, Frontmatter};
 use crate::markdown::{self, Fence};
 use crate::vault::Vault;
+use crate::boxes::{Os, Phase};
+use crate::services::ServiceSummary;
 
 pub const PLAYBOOKS_DIR: &str = "playbooks";
 /// Hint rungs a playbook can give before the worked command (DESIGN §5.6):
@@ -47,6 +49,19 @@ pub struct Playbook {
     pub(super) phases: Vec<String>,
     pub(super) os: Vec<String>,
     pub steps: Vec<Step>,
+}
+
+impl Playbook {
+    /// A service playbook applies to a service by name or port. The one rule
+    /// for both the guide and coverage (DESIGN §5.8).
+    pub(super) fn applies_to_service(&self, s: &ServiceSummary) -> bool {
+        self.services.contains(&s.service) || self.ports.contains(&s.port)
+    }
+
+    /// A phase playbook applies to its phases, on any OS unless it names some.
+    pub(super) fn applies_to_phase(&self, phase: Phase, os: Os) -> bool {
+        self.phases.iter().any(|p| p == phase.as_str()) && (self.os.is_empty() || self.os.iter().any(|o| o == os.as_str()))
+    }
 }
 
 pub fn slug(s: &str) -> String {

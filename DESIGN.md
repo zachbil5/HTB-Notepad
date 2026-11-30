@@ -247,6 +247,16 @@ The second piece: a visible answer to "am I needing less help?", built only from
 - **Where it's counted:** `playbook/usage.rs` adds `cold`, `hinted` and `hints` to each playbook's usage per box (reading `steps:` and `hints:` from box.md and the service notes); `summary/independence.rs` (pure) sums them per box and vault-wide. Nothing new is stored and no IPC command was added: it rides on `vault_summary`.
 - **The trend:** the Summary's Independence section shows the totals and one column per box of hints revealed, oldest box first by creation time (compared as instants, so mixed UTC offsets order correctly; boxes without a readable time go last). Boxes with no ladder activity are left out. One series in the accent colour, every value printed, a tooltip per column.
 
+## 5.8 Learning layer: the coverage panel (M6)
+
+The third piece: when you're stuck, "found nothing" usually means "haven't enumerated everything yet". The **Not tried yet** section at the top of the side panel shows the gap for the whole box, whatever note is open.
+
+- **Services:** every service in port order with how many of its matching playbook steps are still todo (click the count for the questions), **no playbook** when none matches, or **all tried**. Clicking a service opens its note.
+- **Phases so far:** Recon up to the box's current phase (later phases aren't due yet), each with its phase playbooks' untried steps. An earlier phase with playbooks where no step was marked is flagged **skipped**.
+- **What counts as tried:** any state but todo. Skipped counts as tried (you decided it doesn't apply); revealing a hint alone doesn't.
+- **Where it lives:** `playbook/coverage.rs` reads step progress already stored (service notes and box.md); nothing new is stored. It rides on the guide response (`get_guide` gains `coverage`), so it refreshes whenever the guide does (note change, step state, hint reveal, box edit) with no new IPC command. Which playbooks apply to a service or phase is one rule on `Playbook` (`applies_to_service`, `applies_to_phase`), shared with the guide.
+- **Untrusted data:** service names come from scans and are shown as plain text only. The panel's open/closed state is a per-viewer preference in localStorage, not vault data.
+
 ## 6. Security plan
 
 ### 6.1 Threat model
@@ -356,6 +366,7 @@ Take VM snapshots (Parrot or Kali) before each box, use a host-only network plus
 | Deleting by moving to `.trash/` (no link following) | `src-tauri/src/vault/trash.rs` |
 | Which notes and folders the tree may delete | `src-tauri/src/entries.rs` |
 | What one box used (the info panel and the Summary's input) | `src-tauri/src/usage.rs`, with the counting in each module: `playbook/usage.rs`, `loot::tally`, `boxes::tally_timeline` |
+| What a box hasn't tried yet (coverage panel) | `src-tauri/src/playbook/coverage.rs` |
 | The vault-wide Summary rollup | `src-tauri/src/summary.rs`; the independence metric in `summary/independence.rs` |
 | IPC surface | `src-tauri/src/commands/` (one file per feature; shared state and the write lock in `commands/state.rs`) |
 | Per-command permissions | `src-tauri/build.rs` + `src-tauri/capabilities/main.json` |
@@ -410,7 +421,7 @@ When you add a command, put it in the matching `commands/<feature>.rs` and add i
 - **M3 Knowledge (done):** masked loot view backed by markdown tables, wikilink follow/create/autocomplete, backlinks panel, SQLite FTS5 search, Ctrl+K palette.
 - **M4 Learning loop (done):** auto-filled retrospective on the Retro phase, Progress view with technique usage (since replaced by the Summary view), redacted retired-only writeup export.
 - **M5 Fun (done):** flag-capture decrypt/glitch, PWNED stamp, skippable boot screen, four themes and optional scanlines, settings dialog (Ctrl+,), respects reduced motion unless you opt in.
-- **M6 Learning layer (in progress):** graduated hints in playbook steps with counted reveals (done, §5.6); the independence metric in the Summary (done, §5.7); next the per-box coverage panel.
+- **M6 Learning layer (in progress):** graduated hints in playbook steps with counted reveals (done, §5.6); the independence metric in the Summary (done, §5.7); the per-box coverage panel (done, §5.8). Tier 1 complete.
 
 ## 9. Development
 
