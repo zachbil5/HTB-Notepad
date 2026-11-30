@@ -7,6 +7,7 @@
   import { DIFFICULTIES, OSES, PHASES } from '$lib/core/schema';
   import BarList, { type Bar } from './BarList.svelte';
   import SummaryBoxes from './SummaryBoxes.svelte';
+  import Independence from './Independence.svelte';
   import { noun } from '$lib/core/plural';
 
   interface Props {
@@ -61,6 +62,8 @@
         <b>{s.timeline.findings}</b><span>{noun(s.timeline.findings, 'finding')} · {s.timeline.deadEnds} {noun(s.timeline.deadEnds, 'dead end')}</span>
       </div>
     </div>
+
+    <Independence data={s.independence} />
 
     <div class="grid three">
       <section>

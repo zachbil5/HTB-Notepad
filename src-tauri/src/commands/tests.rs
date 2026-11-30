@@ -140,6 +140,8 @@ fn api_types_match_rust_json() {
         ("PlaybookTotal", summary_json["playbooks"][0].clone()),
         ("StepCount", summary_json["productiveSteps"][0].clone()),
         ("LootTotals", summary_json["loot"].clone()),
+        ("Independence", summary_json["independence"].clone()),
+        ("BoxIndependence", summary_json["independence"]["boxes"][0].clone()),
         ("ExportPreview", j(&export)),
         ("InboxFile", j(&status.files[0])),
         ("InboxStatus", j(&status)),

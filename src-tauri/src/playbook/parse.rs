@@ -29,6 +29,14 @@ pub struct Step {
     pub(super) fence: Option<(usize, usize)>,
 }
 
+impl Step {
+    /// Rungs on this step's hint ladder: its hints, plus your saved command
+    /// as the last rung. 0 when it has no hints, so no ladder (DESIGN §5.6).
+    pub(crate) fn hint_rungs(&self) -> usize {
+        if self.hints.is_empty() { 0 } else { self.hints.len() + usize::from(has_command(&self.cmd)) }
+    }
+}
+
 #[derive(Debug, Clone)]
 pub struct Playbook {
     pub id: String,

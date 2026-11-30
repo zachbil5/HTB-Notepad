@@ -71,10 +71,6 @@ pub(crate) fn read_progress(vault: &Vault, note: &str) -> Progress {
     }
 }
 
-pub(super) fn read_states(vault: &Vault, note: &str) -> BTreeMap<String, StepState> {
-    read_progress(vault, note).states
-}
-
 /// Only box.md and service notes inside a box can hold step progress.
 fn check_state_note(note: &str) -> Result<()> {
     let parts: Vec<&str> = note.split('/').collect();

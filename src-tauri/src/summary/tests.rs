@@ -35,6 +35,9 @@ fn pb(id: &str, done: usize, found_asks: &[&str]) -> PlaybookUsage {
         found: found_asks.len(),
         skipped: 0,
         found_asks: found_asks.iter().map(|s| s.to_string()).collect(),
+        cold: 0,
+        hinted: 0,
+        hints: 0,
     }
 }
 
@@ -115,4 +118,31 @@ fn long_lists_are_capped() {
     let many: Vec<ServiceSummary> = (0..40).map(|i| service(1000 + i, &format!("svc{i:02}"))).collect();
     let u = usage(meta("Big", Difficulty::Easy, Os::Linux, None, None), vec![], many, LootTally::default(), TimelineTally::default());
     assert_eq!(summarize(vec![u], vec![], &[]).services.len(), TOP_SERVICES);
+}
+
+#[test]
+fn independence_rolls_up_per_box_oldest_first() {
+    let hinted = |id: &str, cold, hinted, hints| PlaybookUsage { cold, hinted, hints, ..pb(id, cold + hinted, &[]) };
+    let at = |name: &str, created: Option<&str>, playbooks| {
+        let mut m = meta(name, Difficulty::Easy, Os::Linux, None, None);
+        m.created = created.map(Into::into);
+        usage(m, playbooks, vec![], LootTally::default(), TimelineTally::default())
+    };
+    let s = summarize(
+        vec![
+            // 04:00 UTC, so later than "Early" (01:00 UTC), though it sorts first as text.
+            at("Late", Some("2026-11-01T23:00:00-05:00"), vec![hinted("web", 3, 1, 1)]),
+            at("Early", Some("2026-11-02T01:00:00+00:00"), vec![hinted("web", 1, 2, 5), hinted("ftp", 0, 1, 2)]),
+            at("Undated", None, vec![hinted("web", 2, 0, 0)]),
+            // Steps marked but no ladder used: not part of the metric.
+            at("Plain", Some("2026-10-01T00:00:00+00:00"), vec![pb("recon", 4, &[])]),
+        ],
+        vec![],
+        &[],
+    );
+    let i = &s.independence;
+    let rows: Vec<_> = i.boxes.iter().map(|b| (b.name.as_str(), b.cold, b.hinted, b.hints)).collect();
+    assert_eq!(rows, [("Early", 1, 3, 7), ("Late", 3, 1, 1), ("Undated", 2, 0, 0)]);
+    assert_eq!((i.cold, i.hinted, i.hints), (6, 4, 8));
+    assert_eq!(summarize(vec![], vec![], &[]).independence, Independence::default());
 }

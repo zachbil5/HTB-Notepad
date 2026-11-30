@@ -45,6 +45,12 @@ pub fn minutes_between(from: &str, to: &str) -> Option<i64> {
     (mins >= 0).then_some(mins)
 }
 
+/// A stored timestamp as seconds since 1970, for ordering moments that
+/// may carry different offsets; None if it can't be read.
+pub fn epoch_seconds(stamp: &str) -> Option<i64> {
+    stamp.parse::<Timestamp>().ok().map(|t| t.as_second())
+}
+
 /// Minutes as "3h 25m", or "2d 4h" from a day up.
 pub fn format_minutes(mins: i64) -> String {
     if mins >= 1440 { format!("{}d {}h", mins / 1440, mins % 1440 / 60) } else { format!("{}h {}m", mins / 60, mins % 60) }
@@ -90,5 +96,8 @@ mod tests {
         assert_eq!(minutes_between("2026-11-08T19:23:39-05:00", "2026-11-09T00:30:00+00:00"), Some(6));
         assert_eq!(minutes_between("2026-11-08T10:00:00.5+00:00", "2026-11-08T10:59:59+00:00"), Some(59));
         assert_eq!(minutes_between("2026-11-08T10:00:00", "2026-11-08T11:00:00+00:00"), None, "no offset: not ours");
+        // Ordering goes by the instant, not the text: 19:23 at -05:00 is after 00:00 UTC.
+        assert!(epoch_seconds("2026-11-08T19:23:39-05:00") > epoch_seconds("2026-11-09T00:00:00+00:00"));
+        assert_eq!(epoch_seconds("soon"), None);
     }
 }

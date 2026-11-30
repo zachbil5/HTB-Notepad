@@ -162,7 +162,7 @@ pub fn guide(vault: &Vault, box_name: &str, note: &str) -> Result<Guide> {
 /// is the next rung and revealed. A finished step shows everything.
 fn step_view(s: &Step, key: String, state: StepState, shown: usize, vars: &BTreeMap<String, Var>, retired: bool) -> StepView {
     let has_cmd = has_command(&s.cmd);
-    let hint_rungs = if s.hints.is_empty() { 0 } else { s.hints.len() + usize::from(has_cmd) };
+    let hint_rungs = s.hint_rungs();
     let hints_revealed = shown.min(hint_rungs);
     let open = hint_rungs == 0 || state != StepState::Todo || hints_revealed >= hint_rungs;
     let visible = if open { s.hints.len() } else { hints_revealed.min(s.hints.len()) };

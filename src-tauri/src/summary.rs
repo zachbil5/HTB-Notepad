@@ -1,8 +1,9 @@
 //! The Summary view: every box's usage rolled up into vault-wide stats and
 //! breakdowns (owned counts and times, difficulty/OS/phase, techniques,
 //! playbooks and the steps that found things, services, loot and timeline
-//! totals). `summarize` is pure; `vault_summary` gathers its input. Not here:
-//! what one box used (usage.rs) or how anything is stored.
+//! totals, and the independence metric from hint use). `summarize` is pure;
+//! `vault_summary` gathers its input. Not here: what one box used (usage.rs)
+//! or how anything is stored.
 
 use std::collections::BTreeMap;
 
@@ -13,6 +14,9 @@ use crate::clock::{format_minutes, minutes_between};
 use crate::index::TechniqueUsage;
 use crate::usage::{self, BoxUsage, TechniqueRef};
 use crate::vault::Vault;
+
+mod independence;
+pub use independence::Independence;
 
 /// How many of the long lists to keep (the rest is noise on one screen).
 const TOP_STEPS: usize = 10;
@@ -107,6 +111,8 @@ pub struct Summary {
     pub services: Vec<Count>,
     pub loot: LootTotals,
     pub timeline: TimelineTally,
+    /// Steps solved cold vs with hints, and the per-box trend (DESIGN §5.7).
+    pub independence: Independence,
 }
 
 fn time_stats(mut mins: Vec<i64>) -> TimeStats {
@@ -185,6 +191,7 @@ pub fn summarize(usages: Vec<BoxUsage>, broken: Vec<(String, String)>, technique
     // The index's technique usage is already sorted by box count, then title.
     let (used, unused): (Vec<&TechniqueUsage>, Vec<&TechniqueUsage>) = techniques.iter().partition(|t| !t.boxes.is_empty());
     let metas = || usages.iter().map(|u| &u.meta);
+    let independence = independence::rollup(&usages);
 
     Summary {
         user_owned: metas().filter(|m| m.user_owned.is_some()).count(),
@@ -202,6 +209,7 @@ pub fn summarize(usages: Vec<BoxUsage>, broken: Vec<(String, String)>, technique
         services: ranked(services, TOP_SERVICES),
         loot,
         timeline,
+        independence,
         broken,
         boxes: usages
             .into_iter()

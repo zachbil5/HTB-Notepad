@@ -85,6 +85,7 @@ Rows only report the action; `App.svelte` decides what it does. Section labels a
 
 **The Summary view** fills the main pane (the Summary row, or Ctrl+K "Summary"); opening any note leaves it. It replaced the Progress dialog. It shows:
 - tiles: boxes, user and root owned, median and best time to user and root, findings and dead ends
+- independence: steps solved cold vs with hints, and hints revealed per box over time (§5.7)
 - breakdowns by difficulty, OS and phase, every choice in its fixed order with zeros kept, so rows never move
 - techniques linked from boxes (most used first) and the ones not linked yet
 - playbooks used (boxes with marked steps, plus done/found/skipped)
@@ -233,10 +234,18 @@ The first piece of the learning layer: getting unstuck without leaving the app, 
 - **Format:** up to three `hint:` lines under a step's `##` heading, in ladder order: a reorienting question, a direction (the technique, no command), then the concept and tool name. Hints are capped at 300 characters each; a `hint:` line inside the command block is part of the command. Steps without hints work exactly as before.
 - **The ladder:** rungs are the step's hints plus your saved command, if it has one, as the last rung. While a step is todo, the panel shows only revealed rungs and a "Stuck? Show hint N of M" button; your command (and its Edit button) stays hidden until it's revealed. Once a step is done, found or skipped, everything shows and nothing more is counted; the step says "Solved without hints" or "Needed N of M hints".
 - **The rule lives in Rust** (`playbook/guide.rs`, `step_view`): unrevealed hints and a locked command are never sent to the webview, so the UI can't show a rung early.
-- **Counting:** `reveal_hint` records the highest rung revealed under `hints:` in the same note as the step's state (`steps:`), e.g. `hints: { web_what-is-the-site-built-with-and-which-versions: 2 }`. Rungs only go up, one at a time, so the count stays an honest record. Hand-edited values are clamped to the step's rungs, and anything that isn't a number is ignored. Markdown stays the source of truth; nothing new is stored elsewhere. The independence metric (next) reads this.
+- **Counting:** `reveal_hint` records the highest rung revealed under `hints:` in the same note as the step's state (`steps:`), e.g. `hints: { web_what-is-the-site-built-with-and-which-versions: 2 }`. Rungs only go up, one at a time, so the count stays an honest record. Hand-edited values are clamped to the step's rungs, and anything that isn't a number is ignored. Markdown stays the source of truth; nothing new is stored elsewhere. The independence metric (§5.7) reads this.
 - **Content rule:** starter hints are nudges, never payloads: tool names but no commands, flags or `{{VARS}}`. A test checks every starter step (except the Retrospective's) has a full three-rung ladder and nothing command-like.
 - **Existing vaults:** starter files are only written where none exists, so **Add starter hints to your playbooks** (Ctrl+K) inserts the starter `hint:` lines into your existing playbooks, matched by playbook id and step id. It only touches steps with no hints of their own, only inserts lines (a property test checks every original line survives byte for byte, in order), keeps the file's line endings (CRLF stays CRLF), and running it again changes nothing.
 - **Known edge:** if you save a command on a step after revealing all its hints, the new command becomes one more locked rung until you reveal it or finish the step.
+
+## 5.7 Learning layer: the independence metric (M6)
+
+The second piece: a visible answer to "am I needing less help?", built only from what the hint ladder (§5.6) already records.
+
+- **What counts:** a step with a hint ladder that you finished (done or found) is **solved cold** if you revealed no rung and **needed hints** if you revealed one or more. Steps without hints never offered help, so they aren't counted either way; skipped steps aren't solved. **Hints revealed** counts every rung you looked at, finished or not, because a rung seen is help taken. Revealed counts are clamped to the step's current rungs, like the guide does.
+- **Where it's counted:** `playbook/usage.rs` adds `cold`, `hinted` and `hints` to each playbook's usage per box (reading `steps:` and `hints:` from box.md and the service notes); `summary/independence.rs` (pure) sums them per box and vault-wide. Nothing new is stored and no IPC command was added: it rides on `vault_summary`.
+- **The trend:** the Summary's Independence section shows the totals and one column per box of hints revealed, oldest box first by creation time (compared as instants, so mixed UTC offsets order correctly; boxes without a readable time go last). Boxes with no ladder activity are left out. One series in the accent colour, every value printed, a tooltip per column.
 
 ## 6. Security plan
 
@@ -347,7 +356,7 @@ Take VM snapshots (Parrot or Kali) before each box, use a host-only network plus
 | Deleting by moving to `.trash/` (no link following) | `src-tauri/src/vault/trash.rs` |
 | Which notes and folders the tree may delete | `src-tauri/src/entries.rs` |
 | What one box used (the info panel and the Summary's input) | `src-tauri/src/usage.rs`, with the counting in each module: `playbook/usage.rs`, `loot::tally`, `boxes::tally_timeline` |
-| The vault-wide Summary rollup | `src-tauri/src/summary.rs` |
+| The vault-wide Summary rollup | `src-tauri/src/summary.rs`; the independence metric in `summary/independence.rs` |
 | IPC surface | `src-tauri/src/commands/` (one file per feature; shared state and the write lock in `commands/state.rs`) |
 | Per-command permissions | `src-tauri/build.rs` + `src-tauri/capabilities/main.json` |
 | Isolation hook (command allowlist) | `isolation/index.js` |
@@ -401,7 +410,7 @@ When you add a command, put it in the matching `commands/<feature>.rs` and add i
 - **M3 Knowledge (done):** masked loot view backed by markdown tables, wikilink follow/create/autocomplete, backlinks panel, SQLite FTS5 search, Ctrl+K palette.
 - **M4 Learning loop (done):** auto-filled retrospective on the Retro phase, Progress view with technique usage (since replaced by the Summary view), redacted retired-only writeup export.
 - **M5 Fun (done):** flag-capture decrypt/glitch, PWNED stamp, skippable boot screen, four themes and optional scanlines, settings dialog (Ctrl+,), respects reduced motion unless you opt in.
-- **M6 Learning layer (in progress):** graduated hints in playbook steps with counted reveals (done, §5.6); next the independence metric in the Summary and the per-box coverage panel.
+- **M6 Learning layer (in progress):** graduated hints in playbook steps with counted reveals (done, §5.6); the independence metric in the Summary (done, §5.7); next the per-box coverage panel.
 
 ## 9. Development
 

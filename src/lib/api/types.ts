@@ -58,6 +58,12 @@ export interface PlaybookUsage {
   found: number;
   skipped: number;
   foundAsks: string[];
+  /** Finished steps with a hint ladder, solved without a hint. */
+  cold: number;
+  /** Finished steps with a hint ladder that needed one or more rungs. */
+  hinted: number;
+  /** Rungs revealed, finished steps or not. */
+  hints: number;
 }
 
 /** Loot as counts only: no value is ever sent for stats. */
@@ -153,6 +159,24 @@ export interface Summary {
   services: Count[];
   loot: LootTotals;
   timeline: TimelineTally;
+  independence: Independence;
+}
+
+/** One box's hint use (DESIGN §5.7). */
+export interface BoxIndependence {
+  name: string;
+  created: string | null;
+  cold: number;
+  hinted: number;
+  hints: number;
+}
+
+/** Steps solved cold vs with hints; boxes oldest first. */
+export interface Independence {
+  cold: number;
+  hinted: number;
+  hints: number;
+  boxes: BoxIndependence[];
 }
 
 

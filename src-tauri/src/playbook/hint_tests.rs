@@ -182,3 +182,35 @@ fn starter_hints_are_nudges_not_commands() {
         }
     }
 }
+
+#[test]
+fn usage_counts_steps_solved_cold_and_with_hints() {
+    let (_d, v) = setup();
+    let notes = [NOTE.to_string()];
+    let key = |i: usize| guide(&v, "Lame", NOTE).unwrap().playbooks[0].steps[i].key.clone();
+    let (anon, plain, one) = (key(0), key(1), key(2));
+    let counts = || {
+        let u = usage(&v, &notes);
+        u.first().map(|p| (p.cold, p.hinted, p.hints, p.skipped))
+    };
+    assert_eq!(counts(), None, "nothing marked or revealed yet");
+    // A rung revealed counts as help even before the step is finished.
+    reveal_hint(&v, NOTE, &anon, 1).unwrap();
+    assert_eq!(counts(), Some((0, 0, 1, 0)));
+
+    reveal_hint(&v, NOTE, &anon, 2).unwrap();
+    set_step_state(&v, NOTE, &anon, StepState::Found).unwrap();
+    set_step_state(&v, NOTE, &one, StepState::Done).unwrap();
+    // A step with no ladder isn't cold or hinted: it never offered help.
+    set_step_state(&v, NOTE, &plain, StepState::Done).unwrap();
+    assert_eq!(counts(), Some((1, 1, 2, 0)));
+
+    // Revealing then skipping is help taken, but not a solved step.
+    set_step_state(&v, NOTE, &one, StepState::Todo).unwrap();
+    reveal_hint(&v, NOTE, &one, 1).unwrap();
+    set_step_state(&v, NOTE, &one, StepState::Skipped).unwrap();
+    assert_eq!(counts(), Some((0, 1, 3, 1)));
+    // One rung is enough to count as needing help.
+    set_step_state(&v, NOTE, &one, StepState::Done).unwrap();
+    assert_eq!(counts(), Some((0, 2, 3, 0)));
+}
