@@ -82,3 +82,28 @@ pub fn usage(vault: &Vault, notes: &[String]) -> Vec<PlaybookUsage> {
         })
         .collect()
 }
+
+/// A step marked found in one of `notes`, with its key (`<playbook>_<step>`).
+#[derive(Debug, PartialEq)]
+pub struct FoundStep {
+    pub key: String,
+    pub playbook: String,
+    pub ask: String,
+}
+
+/// Every step marked found in any of `notes`, in playbook order (once per
+/// key, however many notes marked it).
+pub fn found_steps(vault: &Vault, notes: &[String]) -> Vec<FoundStep> {
+    let progress: Vec<_> = notes.iter().map(|n| read_progress(vault, n)).collect();
+    let (all, _) = load_all(vault);
+    let mut out = Vec::new();
+    for pb in &all {
+        for step in &pb.steps {
+            let key = format!("{}_{}", pb.id, step.id);
+            if progress.iter().any(|p| p.states.get(&key) == Some(&StepState::Found)) {
+                out.push(FoundStep { key, playbook: pb.title.clone(), ask: step.ask.clone() });
+            }
+        }
+    }
+    out
+}

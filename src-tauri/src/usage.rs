@@ -99,7 +99,7 @@ mod tests {
             ..Loot::default()
         };
         crate::loot::save(&v, "Lame", &loot).unwrap();
-        boxes::log(&v, "Lame", LogKind::Finding, "Samba 3.0.20").unwrap();
+        boxes::log(&v, "Lame", LogKind::Lead, "Samba 3.0.20").unwrap();
         boxes::log(&v, "Lame", LogKind::DeadEnd, "distcc").unwrap();
 
         let mut idx = Index::open(&v).unwrap();
@@ -112,8 +112,8 @@ mod tests {
         let p = &u.playbooks[0];
         assert_eq!((p.id.as_str(), p.steps, p.done, p.found, p.skipped), ("recon", 3, 1, 1, 0));
         assert_eq!(u.loot, LootTally { credentials: 0, users: 2, hashes: 1, cracked: 1, user_flag: true, root_flag: false });
-        // created + user-owned milestone (from the flag) + finding + dead end.
-        assert_eq!((u.timeline.findings, u.timeline.dead_ends), (1, 1));
+        // created + user-owned milestone (from the flag) + lead + dead end.
+        assert_eq!((u.timeline.leads, u.timeline.dead_ends), (1, 1));
         assert!(u.timeline.entries >= 3, "{:?}", u.timeline);
 
         // No loot value crosses the API, only counts.
@@ -141,7 +141,9 @@ mod tests {
     fn timeline_tally_counts_only_entry_headings() {
         let doc = "# Lame · Timeline\n\n### 2026-11-14 10:00 · recon · created\n\nBox created.\n\n\
                    ### 2026-11-14 10:05 · enum · finding\n\n### not an entry\n\n\
-                   ### 2026-11-14 10:06 · nophase · finding\n\n### 2026-11-14 10:07 · foothold · dead end\n";
-        assert_eq!(boxes::tally_timeline(doc), TimelineTally { entries: 3, findings: 1, dead_ends: 1 });
+                   ### 2026-11-14 10:06 · nophase · finding\n\n### 2026-11-14 10:07 · foothold · dead end\n\n\
+                   ### 2026-11-14 10:08 · foothold · lead\n";
+        // "finding" is what leads were called before; both count.
+        assert_eq!(boxes::tally_timeline(doc), TimelineTally { entries: 4, leads: 2, dead_ends: 1 });
     }
 }

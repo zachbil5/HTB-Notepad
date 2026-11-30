@@ -13,6 +13,7 @@ mod export;
 mod findings;
 mod frontmatter;
 mod inbox;
+mod lines;
 mod index;
 mod loot;
 mod markdown;
@@ -132,6 +133,8 @@ pub fn run() {
             commands::drills::grade_card,
             commands::findings::box_findings,
             commands::findings::set_finding,
+            commands::findings::save_finding,
+            commands::findings::delete_finding,
             commands::guide::seed_playbooks,
             commands::guide::refresh_welcome,
             commands::guide::open_reference,

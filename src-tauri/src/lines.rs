@@ -1,15 +1,15 @@
-//! Changing whole lines of a playbook file while keeping every other byte:
-//! untouched lines keep their endings (CRLF stays CRLF, stray '\r's stay)
-//! and new lines use the file's own ending. Shared by saving a step's
-//! command, adding starter hints and promoting retrospective lessons. Not
-//! here: deciding which lines change.
+//! Changing whole lines of a note while keeping every other byte: untouched
+//! lines keep their endings (CRLF stays CRLF, stray '\r's stay) and new
+//! lines use the file's own ending. Shared by playbook edits (commands,
+//! starter hints, retro lessons) and a box's report findings. Not here:
+//! deciding which lines change.
 
 use std::ops::Range;
 
 /// `doc` with each line range replaced by new lines. An empty range
 /// inserts; ranges past the end append. Ranges must not overlap. The result
 /// always ends with a line ending.
-pub(super) fn splice_lines(doc: &str, mut edits: Vec<(Range<usize>, Vec<String>)>) -> String {
+pub fn splice_lines(doc: &str, mut edits: Vec<(Range<usize>, Vec<String>)>) -> String {
     // Split on '\n' alone, not `lines()`, so every line keeps its exact bytes
     // and rejoining gives back the original text plus the changes. The line
     // numbers match `lines()`, which the parser uses.
@@ -34,6 +34,6 @@ pub(super) fn splice_lines(doc: &str, mut edits: Vec<(Range<usize>, Vec<String>)
 
 /// `doc` with each `(line index, lines)` inserted before that line (an index
 /// past the end appends).
-pub(super) fn insert_lines(doc: &str, inserts: Vec<(usize, Vec<String>)>) -> String {
+pub fn insert_lines(doc: &str, inserts: Vec<(usize, Vec<String>)>) -> String {
     splice_lines(doc, inserts.into_iter().map(|(at, new)| (at..at, new)).collect())
 }

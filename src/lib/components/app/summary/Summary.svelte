@@ -59,7 +59,7 @@
         <b>{s.timeToRoot.median ?? '—'}</b><span>median to root{s.timeToRoot.fastest ? ` · best ${s.timeToRoot.fastest}` : ''}</span>
       </div>
       <div>
-        <b>{s.timeline.findings}</b><span>{noun(s.timeline.findings, 'finding')} · {s.timeline.deadEnds} {noun(s.timeline.deadEnds, 'dead end')}</span>
+        <b>{s.timeline.leads}</b><span>{noun(s.timeline.leads, 'lead')} · {s.timeline.deadEnds} {noun(s.timeline.deadEnds, 'dead end')}</span>
       </div>
     </div>
 

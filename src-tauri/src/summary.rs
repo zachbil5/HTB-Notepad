@@ -179,7 +179,7 @@ pub fn summarize(usages: Vec<BoxUsage>, broken: Vec<(String, String)>, technique
         loot.user_flags += usize::from(u.loot.user_flag);
         loot.root_flags += usize::from(u.loot.root_flag);
         timeline.entries += u.timeline.entries;
-        timeline.findings += u.timeline.findings;
+        timeline.leads += u.timeline.leads;
         timeline.dead_ends += u.timeline.dead_ends;
     }
     playbooks.sort_by(|a, b| b.boxes.cmp(&a.boxes).then_with(|| b.found.cmp(&a.found)).then_with(|| a.title.cmp(&b.title)));

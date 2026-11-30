@@ -11,7 +11,7 @@ use crate::boxes;
 use crate::error::{AppError, Result};
 use crate::vault::Vault;
 
-use super::lines::insert_lines;
+use crate::lines::insert_lines;
 use super::parse::{load_all, Playbook, MAX_HINTS};
 
 #[derive(Debug, PartialEq, Serialize)]

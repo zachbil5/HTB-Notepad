@@ -55,7 +55,7 @@ fn sample() -> Summary {
         vec![pb("recon", 3, &["Which ports?"]), pb("smb", 1, &["Anonymous shares?"])],
         vec![service(139, "netbios-ssn"), service(445, "microsoft-ds"), service(22, "ssh")],
         LootTally { credentials: 1, users: 2, hashes: 2, cracked: 1, user_flag: true, root_flag: true },
-        TimelineTally { entries: 10, findings: 3, dead_ends: 2 },
+        TimelineTally { entries: 10, leads: 3, dead_ends: 2 },
     );
     let blue = usage(
         meta("Blue", Difficulty::Easy, Os::Windows, Some("2026-11-01T11:00:00+00:00"), None),
@@ -63,7 +63,7 @@ fn sample() -> Summary {
         // Two ports with the same service still count once for this box.
         vec![service(445, "microsoft-ds"), service(49152, "msrpc"), service(49153, "msrpc")],
         LootTally { user_flag: true, ..Default::default() },
-        TimelineTally { entries: 4, findings: 1, dead_ends: 0 },
+        TimelineTally { entries: 4, leads: 1, dead_ends: 0 },
     );
     let fresh = usage(meta("Fresh", Difficulty::Hard, Os::Linux, None, None), vec![], vec![], LootTally::default(), TimelineTally::default());
     let techs = [technique("SMB relay", &["Blue", "Lame"]), technique("SUID", &["Lame"]), technique("Unused", &[])];
@@ -110,7 +110,7 @@ fn playbooks_steps_services_techniques_and_totals_roll_up() {
     assert_eq!(s.techniques.iter().map(|t| (t.title.as_str(), t.boxes)).collect::<Vec<_>>(), [("SMB relay", 2), ("SUID", 1)]);
     assert_eq!(s.unused_techniques.iter().map(|t| t.title.as_str()).collect::<Vec<_>>(), ["Unused"]);
     assert_eq!(s.loot, LootTotals { credentials: 1, users: 2, hashes: 2, cracked: 1, user_flags: 2, root_flags: 1 });
-    assert_eq!(s.timeline, TimelineTally { entries: 14, findings: 4, dead_ends: 2 });
+    assert_eq!(s.timeline, TimelineTally { entries: 14, leads: 4, dead_ends: 2 });
 }
 
 #[test]

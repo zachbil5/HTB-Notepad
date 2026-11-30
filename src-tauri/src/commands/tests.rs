@@ -95,30 +95,16 @@ fn api_types_match_rust_json() {
     // A retrospective with one lesson, for the promotion samples.
     boxes::update(&v, "Lame", boxes::BoxPatch { phase: Some(boxes::Phase::Retro), ..Default::default() }).unwrap();
     let retro = v.read_note("boxes/Lame/retro.md").unwrap();
-    v.write_note("boxes/Lame/retro.md", &retro.replace("## Playbook changes
-", "## Playbook changes
-
-- Check the upload path first
-")).unwrap();
+    v.write_note("boxes/Lame/retro.md", &retro.replace("## Playbook changes\n", "## Playbook changes\n\n- Check the upload path first\n")).unwrap();
     let lessons = playbook::lessons(&v, "Lame").unwrap();
-    v.write_note("techniques/SUID.md", "---
-finding: Unnecessary SUID binary
-severity: high
----
-# SUID
-").unwrap();
-    v.create_file("techniques/Unmapped.md", "# Unmapped
-").unwrap();
-    v.write_note("boxes/Lame/box.md", &(v.read_note("boxes/Lame/box.md").unwrap() + "
-[[Unmapped]]
-")).unwrap();
+    // A mapped technique (a suggestion), an unmapped one, and a finding.
+    v.write_note("techniques/SUID.md", "---\nfinding: Unnecessary SUID binary\nseverity: high\n---\n# SUID\n").unwrap();
+    v.create_file("techniques/Unmapped.md", "# Unmapped\n").unwrap();
+    v.write_note("boxes/Lame/box.md", &(v.read_note("boxes/Lame/box.md").unwrap() + "\n[[Unmapped]]\n")).unwrap();
+    let finding = crate::findings::FindingInput { title: "Anonymous FTP".into(), source: Some("step x".into()), ..Default::default() };
+    crate::findings::save(&v, "Lame", None, &finding).unwrap();
     index.sync(&v).unwrap();
-    let t_usage = index.technique_usage().unwrap();
-    let mut t_links = std::collections::BTreeMap::new();
-    for t in &t_usage {
-        t_links.insert(t.path.clone(), index.backlinks(&t.path).unwrap());
-    }
-    let box_findings = crate::findings::box_findings(&v, "Lame", &t_usage, &t_links).unwrap();
+    let box_findings = crate::findings::box_findings(&v, "Lame", &index.technique_usage().unwrap()).unwrap();
     let drill = crate::drills::overview(&v, "2026-11-29");
     let cards = crate::drills::session(&v, crate::drills::DECK_PORTS, "2026-11-29").unwrap();
     let graded = crate::drills::grade(&v, &cards[0].id, crate::drills::Grade::Good, "2026-11-29").unwrap();
@@ -187,8 +173,8 @@ severity: high
         ("Field", j(&cards[0].back[0])),
         ("Graded", j(&graded)),
         ("BoxFindings", j(&box_findings)),
-        ("Finding", j(&box_findings.findings[0])),
-        ("Evidence", j(&box_findings.findings[0].evidence[0])),
+        ("ReportFinding", j(&box_findings.findings[0])),
+        ("Suggestion", j(&box_findings.suggestions[0])),
         ("Unmapped", j(&box_findings.unmapped[0])),
         ("ExportPreview", j(&export)),
         ("InboxFile", j(&status.files[0])),

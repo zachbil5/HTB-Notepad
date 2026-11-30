@@ -51,6 +51,12 @@ impl CodeBlocks {
             }
         }
     }
+
+    /// The line that would close the block still open after the last line
+    /// walked, if one is: so text appended after it isn't swallowed.
+    pub fn closer(&self) -> Option<String> {
+        self.open.map(|f| std::iter::repeat_n(f.ch, f.len).collect())
+    }
 }
 
 /// An ATX heading: `## Title` → `(2, "Title")`. One to six `#` followed by

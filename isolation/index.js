@@ -32,6 +32,8 @@ const ALLOWED = new Set([
   'grade_card',
   'box_findings',
   'set_finding',
+  'save_finding',
+  'delete_finding',
   'seed_playbooks',
   'open_reference',
   'pick_inbox',

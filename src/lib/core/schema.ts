@@ -33,7 +33,7 @@ export const PROFILES = [
 
 export const LOG_KINDS = [
   { id: 'note', label: 'Note', hint: 'Anything worth remembering' },
-  { id: 'finding', label: 'Finding', hint: 'Something that moves you forward' },
+  { id: 'lead', label: 'Lead', hint: 'A clue worth following: something that moves you forward' },
   { id: 'dead-end', label: 'Dead end', hint: "Tried it, didn't work, and why" },
   { id: 'command', label: 'Command', hint: 'A command you ran (stored as a bash block)' },
   { id: 'output', label: 'Output', hint: 'Pasted tool output (stored as a code block, escape codes stripped)' },

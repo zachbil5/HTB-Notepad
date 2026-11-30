@@ -1,6 +1,6 @@
 # {{NAME}} · Retrospective
 
-> Started {{STARTED}} · user after {{USER_TIME}} · root after {{ROOT_TIME}} · {{FINDINGS}} findings, {{DEAD_ENDS}} dead ends logged
+> Started {{STARTED}} · user after {{USER_TIME}} · root after {{ROOT_TIME}} · {{LEADS}} leads, {{DEAD_ENDS}} dead ends logged
 > Services: {{SERVICES}}
 
 ## Summary

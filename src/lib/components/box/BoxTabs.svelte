@@ -26,7 +26,7 @@
   {#each tabs as t (t.path)}
     <button class="tab" class:active={!findingsOpen && activePath === t.path} onclick={() => onopen(t.path)}>{t.label}</button>
   {/each}
-  <button class="tab" class:active={findingsOpen} title="Findings from the techniques this box used" onclick={onfindings}>Findings</button>
+  <button class="tab" class:active={findingsOpen} title="This box's report: what's wrong, how serious, which control" onclick={onfindings}>Findings</button>
   {#if box.services.length}<span class="sep" aria-hidden="true"></span>{/if}
   {#each box.services as s (s.path)}
     <button class="tab svc" class:active={!findingsOpen && activePath === s.path} title={s.banner || s.service} onclick={() => onopen(s.path)}>

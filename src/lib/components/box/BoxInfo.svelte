@@ -50,7 +50,7 @@
         <b>{m.rootOwned ? elapsed(m.created, m.rootOwned) || '◆' : '—'}</b><span>to root</span>
       </div>
       <div><b>{u.timeline.entries}</b><span>{noun(u.timeline.entries, 'timeline entry', 'timeline entries')}</span></div>
-      <div><b>{u.timeline.findings}</b><span>{noun(u.timeline.findings, 'finding')}</span></div>
+      <div><b>{u.timeline.leads}</b><span>{noun(u.timeline.leads, 'lead')}</span></div>
       <div><b>{u.timeline.deadEnds}</b><span>{noun(u.timeline.deadEnds, 'dead end')}</span></div>
     </div>
 

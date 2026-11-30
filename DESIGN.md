@@ -132,7 +132,7 @@ Append-only from the app; you can still edit it by hand. Each entry looks like t
 <text, or a code block for command/output>
 ```
 
-- **Kinds:** `created`, `phase`, `milestone` (automatic) and `note`, `finding`, `dead end`, `command`, `output` (quick log, Ctrl+L).
+- **Kinds:** `created`, `phase`, `milestone` (automatic) and `note`, `lead` (`finding` in timelines from before §5.14), `dead end`, `command`, `output` (quick log, Ctrl+L).
 - **Pasted output:** stripped of ANSI/OSC escape sequences and control characters, and wrapped in a fence longer than any backtick run inside it, so it can't break out of the code block.
 
 ## 5. Playbooks (M2)
@@ -286,13 +286,22 @@ Patterns get reused across boxes but rediscovered each time. The **Drill** view 
 Every technique you use on a box is also an audit finding someone would write up. The lens makes that link explicit, so each box doubles as a short pentest report.
 
 - **Mapping:** a technique note can say which finding it represents with three optional frontmatter fields: `finding:` (one line, at most 120 characters), `control:` (free text such as `IA-5 Authenticator Management`, so NIST, ISO 27001 or CIS references all work; at most 60) and `severity:` (critical, high, medium, low or info; anything else is unrated). New technique notes get the empty fields from `templates/technique.md`.
-- **The Findings tab** on a box opens its Findings view in the main pane: the findings of every technique its notes link to, most severe first (unrated last), each with its control, the technique, and the box notes that link it with the linking line. Techniques linked but not mapped are listed under **Not mapped yet** with **+ Map to a finding**; mapped ones have **Edit**. The form writes only those three fields into the technique note (`findings::set_mapping`, command `set_finding`); clearing the finding clears all three. Only notes directly in `techniques/` can be mapped.
-- **Copy as markdown** copies the report: numbered findings with severity, control, technique and the names of the notes that show it. It names notes but never quotes their lines, because a linking line can hold loot.
-- **Where it lives:** `findings.rs` compiles the list from the link index's technique usage and backlinks, passed in (command `box_findings`), so it's tested without an index. The severity list is in `schema.ts` and checked by `schema_matches_frontend`.
+- **In the Findings tab** (§5.14), a mapped technique the box links to is offered as a suggestion. Techniques linked but not mapped are listed under "Techniques without a finding" with **Map**. The form writes only those three fields into the technique note (`findings::set_mapping`, command `set_finding`); clearing the finding clears all three. Only notes directly in `techniques/` can be mapped.
+- **Where it lives:** `findings/mapping.rs`. The severity list is in `schema.ts` and checked by `schema_matches_frontend`.
 
 ## 5.13 The Welcome page
 
 `Welcome.md` is the getting-started page: the five steps of working a box and where each feature lives. It's written once, when a vault is created. Ctrl+K **Replace the Welcome page with the latest version** (`starter::refresh_welcome`, command `refresh_welcome`) brings an existing vault up to date: the old page moves to `.trash/` first, so anything you wrote there is kept, and nothing happens if it's already the latest.
+
+## 5.14 Logging findings (refining §5.12)
+
+"Finding" used to mean three things: a quick-log entry, a step marked found, and the Findings tab. Now it means only a report finding, and you can add one directly.
+
+- **Leads:** the quick log's "Finding" entry is now **Lead** ("a clue worth following"). Timelines written before keep their `· finding` headings and still count as leads (`boxes::is_lead`); the retro template's `{{LEADS}}` (and the old `{{FINDINGS}}`) is the number of leads.
+- **The report** is the box's own `findings.md`, one `## Title` section per finding with optional `severity:`, `control:`, `technique: [[Name]]` and `source:` lines under the heading and your evidence after them. It's an ordinary note you can edit by hand. The Findings tab shows it in file order with **+ Add finding**, **Edit** and **Delete**; saving or deleting changes only that finding's lines (`lines::splice_lines`). Input is cleaned like every other note field; a line of evidence that would read as a heading is escaped so it can't split the section, and a code block left open by hand is closed before a new finding is appended (found by a property test).
+- **Ready to report:** suggestions from what you already recorded, each added in one click with the form prefilled: your **leads** (newest first, up to 10), **steps marked found**, and **techniques** you linked whose notes say which finding they are (§5.12). A suggestion disappears once a finding comes from it (`source: lead <time>`, `source: step <key>`, or the same technique). **Report as a finding** on a found step in the guide opens the form directly. Techniques you linked without a mapping are under "Techniques without a finding", collapsed.
+- **Copy report** copies the report as markdown, most severe first, with each finding's control, technique and your evidence. It never quotes other notes.
+- **Commands:** `box_findings`, `save_finding`, `delete_finding` (and `set_finding` for technique mappings), in `findings.rs` and `findings/` (`report.rs`, `mapping.rs`).
 
 ## 6. Security plan
 
@@ -406,7 +415,7 @@ Take VM snapshots (Parrot or Kali) before each box, use a host-only network plus
 | Adding a service by hand (cleaning, refusing duplicates) | `src-tauri/src/services.rs` (`add`); the pick list in `src/lib/core/services.ts` |
 | Promoting retrospective lessons (only the box's own, never twice, insert-only) | `src-tauri/src/playbook/promote.rs`, lessons read in `boxes/retro.rs` |
 | Recall drills: decks, sessions, the schedule file | `src-tauri/src/drills.rs` and `drills/` |
-| The findings lens: technique mapping and the per-box report | `src-tauri/src/findings.rs` |
+| The findings lens: the per-box report (findings.md), suggestions, technique mappings | `src-tauri/src/findings.rs` and `findings/` |
 | What a box hasn't tried yet (coverage panel) | `src-tauri/src/playbook/coverage.rs` |
 | The vault-wide Summary rollup | `src-tauri/src/summary.rs`; the independence metric in `summary/independence.rs` |
 | IPC surface | `src-tauri/src/commands/` (one file per feature; shared state and the write lock in `commands/state.rs`) |

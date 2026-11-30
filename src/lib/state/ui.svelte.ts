@@ -1,6 +1,6 @@
 // App-wide UI state: which dialog is open, status-bar messages and the side
 // panel. No vault data lives here.
-import { errorMessage, type LogKind } from '$lib/api';
+import { errorMessage, type FindingInput, type LogKind } from '$lib/api';
 import { readFlag, writeFlag } from './storage';
 import { FLASH_MS } from '$lib/core/timings';
 
@@ -40,6 +40,8 @@ export class Ui {
   /** What fills the main pane: the open note, the Summary or Drill view,
    *  or the open box's Findings (opening any note goes back to 'note'). */
   view = $state<MainView>('note');
+  /** A finding to open the Findings view's form with (from a found step). */
+  findingDraft = $state<FindingInput | null>(null);
   /** The box the box-info dialog shows. */
   infoBox = $state<string | null>(null);
 

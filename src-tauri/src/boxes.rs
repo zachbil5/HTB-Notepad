@@ -20,10 +20,10 @@ mod timeline;
 mod tests;
 
 pub use hosts::host_names;
-pub use model::{services_dir, BoxMeta, BoxPatch, BoxView, LogKind, NewBox, Profile, BOXES_DIR};
+pub use model::{findings_path, services_dir, BoxMeta, BoxPatch, BoxView, LogKind, NewBox, Profile, BOXES_DIR};
 // The other choice types are part of the API through BoxMeta's fields; only tests name them directly.
 #[allow(unused_imports)]
 pub use model::{Difficulty, Os, Phase};
 pub use retro::playbook_changes;
 pub use store::{create, delete, get, list_names, update};
-pub use timeline::{append, entry, log, tally as tally_timeline, TimelineTally};
+pub use timeline::{append, entries as timeline_entries, entry, is_lead, log, tally as tally_timeline, TimelineTally};

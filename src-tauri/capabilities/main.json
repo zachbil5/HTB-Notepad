@@ -33,6 +33,8 @@
     "allow-grade-card",
     "allow-box-findings",
     "allow-set-finding",
+    "allow-save-finding",
+    "allow-delete-finding",
     "allow-seed-playbooks",
     "allow-open-reference",
     "allow-pick-inbox",

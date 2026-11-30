@@ -38,7 +38,7 @@ choice!(Phase { Recon => "recon", Enum => "enum", Foothold => "foothold", Prives
 choice!(Os { Linux => "linux", Windows => "windows", Other => "other" });
 choice!(Difficulty { Easy => "easy", Medium => "medium", Hard => "hard", Insane => "insane", Unknown => "unknown" });
 choice!(Profile { Parrot => "parrot", Kali => "kali" });
-choice!(LogKind { Note => "note", Finding => "finding", DeadEnd => "dead-end", Command => "command", Output => "output" });
+choice!(LogKind { Note => "note", Lead => "lead", DeadEnd => "dead-end", Command => "command", Output => "output" });
 
 impl LogKind {
     /// The word written in timeline headings ("dead end" reads better than the id).
@@ -144,6 +144,11 @@ pub(super) fn paths(name: &str) -> Paths {
         loot: format!("{dir}/loot.md"),
         dir,
     }
+}
+
+/// A box's report findings (DESIGN §5.14).
+pub fn findings_path(name: &str) -> String {
+    format!("{BOXES_DIR}/{name}/findings.md")
 }
 
 /// Folder holding a box's service notes.

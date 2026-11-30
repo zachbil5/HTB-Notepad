@@ -8,7 +8,7 @@ use crate::error::Result;
 use crate::starter;
 use crate::vault::Vault;
 
-use super::lines::insert_lines;
+use crate::lines::insert_lines;
 use super::parse::{load_all, parse};
 
 /// Returns how many steps got hints.

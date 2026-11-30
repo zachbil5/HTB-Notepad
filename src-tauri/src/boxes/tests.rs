@@ -144,14 +144,14 @@ fn retro_phase_creates_retrospective_once() {
     let (_d, v) = vault();
     let b = create(&v, new_box("Lame")).unwrap();
     assert!(b.retro.is_none());
-    log(&v, "Lame", LogKind::Finding, "anonymous FTP").unwrap();
+    log(&v, "Lame", LogKind::Lead, "anonymous FTP").unwrap();
     log(&v, "Lame", LogKind::DeadEnd, "ssh brute force").unwrap();
     update(&v, "Lame", BoxPatch { user_owned: Some(true), ..Default::default() }).unwrap();
     let u = update(&v, "Lame", BoxPatch { phase: Some(Phase::Retro), ..Default::default() }).unwrap();
     let retro = u.retro.expect("retro created");
     let doc = v.read_note(&retro).unwrap();
     assert!(doc.starts_with("# Lame · Retrospective"));
-    assert!(doc.contains("1 findings, 1 dead ends"), "{doc}");
+    assert!(doc.contains("1 leads, 1 dead ends"), "{doc}");
     assert!(doc.contains("user after 0h 0m") && doc.contains("root after not yet"), "{doc}");
     v.write_note(&retro, "# mine\n").unwrap();
     update(&v, "Lame", BoxPatch { phase: Some(Phase::Privesc), ..Default::default() }).unwrap();

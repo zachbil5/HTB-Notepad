@@ -13,6 +13,7 @@ import type {
   Entry,
   ExportOptions,
   ExportPreview,
+  FindingInput,
   Guide,
   ImportResult,
   InboxStatus,
@@ -70,6 +71,9 @@ export const api = {
   boxFindings: (name: string) => invoke<BoxFindings>('box_findings', { name }),
   setFinding: (path: string, finding: string, control: string, severity: Severity | null) =>
     invoke<void>('set_finding', { path, finding, control, severity }),
+  saveFinding: (name: string, index: number | null, finding: FindingInput) =>
+    invoke<void>('save_finding', { name, index, finding }),
+  deleteFinding: (name: string, index: number) => invoke<void>('delete_finding', { name, index }),
   openReference: (id: string, name: string | null) => invoke<void>('open_reference', { id, name }),
   pickInbox: () => invoke<InboxStatus | null>('pick_inbox'),
   listInbox: () => invoke<InboxStatus>('list_inbox'),

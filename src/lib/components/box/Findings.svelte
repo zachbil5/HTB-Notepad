@@ -1,31 +1,35 @@
 <script lang="ts">
-  // A box's Findings view in the main pane (DESIGN §5.12): the findings of
-  // the techniques its notes link to, most severe first, like a short
-  // pentest report, and the linked techniques not mapped to a finding yet,
-  // each with a small form that writes `finding:`, `control:` and
-  // `severity:` into the technique note. Rust compiles the list
-  // (findings.rs); note text is shown as plain text only.
-  import { api, errorMessage, type BoxFindings, type Evidence, type Severity } from '$lib/api';
+  // A box's Findings view in the main pane (DESIGN §5.14): its report, kept
+  // in the box's findings.md, with an Add button, and "Ready to report":
+  // leads, steps marked found and mapped techniques you can add in one
+  // click (the form opens prefilled). Rust reads and writes the report and
+  // finds the suggestions (findings.rs); everything here is shown as plain
+  // text.
+  import { api, errorMessage, type BoxFindings, type FindingInput, type ReportFinding, type Severity, type Suggestion } from '$lib/api';
   import { SEVERITIES } from '$lib/core/schema';
   import { noun } from '$lib/core/plural';
   import { createCopier } from '$lib/util/copier.svelte';
 
   interface Props {
     name: string;
+    /** A finding to start the form with (e.g. from a found step); cleared once used. */
+    draft: FindingInput | null;
     onopen: (path: string) => void;
-    /** A technique note was written (the tree and index refresh). */
+    /** A note was written (the tree and index refresh). */
     onchanged: () => void;
   }
-  let { name, onopen, onchanged }: Props = $props();
+  let { name, draft = $bindable(), onopen, onchanged }: Props = $props();
+
+  const EMPTY: FindingInput = { title: '', severity: null, control: '', technique: null, source: null, evidence: '' };
+  const KIND: Record<Suggestion['kind'], string> = { lead: 'Lead', step: 'Step found', technique: 'Technique' };
 
   let data = $state<BoxFindings | null>(null);
   let error = $state<string | null>(null);
-  /** The technique whose form is open, and its fields. */
-  let editing = $state<string | null>(null);
-  let finding = $state('');
-  let control = $state('');
-  let severity = $state<Severity | ''>('');
+  /** The open form: a new finding (index null) or the one being edited. */
+  let form = $state<{ index: number | null; value: FindingInput } | null>(null);
   let busy = $state(false);
+  /** The technique whose mapping form is open (under "Techniques without a finding"). */
+  let mapping = $state<{ path: string; finding: string; control: string; severity: Severity | '' } | null>(null);
   const copier = createCopier();
 
   async function load(box: string) {
@@ -39,21 +43,32 @@
   $effect(() => {
     void load(name);
   });
-
-  function edit(path: string, f = '', c = '', s: Severity | null = null) {
-    if (editing === path) {
-      editing = null;
-      return;
+  // A finding handed over from elsewhere opens the form once.
+  $effect(() => {
+    if (draft) {
+      form = { index: null, value: { ...draft } };
+      draft = null;
     }
-    [editing, finding, control, severity] = [path, f, c, s ?? ''];
+  });
+
+  function add(from?: Suggestion) {
+    form = {
+      index: null,
+      value: from
+        ? { title: from.title, severity: from.severity, control: from.control, technique: from.technique, source: from.source, evidence: from.evidence }
+        : { ...EMPTY },
+    };
   }
 
-  async function save(path: string) {
+  function edit(f: ReportFinding) {
+    form = { index: f.index, value: { title: f.title, severity: f.severity, control: f.control, technique: f.technique, source: f.source, evidence: f.evidence } };
+  }
+
+  async function run(op: () => Promise<void>) {
     if (busy) return;
     busy = true;
     try {
-      await api.setFinding(path, finding, control, severity || null);
-      editing = null;
+      await op();
       onchanged();
       await load(name);
     } catch (e) {
@@ -63,99 +78,155 @@
     }
   }
 
+  const save = () =>
+    run(async () => {
+      if (!form) return;
+      await api.saveFinding(name, form.index, form.value);
+      form = null;
+    });
+  const remove = (index: number) =>
+    run(async () => {
+      await api.deleteFinding(name, index);
+      form = null;
+    });
+  const saveMapping = () =>
+    run(async () => {
+      if (!mapping) return;
+      await api.setFinding(mapping.path, mapping.finding, mapping.control, mapping.severity || null);
+      mapping = null;
+    });
+
   const label = (s: Severity | null) => SEVERITIES.find((x) => x.id === s)?.label ?? 'Unrated';
 </script>
 
-{#snippet evidence(list: Evidence[])}
-  {#if list.length}
-    <ul class="evidence">
-      {#each list as e (e.path)}
-        <li>
-          <button class="link" onclick={() => onopen(e.path)}>{e.title}</button>
-          <code>{e.line}</code>
-        </li>
-      {/each}
-    </ul>
-  {/if}
-{/snippet}
-
-{#snippet form(path: string)}
-  <div class="form">
-    <label class="wide">Finding <input bind:value={finding} maxlength="120" placeholder="e.g. Password reuse across services" /></label>
-    <label>Control <input bind:value={control} maxlength="60" placeholder="e.g. IA-5 Authenticator Management" /></label>
-    <label>
-      Severity
-      <select bind:value={severity}>
-        <option value="">Unrated</option>
-        {#each SEVERITIES as s (s.id)}<option value={s.id}>{s.label}</option>{/each}
-      </select>
-    </label>
-    <div class="actions">
-      <button class="ghost" onclick={() => (editing = null)}>Cancel</button>
-      <button class="primary" disabled={busy} onclick={() => save(path)}>{finding.trim() ? 'Save' : 'Clear mapping'}</button>
+{#snippet editor()}
+  {#if form}
+    {@const v = form.value}
+    <div class="form" role="group" aria-label={form.index === null ? 'New finding' : 'Edit finding'}>
+      <label class="wide">Finding <input bind:value={v.title} maxlength="120" placeholder="What's wrong, in a few words: e.g. Password reused across services" /></label>
+      <label>
+        Severity
+        <select bind:value={v.severity}>
+          <option value={null}>Unrated</option>
+          {#each SEVERITIES as s (s.id)}<option value={s.id}>{s.label}</option>{/each}
+        </select>
+      </label>
+      <label>Control <input bind:value={v.control} maxlength="60" placeholder="e.g. IA-5 Authenticator Management" /></label>
+      <label>
+        Technique
+        <input bind:value={v.technique} maxlength="120" list="finding-techniques" placeholder="optional" />
+      </label>
+      <label class="wide">Evidence <textarea bind:value={v.evidence} rows="4" placeholder="What you saw and where: enough for someone to reproduce it"></textarea></label>
+      <div class="actions">
+        {#if form.index !== null}
+          <button class="ghost delete" disabled={busy} onclick={() => remove(form!.index!)}>Delete</button>
+        {/if}
+        <span class="spacer"></span>
+        <button class="ghost" onclick={() => (form = null)}>Cancel</button>
+        <button class="primary" disabled={busy || !v.title.trim()} onclick={save}>{form.index === null ? 'Add to report' : 'Save'}</button>
+      </div>
     </div>
-  </div>
+  {/if}
 {/snippet}
 
 <div class="findings">
   <header>
     <h1>Findings <small>{name}</small></h1>
     {#if data?.findings.length}
-      <button class="secondary" onclick={() => copier.copy('md', data!.markdown)}>
-        {copier.is('md') ? 'Copied' : 'Copy as markdown'}
-      </button>
+      <button class="secondary" onclick={() => copier.copy('md', data!.markdown)}>{copier.is('md') ? 'Copied' : 'Copy report'}</button>
     {/if}
+    <button class="primary" onclick={() => add()}>+ Add finding</button>
   </header>
   <p class="muted intro">
-    From the techniques this box's notes link to. A technique note says which finding it is with <code>finding:</code>,
-    <code>control:</code> and <code>severity:</code> in its frontmatter, or map it below.
+    Your report for this box: what's wrong, how serious it is and the control it breaks. Kept in
+    <button class="link" onclick={() => data && onopen(data.path)}>findings.md</button>, so you can also edit it by hand.
   </p>
 
-  {#if error}
-    <p class="error">{error}</p>
-  {/if}
+  {#if error}<p class="error">{error}</p>{/if}
+
+  {#if form?.index === null}{@render editor()}{/if}
 
   {#if data}
-    {#if data.findings.length === 0 && data.unmapped.length === 0}
-      <p class="muted">No technique linked from this box yet. Write <code>[[Password reuse]]</code> in a note, then map it to a finding here.</p>
+    {#if data.findings.length === 0 && !form}
+      <p class="empty">
+        No findings yet. Add one, or pick something you already recorded{data.suggestions.length ? ' below' : ': log a lead (Ctrl+L) or mark a step found'}.
+      </p>
     {/if}
 
-    {#if data.findings.length}
-      <ol class="list">
-        {#each data.findings as f (f.techniquePath)}
-          <li class="finding">
+    <ol class="list">
+      {#each data.findings as f (f.index)}
+        <li class="card">
+          {#if form?.index === f.index}
+            {@render editor()}
+          {:else}
             <div class="head">
               <span class="sev {f.severity ?? 'none'}">{label(f.severity)}</span>
               <h2>{f.title}</h2>
-              <button class="link small" onclick={() => edit(f.techniquePath, f.title, f.control, f.severity)}>Edit</button>
+              <button class="link small" onclick={() => edit(f)}>Edit</button>
             </div>
-            <dl>
-              {#if f.control}<dt>Control</dt><dd>{f.control}</dd>{/if}
-              <dt>Technique</dt>
-              <dd><button class="link" onclick={() => onopen(f.techniquePath)}>{f.technique}</button></dd>
-            </dl>
-            {@render evidence(f.evidence)}
-            {#if editing === f.techniquePath}{@render form(f.techniquePath)}{/if}
-          </li>
-        {/each}
-      </ol>
-    {/if}
+            {#if f.control || f.technique}
+              <p class="meta">
+                {#if f.control}<span>{f.control}</span>{/if}
+                {#if f.technique}<button class="link" onclick={() => onopen(`techniques/${f.technique}.md`)}>{f.technique}</button>{/if}
+              </p>
+            {/if}
+            {#if f.evidence}<p class="evidence">{f.evidence}</p>{/if}
+          {/if}
+        </li>
+      {/each}
+    </ol>
 
-    {#if data.unmapped.length}
-      <h3>Not mapped yet <small>{data.unmapped.length} {noun(data.unmapped.length, 'technique')}</small></h3>
+    {#if data.suggestions.length}
+      <h3>Ready to report <small>{data.suggestions.length} from what you recorded</small></h3>
       <ul class="list">
-        {#each data.unmapped as u (u.path)}
-          <li class="finding unmapped">
-            <div class="head">
-              <button class="link title" onclick={() => onopen(u.path)}>{u.title}</button>
-              <button class="link small" aria-expanded={editing === u.path} onclick={() => edit(u.path)}>+ Map to a finding</button>
+        {#each data.suggestions as s (`${s.kind}|${s.source ?? s.technique}`)}
+          <li class="suggestion">
+            <span class="kind">{KIND[s.kind]}</span>
+            <div class="what">
+              <p>{s.title || s.evidence}</p>
+              <small>{s.context}</small>
             </div>
-            {@render evidence(u.evidence)}
-            {#if editing === u.path}{@render form(u.path)}{/if}
+            <button class="secondary" onclick={() => add(s)}>Add to report</button>
           </li>
         {/each}
       </ul>
     {/if}
+
+    {#if data.unmapped.length}
+      <details class="unmapped">
+        <summary>Techniques without a finding <small>{data.unmapped.length} {noun(data.unmapped.length, 'technique')} this box used</small></summary>
+        <p class="muted">Say which finding a technique represents once, and every box that uses it gets the suggestion.</p>
+        <ul>
+          {#each data.unmapped as u (u.path)}
+            <li>
+              <button class="link" onclick={() => onopen(u.path)}>{u.title}</button>
+              <button class="link small" onclick={() => (mapping = mapping?.path === u.path ? null : { path: u.path, finding: '', control: '', severity: '' })}>Map</button>
+              {#if mapping?.path === u.path}
+                <div class="form compact">
+                  <label class="wide">Finding <input bind:value={mapping.finding} maxlength="120" /></label>
+                  <label>Control <input bind:value={mapping.control} maxlength="60" /></label>
+                  <label>
+                    Severity
+                    <select bind:value={mapping.severity}>
+                      <option value="">Unrated</option>
+                      {#each SEVERITIES as s (s.id)}<option value={s.id}>{s.label}</option>{/each}
+                    </select>
+                  </label>
+                  <div class="actions">
+                    <span class="spacer"></span>
+                    <button class="primary" disabled={busy || !mapping.finding.trim()} onclick={saveMapping}>Save</button>
+                  </div>
+                </div>
+              {/if}
+            </li>
+          {/each}
+        </ul>
+      </details>
+    {/if}
+
+    <datalist id="finding-techniques">
+      {#each data.techniques as t (t)}<option value={t}></option>{/each}
+    </datalist>
   {:else if !error}
     <p class="muted">Loading…</p>
   {/if}
@@ -171,8 +242,9 @@
   }
   header {
     display: flex;
-    gap: 12px;
+    gap: 10px;
     align-items: center;
+    max-width: 760px;
   }
   h1 {
     flex: 1;
@@ -186,18 +258,23 @@
     color: var(--muted);
     font-size: 13px;
     font-weight: 400;
+    letter-spacing: 0;
+    text-transform: none;
   }
   .intro {
-    max-width: 720px;
+    max-width: 760px;
     margin: 6px 0 16px;
     line-height: 1.5;
   }
-  .muted {
+  .muted,
+  .empty {
     color: var(--muted);
   }
-  code {
-    font-family: var(--font-mono);
-    font-size: 12px;
+  .empty {
+    max-width: 760px;
+    padding: 14px 16px;
+    border: 1px dashed var(--border);
+    border-radius: 6px;
   }
   .list {
     max-width: 760px;
@@ -205,7 +282,7 @@
     padding: 0;
     list-style: none;
   }
-  .finding {
+  .card {
     margin-bottom: 10px;
     padding: 12px 14px;
     border: 1px solid var(--border);
@@ -225,19 +302,12 @@
     overflow-wrap: anywhere;
   }
   h3 {
-    margin: 22px 0 8px;
-    color: var(--muted);
-    font-size: 11.5px;
-    font-weight: 600;
-    letter-spacing: 0.6px;
-    text-transform: uppercase;
+    max-width: 760px;
+    margin: 24px 0 8px;
+    color: var(--fg-strong);
+    font-size: 14px;
   }
-  h3 small {
-    font-size: 11.5px;
-    letter-spacing: 0;
-    text-transform: none;
-  }
-  /* The label carries the meaning; the border only groups. */
+  /* The label carries the meaning; colour only groups. */
   .sev {
     flex-shrink: 0;
     min-width: 64px;
@@ -261,39 +331,74 @@
   .sev.none {
     color: var(--muted);
   }
-  dl {
-    display: grid;
-    grid-template-columns: auto 1fr;
-    gap: 3px 12px;
-    margin: 8px 0 0;
-  }
-  dt {
+  .meta {
+    display: flex;
+    gap: 14px;
+    margin: 6px 0 0;
     color: var(--muted);
-  }
-  dd {
-    margin: 0;
-    overflow-wrap: anywhere;
   }
   .evidence {
     margin: 8px 0 0;
-    padding: 8px 0 0;
-    border-top: 1px solid var(--border);
-    list-style: none;
+    color: var(--fg);
+    line-height: 1.5;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
   }
-  .evidence li {
+  .suggestion {
     display: flex;
-    gap: 10px;
-    align-items: baseline;
-    padding: 1px 0;
+    gap: 12px;
+    align-items: center;
+    padding: 8px 0;
+    border-top: 1px solid var(--border);
   }
-  .evidence code {
-    overflow: hidden;
+  .suggestion:first-child {
+    border-top: 0;
+  }
+  .kind {
+    flex-shrink: 0;
+    width: 76px;
     color: var(--muted);
+    font-size: 11.5px;
+  }
+  .what {
+    flex: 1;
+    min-width: 0;
+  }
+  .what p {
+    overflow: hidden;
+    margin: 0;
+    color: var(--fg);
     white-space: nowrap;
     text-overflow: ellipsis;
   }
-  .unmapped .head {
-    justify-content: space-between;
+  .what small {
+    color: var(--muted);
+    font-size: 11.5px;
+  }
+  .unmapped {
+    max-width: 760px;
+    margin-top: 24px;
+  }
+  .unmapped summary {
+    color: var(--fg-strong);
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .unmapped summary small {
+    margin-left: 6px;
+    color: var(--muted);
+    font-weight: 400;
+  }
+  .unmapped ul {
+    margin: 6px 0 0;
+    padding: 0;
+    list-style: none;
+  }
+  .unmapped li {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    padding: 4px 0;
   }
   .link {
     padding: 0;
@@ -307,21 +412,32 @@
   .link:hover {
     text-decoration: underline;
   }
-  .link.title {
-    color: var(--fg-strong);
-    font-weight: 600;
-  }
   .link.small {
     flex-shrink: 0;
     font-size: 12px;
   }
   .form {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) 140px;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 8px 10px;
-    margin-top: 10px;
+    max-width: 760px;
+    margin: 0 0 12px;
+    padding: 12px 14px;
+    border: 1px solid var(--accent-dim);
+    border-radius: 6px;
+    background: var(--panel);
   }
-  .form .wide {
+  .card .form {
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+  .form.compact {
+    flex-basis: 100%;
+    margin: 4px 0 8px;
+  }
+  .form .wide,
+  .form .actions {
     grid-column: 1 / -1;
   }
   label {
@@ -332,7 +448,8 @@
     font-size: 11.5px;
   }
   input,
-  select {
+  select,
+  textarea {
     padding: 6px 9px;
     border: 1px solid var(--border);
     border-radius: 5px;
@@ -341,15 +458,25 @@
     font: inherit;
     font-size: 13px;
   }
+  textarea {
+    resize: vertical;
+    line-height: 1.5;
+  }
   .actions {
     display: flex;
-    grid-column: 1 / -1;
     gap: 8px;
-    justify-content: flex-end;
+    align-items: center;
+  }
+  .spacer {
+    flex: 1;
   }
   .primary,
-  .ghost {
+  .ghost,
+  .secondary {
     padding: 5px 14px;
+  }
+  .delete:hover {
+    color: var(--danger);
   }
   .error {
     color: var(--danger);

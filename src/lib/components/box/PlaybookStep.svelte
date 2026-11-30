@@ -12,12 +12,14 @@
     playbook: PlaybookView;
     onstate: (step: StepView, state: StepState) => void;
     onfound: (step: StepView) => void;
+    /** Open the box's report with a finding prefilled from this step. */
+    onreport: (playbook: PlaybookView, step: StepView) => void;
     onsavecmd: (playbook: PlaybookView, step: StepView, cmd: string) => Promise<boolean>;
     onhint: (step: StepView) => void;
     onopenref: (id: string) => void;
   }
 
-  let { step, playbook, onstate, onfound, onsavecmd, onhint, onopenref }: Props = $props();
+  let { step, playbook, onstate, onfound, onreport, onsavecmd, onhint, onopenref }: Props = $props();
 
   /** What each rung is, in ladder order; the command is always the last. */
   const RUNGS = ['Ask yourself', 'Direction', 'Concept and tool'];
@@ -108,12 +110,28 @@
 
   <div class="states">
     <button class:on={step.state === 'done'} onclick={() => setState('done')}>✓ Done</button>
-    <button class:on={step.state === 'found'} onclick={() => setState('found')} title="Mark and log a finding">★ Found something</button>
+    <button class:on={step.state === 'found'} onclick={() => setState('found')} title="Mark it and log a lead">★ Found something</button>
     <button class:on={step.state === 'skipped'} onclick={() => setState('skipped')}>– Skip</button>
   </div>
+  {#if step.state === 'found'}
+    <button class="report" onclick={() => onreport(playbook, step)}>Report as a finding →</button>
+  {/if}
 </div>
 
 <style>
+  .report {
+    margin-top: 6px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--accent);
+    font: inherit;
+    font-size: 12px;
+    cursor: pointer;
+  }
+  .report:hover {
+    text-decoration: underline;
+  }
   /* Step buttons are small; the panel background shows through. */
   .ghost,
   .secondary {

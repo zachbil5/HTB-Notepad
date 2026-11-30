@@ -78,7 +78,7 @@ export interface LootTally {
 
 export interface TimelineTally {
   entries: number;
-  findings: number;
+  leads: number;
   deadEnds: number;
 }
 
@@ -470,33 +470,56 @@ export interface Graded {
   interval: number;
 }
 
-/** The findings lens (DESIGN §5.12). */
-export interface Evidence {
-  path: string;
-  title: string;
-  /** The line that links the technique (plain text). */
-  line: string;
-}
-
-export interface Finding {
+/** The findings lens (DESIGN §5.12, §5.14). A finding in the box's findings.md. */
+export interface ReportFinding {
+  /** Its place in the file, for editing or deleting it. */
+  index: number;
   title: string;
   severity: Severity | null;
   control: string;
-  technique: string;
-  techniquePath: string;
-  evidence: Evidence[];
+  /** A technique note's name. */
+  technique: string | null;
+  /** Where it came from (`lead <time>`, `step <key>`). */
+  source: string | null;
+  evidence: string;
+}
+
+/** Something already recorded that could become a finding. */
+export interface Suggestion {
+  kind: 'technique' | 'lead' | 'step';
+  title: string;
+  severity: Severity | null;
+  control: string;
+  technique: string | null;
+  source: string | null;
+  evidence: string;
+  context: string;
 }
 
 export interface Unmapped {
   path: string;
   title: string;
-  evidence: Evidence[];
 }
 
 export interface BoxFindings {
   name: string;
-  findings: Finding[];
+  /** The box's findings.md. */
+  path: string;
+  findings: ReportFinding[];
+  suggestions: Suggestion[];
   unmapped: Unmapped[];
-  /** The report as markdown: names notes, never quotes them. */
+  /** Technique names the box links to. */
+  techniques: string[];
+  /** The report as markdown, most severe first. */
   markdown: string;
+}
+
+/** What the Add/Edit finding form sends. */
+export interface FindingInput {
+  title: string;
+  severity: Severity | null;
+  control: string;
+  technique: string | null;
+  source: string | null;
+  evidence: string;
 }

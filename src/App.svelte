@@ -2,7 +2,7 @@
   // Layout and wiring. State and its loading live in src/lib/state/; this
   // file creates those objects, connects them and lays out the window.
   import { onMount } from 'svelte';
-  import { api, type Entry, type StepView } from '$lib/api';
+  import { api, type Entry, type PlaybookView, type StepView } from '$lib/api';
   import type { EntryAction } from '$lib/components/app/FileTree.svelte';
   import Editor from '$lib/components/editor/Editor.svelte';
   import Modal from '$lib/components/common/Modal.svelte';
@@ -90,10 +90,23 @@
     else if (action === 'delete') ui.confirmDelete(e.path, e.kind === 'file' ? 'note' : e.isBox ? 'box' : 'folder');
   }
 
+  /** "Report as a finding" on a found step: the box's report, form prefilled. */
+  function reportStep(p: PlaybookView, step: StepView) {
+    ui.findingDraft = {
+      title: '',
+      severity: null,
+      control: '',
+      technique: null,
+      source: `step ${step.key}`,
+      evidence: `Found while working through ${p.title}: ${step.ask}`,
+    };
+    void openView('findings');
+  }
+
   /** A playbook step marked "found": record it, then log what you found. */
   async function stepFound(step: StepView) {
     await guide.setStepState(step, 'found');
-    openLog({ kind: 'finding', text: `${step.ask}\n\n` });
+    openLog({ kind: 'lead', text: `${step.ask}\n\n` });
   }
 
   const commands = $derived(
@@ -227,7 +240,12 @@
       {/if}
 
       {#if ui.view === 'findings' && box}
-        <Findings name={box.meta.name} onopen={(p) => void ws.openNote(p)} onchanged={() => void ws.refresh()} />
+        <Findings
+          name={box.meta.name}
+          bind:draft={ui.findingDraft}
+          onopen={(p) => void ws.openNote(p)}
+          onchanged={() => void ws.refresh()}
+        />
       {:else if note}
         {#if !box}
           <div class="crumbs">
@@ -273,6 +291,7 @@
                   phase={box.meta.phase}
                   onstate={(s, state) => guide.setStepState(s, state)}
                   onfound={stepFound}
+                  onreport={reportStep}
                   onsavecmd={(p, s, cmd) => guide.saveCommand(p, s, cmd)}
                   onhint={(s) => guide.revealHint(s)}
                   onopenref={(id) => guide.openReference(id)}

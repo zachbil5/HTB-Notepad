@@ -32,14 +32,12 @@
 //! - `edit`: saving your own command into a step
 //! - `hints`: adding the starter hints to playbooks you already have
 //! - `promote`: retrospective lessons into playbook steps or hints
-//! - `lines`: inserting lines while keeping a file's bytes
 //! - `usage`: which playbooks a box worked through
 
 mod coverage;
 mod edit;
 mod guide;
 mod hints;
-mod lines;
 mod parse;
 mod progress;
 mod promote;
@@ -59,7 +57,7 @@ pub use hints::add_starter_hints;
 pub use parse::slug;
 pub use progress::{reveal_hint, set_step_state, StepState};
 pub use promote::{lessons, promote, Lessons};
-pub use usage::{usage, PlaybookUsage};
+pub use usage::{found_steps, usage, PlaybookUsage};
 #[cfg(test)]
 pub(crate) use parse::load_all;
 #[cfg(fuzzing)]

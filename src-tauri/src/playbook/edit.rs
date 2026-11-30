@@ -6,7 +6,7 @@ use crate::markdown;
 use crate::text::{is_deceptive, sanitize};
 use crate::vault::Vault;
 
-use super::lines::splice_lines;
+use crate::lines::splice_lines;
 use super::parse::load_all;
 
 const MAX_CMD_BYTES: usize = 4096;

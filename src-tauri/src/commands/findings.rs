@@ -1,27 +1,30 @@
-//! The findings lens (DESIGN §5.12): one box's findings, and mapping a
-//! technique note to the finding it represents.
-
-use std::collections::BTreeMap;
+//! The findings lens (DESIGN §5.12, §5.14): one box's report and
+//! suggestions, editing its findings, and mapping a technique note to the
+//! finding it represents.
 
 use tauri::State;
 
 use crate::error::Result;
-use crate::findings::{self, BoxFindings, Severity};
+use crate::findings::{self, BoxFindings, FindingInput, Severity};
 
 use super::state::AppState;
 
 #[tauri::command]
 pub async fn box_findings(state: State<'_, AppState>, name: String) -> Result<BoxFindings> {
     let vault = state.current()?;
-    let (techniques, links) = state.with_index(|i| {
-        let techniques = i.technique_usage()?;
-        let mut links = BTreeMap::new();
-        for t in techniques.iter().filter(|t| t.boxes.contains(&name)) {
-            links.insert(t.path.clone(), i.backlinks(&t.path)?);
-        }
-        Ok((techniques, links))
-    })?;
-    findings::box_findings(&vault, &name, &techniques, &links)
+    let techniques = state.with_index(|i| i.technique_usage())?;
+    findings::box_findings(&vault, &name, &techniques)
+}
+
+/// Add a finding to the box's report (`index` None) or replace one.
+#[tauri::command]
+pub async fn save_finding(state: State<'_, AppState>, name: String, index: Option<usize>, finding: FindingInput) -> Result<()> {
+    state.mutate(|v| findings::save(v, &name, index, &finding))
+}
+
+#[tauri::command]
+pub async fn delete_finding(state: State<'_, AppState>, name: String, index: usize) -> Result<()> {
+    state.mutate(|v| findings::delete(v, &name, index))
 }
 
 #[tauri::command]
