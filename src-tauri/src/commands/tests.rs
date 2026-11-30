@@ -101,6 +101,24 @@ fn api_types_match_rust_json() {
 - Check the upload path first
 ")).unwrap();
     let lessons = playbook::lessons(&v, "Lame").unwrap();
+    v.write_note("techniques/SUID.md", "---
+finding: Unnecessary SUID binary
+severity: high
+---
+# SUID
+").unwrap();
+    v.create_file("techniques/Unmapped.md", "# Unmapped
+").unwrap();
+    v.write_note("boxes/Lame/box.md", &(v.read_note("boxes/Lame/box.md").unwrap() + "
+[[Unmapped]]
+")).unwrap();
+    index.sync(&v).unwrap();
+    let t_usage = index.technique_usage().unwrap();
+    let mut t_links = std::collections::BTreeMap::new();
+    for t in &t_usage {
+        t_links.insert(t.path.clone(), index.backlinks(&t.path).unwrap());
+    }
+    let box_findings = crate::findings::box_findings(&v, "Lame", &t_usage, &t_links).unwrap();
     let drill = crate::drills::overview(&v, "2026-11-29");
     let cards = crate::drills::session(&v, crate::drills::DECK_PORTS, "2026-11-29").unwrap();
     let graded = crate::drills::grade(&v, &cards[0].id, crate::drills::Grade::Good, "2026-11-29").unwrap();
@@ -168,6 +186,10 @@ fn api_types_match_rust_json() {
         ("Card", j(&cards[0])),
         ("Field", j(&cards[0].back[0])),
         ("Graded", j(&graded)),
+        ("BoxFindings", j(&box_findings)),
+        ("Finding", j(&box_findings.findings[0])),
+        ("Evidence", j(&box_findings.findings[0].evidence[0])),
+        ("Unmapped", j(&box_findings.unmapped[0])),
         ("ExportPreview", j(&export)),
         ("InboxFile", j(&status.files[0])),
         ("InboxStatus", j(&status)),

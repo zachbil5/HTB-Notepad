@@ -10,6 +10,7 @@ mod drills;
 mod entries;
 mod error;
 mod export;
+mod findings;
 mod frontmatter;
 mod inbox;
 mod index;
@@ -129,6 +130,8 @@ pub fn run() {
             commands::drills::drill_overview,
             commands::drills::drill_session,
             commands::drills::grade_card,
+            commands::findings::box_findings,
+            commands::findings::set_finding,
             commands::guide::seed_playbooks,
             commands::guide::open_reference,
             commands::scan::pick_inbox,

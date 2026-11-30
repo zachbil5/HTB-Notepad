@@ -1,14 +1,18 @@
 <script lang="ts">
-  // Tabs for a box's notes (notes, timeline, loot, retro) and its services.
+  // Tabs for a box's notes (notes, timeline, loot, retro), its Findings
+  // view and its services.
   import type { BoxView } from '$lib/api';
 
   interface Props {
     box: BoxView;
     activePath: string | null;
     onopen: (path: string) => void;
+    /** The Findings view is showing. */
+    findingsOpen: boolean;
+    onfindings: () => void;
   }
 
-  let { box, activePath, onopen }: Props = $props();
+  let { box, activePath, onopen, findingsOpen, onfindings }: Props = $props();
 
   const tabs = $derived([
     { label: 'Notes', path: box.notes },
@@ -20,11 +24,12 @@
 
 <nav class="tabs">
   {#each tabs as t (t.path)}
-    <button class="tab" class:active={activePath === t.path} onclick={() => onopen(t.path)}>{t.label}</button>
+    <button class="tab" class:active={!findingsOpen && activePath === t.path} onclick={() => onopen(t.path)}>{t.label}</button>
   {/each}
+  <button class="tab" class:active={findingsOpen} title="Findings from the techniques this box used" onclick={onfindings}>Findings</button>
   {#if box.services.length}<span class="sep" aria-hidden="true"></span>{/if}
   {#each box.services as s (s.path)}
-    <button class="tab svc" class:active={activePath === s.path} title={s.banner || s.service} onclick={() => onopen(s.path)}>
+    <button class="tab svc" class:active={!findingsOpen && activePath === s.path} title={s.banner || s.service} onclick={() => onopen(s.path)}>
       <span class="port">{s.port}</span>{s.service}
     </button>
   {/each}

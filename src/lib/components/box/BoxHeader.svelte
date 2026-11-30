@@ -10,6 +10,8 @@
   interface Props {
     box: BoxView;
     activePath: string | null;
+    findingsOpen: boolean;
+    onfindings: () => void;
     onopen: (path: string) => void;
     onupdate: (patch: BoxPatch) => void;
     onedit: () => void;
@@ -28,6 +30,8 @@
   let {
     box,
     activePath,
+    findingsOpen,
+    onfindings,
     onopen,
     onupdate,
     onedit,
@@ -66,7 +70,7 @@
 
   <BoxChips meta={m} hostsCmd={box.hostsCmd} {onedit} />
   <PhaseStepper meta={m} {onupdate} />
-  <BoxTabs {box} {activePath} {onopen} />
+  <BoxTabs {box} {activePath} {onopen} {findingsOpen} {onfindings} />
 </section>
 
 <style>

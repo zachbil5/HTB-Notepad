@@ -281,6 +281,15 @@ Patterns get reused across boxes but rediscovered each time. The **Drill** view 
 - **The schedule** is the only thing written: `drills.md` at the vault root, created on the first grade, with `cards: { port-445-tcp: "2026-12-03 4" }` (due date and interval) in its frontmatter. It's an ordinary note: delete a line to reset a card, and anything you write in its body is kept. Unreadable entries make that card new again. Only cards that exist in a deck can be graded, so it never gains stray entries.
 - **Commands:** `drill_overview`, `drill_session`, `grade_card` (`commands/drills.rs`). Today's date is passed in from the clock, so every rule is tested with fixed dates.
 
+## 5.12 Learning layer: the findings lens (M6)
+
+Every technique you use on a box is also an audit finding someone would write up. The lens makes that link explicit, so each box doubles as a short pentest report.
+
+- **Mapping:** a technique note can say which finding it represents with three optional frontmatter fields: `finding:` (one line, at most 120 characters), `control:` (free text such as `IA-5 Authenticator Management`, so NIST, ISO 27001 or CIS references all work; at most 60) and `severity:` (critical, high, medium, low or info; anything else is unrated). New technique notes get the empty fields from `templates/technique.md`.
+- **The Findings tab** on a box opens its Findings view in the main pane: the findings of every technique its notes link to, most severe first (unrated last), each with its control, the technique, and the box notes that link it with the linking line. Techniques linked but not mapped are listed under **Not mapped yet** with **+ Map to a finding**; mapped ones have **Edit**. The form writes only those three fields into the technique note (`findings::set_mapping`, command `set_finding`); clearing the finding clears all three. Only notes directly in `techniques/` can be mapped.
+- **Copy as markdown** copies the report: numbered findings with severity, control, technique and the names of the notes that show it. It names notes but never quotes their lines, because a linking line can hold loot.
+- **Where it lives:** `findings.rs` compiles the list from the link index's technique usage and backlinks, passed in (command `box_findings`), so it's tested without an index. The severity list is in `schema.ts` and checked by `schema_matches_frontend`.
+
 ## 6. Security plan
 
 ### 6.1 Threat model
@@ -393,6 +402,7 @@ Take VM snapshots (Parrot or Kali) before each box, use a host-only network plus
 | Adding a service by hand (cleaning, refusing duplicates) | `src-tauri/src/services.rs` (`add`); the pick list in `src/lib/core/services.ts` |
 | Promoting retrospective lessons (only the box's own, never twice, insert-only) | `src-tauri/src/playbook/promote.rs`, lessons read in `boxes/retro.rs` |
 | Recall drills: decks, sessions, the schedule file | `src-tauri/src/drills.rs` and `drills/` |
+| The findings lens: technique mapping and the per-box report | `src-tauri/src/findings.rs` |
 | What a box hasn't tried yet (coverage panel) | `src-tauri/src/playbook/coverage.rs` |
 | The vault-wide Summary rollup | `src-tauri/src/summary.rs`; the independence metric in `summary/independence.rs` |
 | IPC surface | `src-tauri/src/commands/` (one file per feature; shared state and the write lock in `commands/state.rs`) |
@@ -448,7 +458,7 @@ When you add a command, put it in the matching `commands/<feature>.rs` and add i
 - **M3 Knowledge (done):** masked loot view backed by markdown tables, wikilink follow/create/autocomplete, backlinks panel, SQLite FTS5 search, Ctrl+K palette.
 - **M4 Learning loop (done):** auto-filled retrospective on the Retro phase, Progress view with technique usage (since replaced by the Summary view), redacted retired-only writeup export.
 - **M5 Fun (done):** flag-capture decrypt/glitch, PWNED stamp, skippable boot screen, four themes and optional scanlines, settings dialog (Ctrl+,), respects reduced motion unless you opt in.
-- **M6 Learning layer (in progress):** graduated hints in playbook steps with counted reveals (done, §5.6); the independence metric in the Summary (done, §5.7); the per-box coverage panel (done, §5.8). Tier 1 complete. Retrospective lessons into playbooks (done, §5.10). Recall drills (done, §5.11).
+- **M6 Learning layer (in progress):** graduated hints in playbook steps with counted reveals (done, §5.6); the independence metric in the Summary (done, §5.7); the per-box coverage panel (done, §5.8). Tier 1 complete. Retrospective lessons into playbooks (done, §5.10). Recall drills (done, §5.11). The findings lens (done, §5.12).
 
 ## 9. Development
 

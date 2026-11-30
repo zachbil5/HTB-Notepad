@@ -56,6 +56,8 @@ fn schema_matches_frontend() {
     assert_eq!(ts_ids(schema, "DIFFICULTIES"), rust_ids(Difficulty::ALL, Difficulty::as_str));
     assert_eq!(ts_ids(schema, "PROFILES"), rust_ids(Profile::ALL, Profile::as_str));
     assert_eq!(ts_ids(schema, "LOG_KINDS"), rust_ids(LogKind::ALL, LogKind::as_str));
+    let sev = crate::findings::Severity::ALL;
+    assert_eq!(ts_ids(schema, "SEVERITIES"), rust_ids(sev, crate::findings::Severity::as_str));
 
     let paths = include_str!("../../../src/lib/core/paths.ts");
     assert_eq!(ts_const(paths, "BOXES_DIR"), BOXES_DIR);

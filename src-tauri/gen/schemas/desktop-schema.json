@@ -369,6 +369,12 @@
           "markdownDescription": "Enables the backlinks command without any pre-configured scope."
         },
         {
+          "description": "Enables the box_findings command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-box-findings",
+          "markdownDescription": "Enables the box_findings command without any pre-configured scope."
+        },
+        {
           "description": "Enables the box_usage command without any pre-configured scope.",
           "type": "string",
           "const": "allow-box-usage",
@@ -567,6 +573,12 @@
           "markdownDescription": "Enables the seed_playbooks command without any pre-configured scope."
         },
         {
+          "description": "Enables the set_finding command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-set-finding",
+          "markdownDescription": "Enables the set_finding command without any pre-configured scope."
+        },
+        {
           "description": "Enables the set_step_command command without any pre-configured scope.",
           "type": "string",
           "const": "allow-set-step-command",
@@ -619,6 +631,12 @@
           "type": "string",
           "const": "deny-backlinks",
           "markdownDescription": "Denies the backlinks command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the box_findings command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-box-findings",
+          "markdownDescription": "Denies the box_findings command without any pre-configured scope."
         },
         {
           "description": "Denies the box_usage command without any pre-configured scope.",
@@ -817,6 +835,12 @@
           "type": "string",
           "const": "deny-seed-playbooks",
           "markdownDescription": "Denies the seed_playbooks command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the set_finding command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-set-finding",
+          "markdownDescription": "Denies the set_finding command without any pre-configured scope."
         },
         {
           "description": "Denies the set_step_command command without any pre-configured scope.",

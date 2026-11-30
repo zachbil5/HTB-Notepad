@@ -1,3 +1,8 @@
+---
+finding:
+control:
+severity:
+---
 # {{NAME}}
 
 ## What it is

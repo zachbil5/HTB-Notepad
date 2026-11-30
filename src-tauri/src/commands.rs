@@ -6,6 +6,7 @@
 pub mod boxes;
 pub mod drills;
 pub mod export;
+pub mod findings;
 pub mod guide;
 pub mod loot;
 pub mod summary;

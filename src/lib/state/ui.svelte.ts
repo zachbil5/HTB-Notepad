@@ -18,7 +18,7 @@ export type Dialog =
   | 'settings';
 
 /** What fills the main pane. */
-export type MainView = 'note' | 'summary' | 'drill';
+export type MainView = 'note' | 'summary' | 'drill' | 'findings';
 
 /** What the delete dialog is about (its wording depends on it). */
 export type DeleteKind = 'box' | 'note' | 'folder';
@@ -37,8 +37,8 @@ export class Ui {
   /** The note or folder the delete-entry dialog asks about. */
   deleteTarget = $state<{ path: string; kind: DeleteKind } | null>(null);
 
-  /** What fills the main pane: the open note, the Summary or the Drill
-   *  view (opening any note goes back to 'note'). */
+  /** What fills the main pane: the open note, the Summary or Drill view,
+   *  or the open box's Findings (opening any note goes back to 'note'). */
   view = $state<MainView>('note');
   /** The box the box-info dialog shows. */
   infoBox = $state<string | null>(null);

@@ -30,6 +30,8 @@
     "allow-drill-overview",
     "allow-drill-session",
     "allow-grade-card",
+    "allow-box-findings",
+    "allow-set-finding",
     "allow-seed-playbooks",
     "allow-open-reference",
     "allow-pick-inbox",

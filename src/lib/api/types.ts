@@ -4,8 +4,8 @@ export type Entry =
   | { kind: 'dir'; name: string; path: string; isBox: boolean; children: Entry[] }
   | { kind: 'file'; name: string; path: string };
 
-import type { Difficulty, LogKind, Os, Phase, Profile } from '$lib/core/schema';
-export type { Difficulty, LogKind, Os, Phase, Profile };
+import type { Difficulty, LogKind, Os, Phase, Profile, Severity } from '$lib/core/schema';
+export type { Difficulty, LogKind, Os, Phase, Profile, Severity };
 
 export interface BoxMeta {
   name: string;
@@ -468,4 +468,35 @@ export interface Drill {
 export interface Graded {
   due: string;
   interval: number;
+}
+
+/** The findings lens (DESIGN §5.12). */
+export interface Evidence {
+  path: string;
+  title: string;
+  /** The line that links the technique (plain text). */
+  line: string;
+}
+
+export interface Finding {
+  title: string;
+  severity: Severity | null;
+  control: string;
+  technique: string;
+  techniquePath: string;
+  evidence: Evidence[];
+}
+
+export interface Unmapped {
+  path: string;
+  title: string;
+  evidence: Evidence[];
+}
+
+export interface BoxFindings {
+  name: string;
+  findings: Finding[];
+  unmapped: Unmapped[];
+  /** The report as markdown: names notes, never quotes them. */
+  markdown: string;
 }

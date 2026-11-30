@@ -29,6 +29,8 @@ const ALLOWED = new Set([
   'drill_overview',
   'drill_session',
   'grade_card',
+  'box_findings',
+  'set_finding',
   'seed_playbooks',
   'open_reference',
   'pick_inbox',

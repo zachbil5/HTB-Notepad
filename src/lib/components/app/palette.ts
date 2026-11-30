@@ -18,6 +18,7 @@ export interface CommandContext {
   toggleSide: () => void;
   openSummary: () => void;
   openDrill: () => void;
+  openFindings: () => void;
   pickVault: () => void;
   seed: () => void;
   addHints: () => void;
@@ -74,6 +75,7 @@ export function paletteCommands(c: CommandContext): PaletteCommand[] {
     { id: 'edit-box', label: `Edit ${n} details`, run: () => c.open('edit-box') },
     { id: 'delete-box', label: `Delete ${n}…`, run: () => c.open('delete-box') },
     { id: 'export', label: `Export ${n} writeup`, run: () => c.open('export') },
+    { id: 'findings', label: `${n}: findings`, run: c.openFindings },
     ...(b.retro ? [{ id: 'retro', label: `${n}: retrospective`, run: () => c.openNote(b.retro!) }] : []),
     ...general,
   ];

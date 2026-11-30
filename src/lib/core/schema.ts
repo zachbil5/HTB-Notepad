@@ -39,12 +39,22 @@ export const LOG_KINDS = [
   { id: 'output', label: 'Output', hint: 'Pasted tool output (stored as a code block, escape codes stripped)' },
 ] as const;
 
+/** How serious a finding is, most severe first (findings.rs). */
+export const SEVERITIES = [
+  { id: 'critical', label: 'Critical' },
+  { id: 'high', label: 'High' },
+  { id: 'medium', label: 'Medium' },
+  { id: 'low', label: 'Low' },
+  { id: 'info', label: 'Info' },
+] as const;
+
 export type Phase = (typeof PHASES)[number]['id'];
 export type Milestone = NonNullable<Extract<(typeof PHASES)[number], { milestone: object }>['milestone']>['id'];
 export type Os = (typeof OSES)[number]['id'];
 export type Difficulty = (typeof DIFFICULTIES)[number]['id'];
 export type Profile = (typeof PROFILES)[number]['id'];
 export type LogKind = (typeof LOG_KINDS)[number]['id'];
+export type Severity = (typeof SEVERITIES)[number]['id'];
 
 /** Defaults for a new box. */
 export const DEFAULTS = { os: 'linux', difficulty: 'easy', profile: 'parrot' } as const satisfies {

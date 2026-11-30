@@ -4,6 +4,7 @@ import { invoke } from '@tauri-apps/api/core';
 import type {
   Backlink,
   BoxPatch,
+  BoxFindings,
   BoxView,
   Card,
   Drill,
@@ -25,6 +26,7 @@ import type {
   ScanPreview,
   ServiceSummary,
   SearchHit,
+  Severity,
   StepState,
   VaultInfo,
 } from './types';
@@ -64,6 +66,9 @@ export const api = {
   drillOverview: () => invoke<Drill>('drill_overview'),
   drillSession: (deck: string) => invoke<Card[]>('drill_session', { deck }),
   gradeCard: (id: string, grade: Grade) => invoke<Graded>('grade_card', { id, grade }),
+  boxFindings: (name: string) => invoke<BoxFindings>('box_findings', { name }),
+  setFinding: (path: string, finding: string, control: string, severity: Severity | null) =>
+    invoke<void>('set_finding', { path, finding, control, severity }),
   openReference: (id: string, name: string | null) => invoke<void>('open_reference', { id, name }),
   pickInbox: () => invoke<InboxStatus | null>('pick_inbox'),
   listInbox: () => invoke<InboxStatus>('list_inbox'),

@@ -16,6 +16,7 @@
   import CoveragePanel from '$lib/components/box/CoveragePanel.svelte';
   import AddService from '$lib/components/box/AddService.svelte';
   import RetroLessons from '$lib/components/box/RetroLessons.svelte';
+  import Findings from '$lib/components/box/Findings.svelte';
   import LootPanel from '$lib/components/box/LootPanel.svelte';
   import ExportDialog from '$lib/components/box/ExportDialog.svelte';
   import Backlinks from '$lib/components/app/Backlinks.svelte';
@@ -74,7 +75,7 @@
   }
 
   /** The Summary or Drill view in the main pane (pending edits are saved first). */
-  async function openView(view: 'summary' | 'drill') {
+  async function openView(view: 'summary' | 'drill' | 'findings') {
     await ws.flush();
     ui.view = view;
   }
@@ -108,6 +109,7 @@
       toggleSide: () => ui.toggleSide(),
       openSummary: () => void openSummary(),
       openDrill: () => void openView('drill'),
+      openFindings: () => void openView('findings'),
       pickVault: () => void ws.pickVault(),
       seed: () => void guide.seed(),
       addHints: () => void guide.addStarterHints(),
@@ -202,6 +204,8 @@
         <BoxHeader
           {box}
           activePath={note?.path ?? null}
+          findingsOpen={ui.view === 'findings'}
+          onfindings={() => openView('findings')}
           onopen={(p) => ws.openNote(p)}
           onupdate={(patch) => boxes.updateFromHeader(patch)}
           onedit={() => ui.open('edit-box')}
@@ -221,7 +225,9 @@
         </div>
       {/if}
 
-      {#if note}
+      {#if ui.view === 'findings' && box}
+        <Findings name={box.meta.name} onopen={(p) => void ws.openNote(p)} onchanged={() => void ws.refresh()} />
+      {:else if note}
         {#if !box}
           <div class="crumbs">
             <span>{note.path.replace(/\.md$/i, '')}</span>
