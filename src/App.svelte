@@ -14,6 +14,7 @@
   import ImportScan from '$lib/components/box/ImportScan.svelte';
   import PlaybookPanel from '$lib/components/box/PlaybookPanel.svelte';
   import CoveragePanel from '$lib/components/box/CoveragePanel.svelte';
+  import AddService from '$lib/components/box/AddService.svelte';
   import LootPanel from '$lib/components/box/LootPanel.svelte';
   import ExportDialog from '$lib/components/box/ExportDialog.svelte';
   import Backlinks from '$lib/components/app/Backlinks.svelte';
@@ -198,6 +199,7 @@
           ondelete={() => ui.open('delete-box')}
           onlog={() => openLog()}
           onimport={openImport}
+          onaddservice={() => ui.open('add-service')}
           onexport={() => ui.open('export')}
           inboxCount={inbox.count}
           guideOpen={ui.sideOpen}
@@ -344,6 +346,10 @@
   {:else if ui.dialog === 'log' && box}
     <Modal title="Log to {box.meta.name} timeline" width={640} onclose={() => ui.close()}>
       <QuickLog phase={box.meta.phase} initial={ui.logInitial} onsubmit={(k, t) => boxes.log(k, t)} oncancel={() => ui.close()} />
+    </Modal>
+  {:else if ui.dialog === 'add-service' && box}
+    <Modal title="Add a service to {box.meta.name}" width={620} onclose={() => ui.close()}>
+      <AddService existing={box.services} onadd={(port, proto, name) => boxes.addService(port, proto, name)} oncancel={() => ui.close()} />
     </Modal>
   {:else if ui.dialog === 'import' && box}
     <Modal title="Import scan into {box.meta.name}" width={680} onclose={closeImport}>

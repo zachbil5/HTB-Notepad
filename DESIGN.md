@@ -257,6 +257,13 @@ The third piece: when you're stuck, "found nothing" usually means "haven't enume
 - **Where it lives:** `playbook/coverage.rs` reads step progress already stored (service notes and box.md); nothing new is stored. It rides on the guide response (`get_guide` gains `coverage`), so it refreshes whenever the guide does (note change, step state, hint reveal, box edit) with no new IPC command. Which playbooks apply to a service or phase is one rule on `Playbook` (`applies_to_service`, `applies_to_phase`), shared with the guide.
 - **Untrusted data:** service names come from scans and are shown as plain text only. The panel's open/closed state is a per-viewer preference in localStorage, not vault data.
 
+## 5.9 Adding a service without a scan
+
+Not every service comes from nmap: a port found by hand, a UDP service the scan skipped, something behind a proxy. **＋ Service** in the box header (or Ctrl+K "Add a service") opens a searchable list of common services.
+
+- **The list** (`src/lib/core/services.ts`) uses nmap's service names, so the playbooks that match a scanned service match a hand-added one too; a test checks every name a starter playbook matches can be picked. Search matches name, port or description (`smb`, `445`, `database`), exact matches first. The form under the list is exactly what gets added: pick a row, change the port if it runs somewhere unusual, or type a port and name that isn't listed. Ports the box already has are marked.
+- **The note** (`services::add`, command `add_service`) is the same one an import creates (no banner), plus a timeline entry. Input is cleaned exactly like scan input (name lowercased to `[a-z0-9_-]`, protocol tcp/udp/sctp, port 1 to 65535), so a name can't reach outside the services folder. A port/protocol that already has a note is refused, never overwritten; a later scan of that port updates the note as usual.
+
 ## 6. Security plan
 
 ### 6.1 Threat model
@@ -366,6 +373,7 @@ Take VM snapshots (Parrot or Kali) before each box, use a host-only network plus
 | Deleting by moving to `.trash/` (no link following) | `src-tauri/src/vault/trash.rs` |
 | Which notes and folders the tree may delete | `src-tauri/src/entries.rs` |
 | What one box used (the info panel and the Summary's input) | `src-tauri/src/usage.rs`, with the counting in each module: `playbook/usage.rs`, `loot::tally`, `boxes::tally_timeline` |
+| Adding a service by hand (cleaning, refusing duplicates) | `src-tauri/src/services.rs` (`add`); the pick list in `src/lib/core/services.ts` |
 | What a box hasn't tried yet (coverage panel) | `src-tauri/src/playbook/coverage.rs` |
 | The vault-wide Summary rollup | `src-tauri/src/summary.rs`; the independence metric in `summary/independence.rs` |
 | IPC surface | `src-tauri/src/commands/` (one file per feature; shared state and the write lock in `commands/state.rs`) |

@@ -19,6 +19,7 @@
     "allow-append-timeline",
     "allow-preview-scan",
     "allow-import-scan",
+    "allow-add-service",
     "allow-get-guide",
     "allow-set-step-state",
     "allow-set-step-command",

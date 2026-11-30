@@ -145,6 +145,23 @@ export class BoxState {
   }
 
   /** After a scan import: new service notes, a timeline entry, maybe a new IP. */
+  /** Add a service by hand and open its note; resolves to an error message, or null. */
+  async addService(port: number, proto: string, service: string): Promise<string | null> {
+    const b = this.box;
+    if (!b) return 'Open a box first';
+    try {
+      const s = await this.ws.mutate(() => api.addService(b.meta.name, port, proto, service), [b.timeline]);
+      this.ui.close();
+      await this.ws.refresh();
+      await this.load(b.meta.name);
+      await this.ws.openNote(s.path);
+      this.ui.showFlash(`Added ${s.port}/${s.proto} ${s.service}`);
+      return null;
+    } catch (e) {
+      return errorMessage(e);
+    }
+  }
+
   async imported(r: ImportResult) {
     this.ui.close();
     if (!this.box) return;

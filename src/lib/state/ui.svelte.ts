@@ -12,6 +12,7 @@ export type Dialog =
   | 'box-info'
   | 'log'
   | 'import'
+  | 'add-service'
   | 'palette'
   | 'export'
   | 'settings';

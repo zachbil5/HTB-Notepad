@@ -18,6 +18,7 @@ const ALLOWED = new Set([
   'append_timeline',
   'preview_scan',
   'import_scan',
+  'add_service',
   'get_guide',
   'set_step_state',
   'set_step_command',

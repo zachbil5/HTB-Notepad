@@ -87,6 +87,13 @@ fn upsert(vault: &Vault, box_name: &str, existing: &[ServiceSummary], s: &Servic
         vault.write_note(&found.path, &format!("{}{}", frontmatter::serialize(&fm), body))?;
         return Ok(false);
     }
+    create_note(vault, box_name, s)?;
+    Ok(true)
+}
+
+/// A new service note: the scan fields, a heading and an empty Notes
+/// section. Returns its path.
+fn create_note(vault: &Vault, box_name: &str, s: &Service) -> Result<String> {
     let mut fm = Frontmatter::default();
     write_fields(&mut fm, s);
     let banner = s.banner();
@@ -104,7 +111,39 @@ fn upsert(vault: &Vault, box_name: &str, existing: &[ServiceSummary], s: &Servic
         path = format!("{dir}/{}-{}-{}.md", s.port, s.proto, s.service);
     }
     vault.create_file(&path, &doc)?;
-    Ok(true)
+    Ok(path)
+}
+
+fn ensure_services_dir(vault: &Vault, box_name: &str) -> Result<()> {
+    if !vault.dir_exists(&boxes::services_dir(box_name)) {
+        vault.create_folder(&format!("boxes/{box_name}"), "services")?;
+    }
+    Ok(())
+}
+
+/// Add a service by hand, without a scan (DESIGN §5.9): the same note an
+/// import would create, with no banner, and a timeline entry. Input is
+/// cleaned exactly like scan input; a port/protocol that already has a note
+/// is refused rather than overwritten.
+pub fn add(vault: &Vault, box_name: &str, port: u16, proto: &str, service: &str) -> Result<ServiceSummary> {
+    let bx = boxes::get(vault, box_name)?;
+    if port == 0 {
+        return Err(AppError::Rejected("port must be 1 to 65535".into()));
+    }
+    if service.trim().is_empty() {
+        return Err(AppError::Rejected("a service name is required".into()));
+    }
+    let raw = Service { port, proto: proto.into(), service: service.into(), product: String::new(), version: String::new(), extra: String::new() };
+    let s = scan::normalise(raw).ok_or_else(|| AppError::Rejected("protocol must be tcp, udp or sctp".into()))?;
+    let name = bx.meta.name.as_str();
+    if let Some(e) = list(vault, name).into_iter().find(|e| e.port == s.port && e.proto == s.proto) {
+        return Err(AppError::Exists(format!("{}/{} already has a note ({})", s.port, s.proto, e.service)));
+    }
+    ensure_services_dir(vault, name)?;
+    let path = create_note(vault, name, &s)?;
+    let text = format!("Added service `{}/{}` {} by hand.", s.port, s.proto, s.service);
+    boxes::append(vault, &bx.timeline, name, &boxes::entry(bx.meta.phase, "service", &text))?;
+    read(vault, &path).ok_or_else(|| AppError::Other(format!("{path}: written but not readable")))
 }
 
 /// Pick the host from a scan that belongs to this box.
@@ -145,10 +184,7 @@ pub fn import(vault: &Vault, box_name: &str, raw: &str, source: &str) -> Result<
         }
     }
 
-    let services_dir = boxes::services_dir(&bx.meta.name);
-    if !vault.dir_exists(&services_dir) {
-        vault.create_folder(&format!("boxes/{}", bx.meta.name), "services")?;
-    }
+    ensure_services_dir(vault, &bx.meta.name)?;
     let existing = list(vault, &bx.meta.name);
     let (mut created, mut updated) = (0, 0);
     for s in &host.services {
@@ -227,6 +263,45 @@ mod tests {
     }
 
     const SCAN: &str = "Nmap scan report for 10.10.10.3\n22/tcp open ssh OpenSSH 4.7p1\n80/tcp open http Apache 2.2\n";
+
+    #[test]
+    fn add_by_hand_makes_the_note_a_scan_would() {
+        let (_d, v) = setup("10.10.10.3");
+        // Cleaned like scan input: case, spaces and odd characters.
+        let s = add(&v, "Lame", 8080, "TCP", " HTTP Proxy ").unwrap();
+        assert_eq!((s.path.as_str(), s.port, s.proto.as_str(), s.service.as_str()), ("boxes/Lame/services/8080-http-proxy.md", 8080, "tcp", "http-proxy"));
+        let doc = v.read_note(&s.path).unwrap();
+        assert!(doc.contains("type: service") && doc.contains("# 8080/tcp · http-proxy"), "{doc}");
+        assert_eq!(list(&v, "Lame").len(), 1);
+        let tl = v.read_note("boxes/Lame/timeline.md").unwrap();
+        assert!(tl.contains("· service
+
+Added service `8080/tcp` http-proxy by hand."), "{tl}");
+
+        // UDP gets its own note; the same port/protocol is refused, not overwritten.
+        assert_eq!(add(&v, "Lame", 161, "udp", "snmp").unwrap().path, "boxes/Lame/services/161-udp-snmp.md");
+        assert!(matches!(add(&v, "Lame", 8080, "tcp", "other"), Err(AppError::Exists(_))));
+        assert!(v.read_note(&s.path).unwrap().contains("http-proxy"));
+        // A later scan of that port updates the hand-made note as usual.
+        let r = import(&v, "Lame", "Nmap scan report for 10.10.10.3
+8080/tcp open http-proxy Squid 4.10
+", "test").unwrap();
+        assert_eq!((r.created, r.updated), (0, 1));
+    }
+
+    #[test]
+    fn add_by_hand_refuses_bad_input() {
+        let (_d, v) = setup("10.10.10.3");
+        assert!(add(&v, "Lame", 0, "tcp", "http").is_err(), "port 0");
+        assert!(add(&v, "Lame", 80, "icmp", "http").is_err(), "protocol");
+        assert!(add(&v, "Lame", 80, "tcp", "   ").is_err(), "empty name");
+        assert!(add(&v, "Nope", 80, "tcp", "http").is_err(), "no such box");
+        assert!(add(&v, "../x", 80, "tcp", "http").is_err(), "bad box name");
+        // Path characters can't escape the services folder.
+        let s = add(&v, "Lame", 81, "tcp", "../../etc").unwrap();
+        assert_eq!(s.path, "boxes/Lame/services/81-etc.md");
+        assert!(list(&v, "Lame").iter().all(|s| s.path.starts_with("boxes/Lame/services/")));
+    }
 
     #[test]
     fn import_creates_then_updates() {

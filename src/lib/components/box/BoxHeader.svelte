@@ -17,6 +17,7 @@
     ondelete: () => void;
     onlog: () => void;
     onimport: () => void;
+    onaddservice: () => void;
     onexport: () => void;
     /** Importable files waiting in the shared-folder inbox. */
     inboxCount: number;
@@ -33,6 +34,7 @@
     ondelete,
     onlog,
     onimport,
+    onaddservice,
     onexport,
     inboxCount,
     guideOpen,
@@ -54,6 +56,7 @@
     <button class="btn" title="Import nmap output (Ctrl+I)" onclick={onimport}>
       ⇩ Import scan{#if inboxCount}<span class="badge-count">{inboxCount}</span>{/if}
     </button>
+    <button class="btn" title="Add a service without a scan" onclick={onaddservice}>＋ Service</button>
     <button class="btn" title="Log to timeline (Ctrl+L)" onclick={onlog}>✎ Log</button>
     <button class="btn" class:on={guideOpen} title="Toggle playbook panel (Ctrl+G)" onclick={ontoggleguide}>☰ Guide</button>
     <button class="btn" title="Export a redacted writeup (retired boxes only)" onclick={onexport}>⇪ Export</button>

@@ -18,6 +18,7 @@ import type {
   Summary,
   BoxUsage,
   ScanPreview,
+  ServiceSummary,
   SearchHit,
   StepState,
   VaultInfo,
@@ -42,6 +43,8 @@ export const api = {
     invoke<void>('append_timeline', { name, kind, text }),
   previewScan: (text: string) => invoke<ScanPreview>('preview_scan', { text }),
   importScan: (name: string, text: string) => invoke<ImportResult>('import_scan', { name, text }),
+  addService: (name: string, port: number, proto: string, service: string) =>
+    invoke<ServiceSummary>('add_service', { name, port, proto, service }),
   getGuide: (name: string, path: string) => invoke<Guide>('get_guide', { name, path }),
   setStepState: (path: string, key: string, stepState: StepState) =>
     invoke<void>('set_step_state', { path, key, stepState }),

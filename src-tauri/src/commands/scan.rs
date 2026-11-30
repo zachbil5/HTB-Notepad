@@ -1,4 +1,5 @@
-//! Scan import: pasted output and the VM shared-folder inbox (DESIGN §6.2).
+//! Services: scan import (pasted output and the VM shared-folder inbox,
+//! DESIGN §6.2) and adding one by hand (§5.9).
 
 use serde::Serialize;
 use tauri::{AppHandle, State};
@@ -8,7 +9,7 @@ use crate::config;
 use crate::error::{AppError, Result};
 use crate::inbox::{Inbox, InboxFile};
 use crate::scan::{self, ScanPreview};
-use crate::services::{self, ImportResult};
+use crate::services::{self, ImportResult, ServiceSummary};
 
 use super::state::{display_path, vault_root, AppState};
 
@@ -20,6 +21,12 @@ pub async fn preview_scan(text: String) -> Result<ScanPreview> {
 #[tauri::command]
 pub async fn import_scan(state: State<'_, AppState>, name: String, text: String) -> Result<ImportResult> {
     state.mutate(|v| services::import(v, &name, &text, "pasted output"))
+}
+
+/// Add a service note by hand, without a scan.
+#[tauri::command]
+pub async fn add_service(state: State<'_, AppState>, name: String, port: u16, proto: String, service: String) -> Result<ServiceSummary> {
+    state.mutate(|v| services::add(v, &name, port, &proto, &service))
 }
 
 #[derive(Serialize)]

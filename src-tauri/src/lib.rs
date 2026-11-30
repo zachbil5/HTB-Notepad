@@ -117,6 +117,7 @@ pub fn run() {
             commands::boxes::append_timeline,
             commands::scan::preview_scan,
             commands::scan::import_scan,
+            commands::scan::add_service,
             commands::guide::get_guide,
             commands::guide::set_step_state,
             commands::guide::set_step_command,

@@ -64,6 +64,7 @@ export function paletteCommands(c: CommandContext): PaletteCommand[] {
   const n = b.meta.name;
   return [
     { id: 'import', label: `Import scan into ${n}`, hint: 'Ctrl+I', run: c.importScan },
+    { id: 'add-service', label: `Add a service to ${n} (no scan)`, run: () => c.open('add-service') },
     { id: 'log', label: `Log to ${n} timeline`, hint: 'Ctrl+L', run: c.log },
     { id: 'notes', label: `${n}: notes`, run: () => c.openNote(b.notes) },
     { id: 'timeline', label: `${n}: timeline`, run: () => c.openNote(b.timeline) },
