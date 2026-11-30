@@ -362,10 +362,15 @@
 
 <style>
 
+  /* One row exactly the window's height: without minmax(0, …) the row grows
+     to fit its content and the body (overflow: hidden) clips the rest, so
+     panels stretched instead of scrolling. Each pane scrolls on its own. */
   .layout {
     display: grid;
     grid-template-columns: 260px 1fr;
+    grid-template-rows: minmax(0, 1fr);
     height: 100%;
+    overflow: hidden;
   }
 
   .main {
@@ -373,6 +378,7 @@
     flex-direction: column;
     min-width: 0;
     min-height: 0;
+    overflow: hidden;
   }
   .crumbs {
     display: flex;
@@ -445,6 +451,7 @@
   .side {
     width: 360px;
     flex-shrink: 0;
+    min-height: 0;
     overflow: auto;
     border-left: 1px solid var(--border);
     background: var(--panel);
@@ -452,6 +459,7 @@
   .editor-col {
     flex: 1;
     min-width: 0;
+    min-height: 0;
   }
   .editor-wrap {
     display: flex;

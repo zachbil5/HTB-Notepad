@@ -154,6 +154,7 @@
 <style>
   .summary {
     flex: 1;
+    min-height: 0;
     overflow: auto;
     padding: 18px 28px 40px;
     font-size: 13px;
