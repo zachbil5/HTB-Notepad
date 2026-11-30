@@ -84,14 +84,14 @@ Two highlights mean two different things, so they use two greens. The **open not
 Rows only report the action; `App.svelte` decides what it does. Section labels and icons are in `components/app/sections.ts`, and every icon is drawn by `components/common/Icon.svelte`.
 
 **The Summary view** fills the main pane (the Summary row, or Ctrl+K "Summary"); opening any note leaves it. It replaced the Progress dialog. It shows:
-- tiles: boxes, user and root owned, median and best time to user and root, findings and dead ends
-- independence: steps solved cold vs with hints, and hints revealed per box over time (§5.7)
+- tiles: boxes, user and root owned, median and best time to user and root, leads and dead ends
+- independence: steps solved cold vs with hints, and hints revealed per box over time once two boxes have data (§5.7)
+- then the table of every box with its owned times; everything below sits under **More stats**, collapsed until you open it (remembered), so the headline reads first (§5.15)
 - breakdowns by difficulty, OS and phase, every choice in its fixed order with zeros kept, so rows never move
 - techniques linked from boxes (most used first) and the ones not linked yet
 - playbooks used (boxes with marked steps, plus done/found/skipped)
 - the steps marked found most often, and the services seen on the most boxes
 - loot and timeline totals, as counts
-- a table of every box with its owned times
 
 All counting is in Rust: `summary.rs` rolls up each box's `box_usage`, and `summarize` is a pure function with its own tests. The view only lays it out. Each bar list is one series in the theme accent with the count printed beside it, so nothing is read from colour alone. It loads when opened and has a Refresh button.
 
@@ -249,7 +249,7 @@ The second piece: a visible answer to "am I needing less help?", built only from
 
 ## 5.8 Learning layer: the coverage panel (M6)
 
-The third piece: when you're stuck, "found nothing" usually means "haven't enumerated everything yet". The **Not tried yet** section at the top of the side panel shows the gap for the whole box, whatever note is open.
+The third piece: when you're stuck, "found nothing" usually means "haven't enumerated everything yet". The side panel's **Not tried** tab shows the gap for the whole box, whatever note is open.
 
 - **Services:** every service in port order with how many of its matching playbook steps are still todo (click the count for the questions), **no playbook** when none matches, or **all tried**. Clicking a service opens its note.
 - **Phases so far:** Recon up to the box's current phase (later phases aren't due yet), each with its phase playbooks' untried steps. An earlier phase with playbooks where no step was marked is flagged **skipped**.
@@ -266,7 +266,7 @@ Not every service comes from nmap: a port found by hand, a UDP service the scan 
 
 ## 5.10 Learning layer: retrospective lessons into playbooks (M6)
 
-The retrospective's **Playbook changes** section is where a box's lessons go; promoting one used to be copy-paste, so it rarely happened. With `retro.md` open, the side panel's **Lessons for your playbooks** lists each list item under that heading with **+ Add to playbook**: pick a playbook, then add it as **a new step** (appended at the end, with `why: From the <box> retrospective.`) or as **a hint on** one of its steps (after its existing hints; steps whose ladder is full aren't offered).
+The retrospective's **Playbook changes** section is where a box's lessons go; promoting one used to be copy-paste, so it rarely happened. With `retro.md` open, the side panel's **Lessons** tab lists each list item under that heading with **+ Add to playbook**: pick a playbook, then add it as **a new step** (appended at the end, with `why: From the <box> retrospective.`) or as **a hint on** one of its steps (after its existing hints; steps whose ladder is full aren't offered).
 
 - **What's a lesson:** `-`, `*`, `+` or numbered list items under `## Playbook changes`, cleaned to one line (at most 200 characters). Prose there is the template's prompt, not a lesson; code blocks and other sections are ignored (`boxes::playbook_changes`, pure).
 - **Already added** is worked out, not stored: a lesson that matches (ignoring case) a step question or hint in any playbook shows "✓ In <playbook>" and can't be added again. retro.md is never edited.
@@ -302,6 +302,15 @@ Every technique you use on a box is also an audit finding someone would write up
 - **Ready to report:** suggestions from what you already recorded, each added in one click with the form prefilled: your **leads** (newest first, up to 10), **steps marked found**, and **techniques** you linked whose notes say which finding they are (§5.12). A suggestion disappears once a finding comes from it (`source: lead <time>`, `source: step <key>`, or the same technique). **Report as a finding** on a found step in the guide opens the form directly. Techniques you linked without a mapping are under "Techniques without a finding", collapsed.
 - **Copy report** copies the report as markdown, most severe first, with each finding's control, technique and your evidence. It never quotes other notes.
 - **Commands:** `box_findings`, `save_finding`, `delete_finding` (and `set_finding` for technique mappings), in `findings.rs` and `findings/` (`report.rs`, `mapping.rs`).
+
+## 5.15 Calmer screens
+
+The box view and the Summary used to show everything at once. Now each shows what you need for the moment, and the rest is one click away.
+
+- **Box header:** **Import scan**, **Log** and **Guide** stay as buttons; **Add a service**, **Edit box details**, **Export writeup** and **Delete box…** are in the **⋯** menu (`common/Menu.svelte`: Esc, a click outside or choosing an item closes it; arrow keys move between items).
+- **Side panel tabs** (`box/SideTabs.svelte`): **Guide** (steps to do on this note), **Not tried** (untried steps on the box), **Lessons** (only while the retro is open; lessons not yet added) and **Links** (only when notes link here), one at a time, each with its count. The last tab is remembered per viewer (localStorage); if it isn't offered on a note, the Guide shows. Notes outside a box just show their links, as before.
+- **Guide:** only the playbook you're in is expanded: the one with the open step, else one you've started and not finished, else the first with steps to do. The others show their title, progress and a thin progress bar; the arrow opens or closes any of them (until you open another note).
+- **Summary:** headline tiles, the independence line and the boxes table first; breakdowns, techniques, playbooks, steps, services and loot under **More stats**.
 
 ## 6. Security plan
 

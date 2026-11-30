@@ -1,12 +1,19 @@
+<script lang="ts" module>
+  import type { Coverage as CoverageData } from '$lib/api';
+
+  /** Untried steps across services and phases (the tab's count). */
+  export const untriedCount = (c: CoverageData) =>
+    c.services.reduce((n, s) => n + s.tally.untried.length, 0) + c.phases.reduce((n, p) => n + p.tally.untried.length, 0);
+</script>
+
 <script lang="ts">
-  // "What haven't I tried?" at the top of the side panel (DESIGN §5.8): the
+  // "What haven't I tried?", the side panel's Not tried tab (DESIGN §5.8): the
   // box's services with untouched playbook steps or no playbook at all, and
   // the phases so far, flagging ones passed with nothing tried. Box data
   // (service names) is shown as plain text only. The counting is in Rust
   // (playbook/coverage.rs); this lays it out and reports clicks.
   import type { Coverage, Tally } from '$lib/api';
   import { PHASES } from '$lib/core/schema';
-  import { readFlag, writeFlag } from '$lib/state/storage';
 
   interface Props {
     coverage: Coverage;
@@ -14,21 +21,12 @@
   }
   let { coverage, onopen }: Props = $props();
 
-  const KEY = 'coverage-open';
-  let open = $state(readFlag(KEY, true));
-  function toggle() {
-    open = !open;
-    writeFlag(KEY, open);
-  }
-
   /** The service rows' expanded untried lists, by note path. */
   let expanded = $state<Record<string, boolean>>({});
 
   const phaseLabel = (id: string) => PHASES.find((p) => p.id === id)?.label ?? id;
   const noPlaybook = $derived(coverage.services.filter((s) => s.tally.playbooks === 0).length);
-  const untried = $derived(
-    coverage.services.reduce((n, s) => n + s.tally.untried.length, 0) + coverage.phases.reduce((n, p) => n + p.tally.untried.length, 0),
-  );
+  const untried = $derived(untriedCount(coverage));
   const skipped = $derived(coverage.phases.filter((p) => p.skipped).length);
   const summary = $derived(
     [
@@ -43,13 +41,8 @@
 </script>
 
 <section class="coverage" aria-label="Coverage">
-  <button class="head" aria-expanded={open} onclick={toggle}>
-    <span class="caret">{open ? '▾' : '▸'}</span>
-    <h2>Not tried yet</h2>
-    <span class="sum">{summary}</span>
-  </button>
+  <p class="sum">{summary}</p>
 
-  {#if open}
     {#if coverage.services.length === 0}
       <p class="muted">No services yet. Import a scan to see what's left to enumerate.</p>
     {:else}
@@ -99,45 +92,17 @@
         </li>
       {/each}
     </ul>
-  {/if}
 </section>
 
 <style>
   .coverage {
-    padding: 0 0 8px;
-    border-bottom: 1px solid var(--border);
+    padding: 0 0 10px;
     font-size: 13px;
   }
-  .head {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 2px 6px;
-    align-items: baseline;
-    width: 100%;
-    padding: 10px 14px 6px;
-    border: 0;
-    background: none;
-    color: inherit;
-    font: inherit;
-    text-align: left;
-    cursor: pointer;
-  }
-  .caret {
-    color: var(--muted);
-    font-size: 11px;
-  }
-  h2 {
-    margin: 0;
-    color: var(--fg-strong);
-    font-size: 13px;
-    font-weight: 600;
-  }
-  /* Its own line under the title: the side panel is narrow. */
   .sum {
-    flex-basis: 100%;
-    padding-left: 17px;
+    margin: 10px 14px 4px;
     color: var(--muted);
-    font-size: 11.5px;
+    font-size: 12px;
   }
   h3 {
     margin: 6px 14px 4px;

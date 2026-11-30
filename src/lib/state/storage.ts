@@ -17,3 +17,20 @@ export function writeFlag(key: string, value: boolean) {
     /* storage unavailable: the preference just isn't remembered */
   }
 }
+
+/** A short remembered choice (e.g. the side panel's tab); `fallback` when unset. */
+export function readText(key: string, fallback: string): string {
+  try {
+    return localStorage.getItem(key) ?? fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+export function writeText(key: string, value: string) {
+  try {
+    localStorage.setItem(key, value);
+  } catch {
+    /* storage unavailable: the preference just isn't remembered */
+  }
+}

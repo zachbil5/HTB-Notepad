@@ -26,6 +26,9 @@
       <span><b>{data.hinted}</b> needed hints</span>
       <span><b>{data.hints}</b> {noun(data.hints, 'hint')} revealed</span>
     </p>
+    {#if data.boxes.length < 2}
+      <p class="muted">The trend over time appears once two boxes have steps finished.</p>
+    {:else}
     <h3>Hints revealed per box <small>oldest first</small></h3>
     <ol>
       {#each data.boxes as b (b.name)}
@@ -36,6 +39,7 @@
         </li>
       {/each}
     </ol>
+    {/if}
   {/if}
 </section>
 
@@ -115,8 +119,12 @@
     white-space: nowrap;
     text-overflow: ellipsis;
   }
-  .empty {
+  .empty,
+  .muted {
     margin: 0;
     color: var(--muted);
+  }
+  .muted {
+    margin-top: 8px;
   }
 </style>

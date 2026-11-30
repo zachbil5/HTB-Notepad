@@ -1,8 +1,10 @@
 <script lang="ts">
   // The box header: title, badges and actions, then the target chips, the
-  // phase stepper and the note tabs.
+  // phase stepper and the note tabs. The everyday actions (import, log, the
+  // guide) are buttons; the rest sit in the "⋯" menu so the header stays calm.
   import type { BoxPatch, BoxView } from '$lib/api';
   import { fx } from '$lib/components/fx/prefs.svelte';
+  import Menu from '$lib/components/common/Menu.svelte';
   import BoxChips from './BoxChips.svelte';
   import BoxTabs from './BoxTabs.svelte';
   import PhaseStepper from './PhaseStepper.svelte';
@@ -60,12 +62,17 @@
     <button class="btn" title="Import nmap output (Ctrl+I)" onclick={onimport}>
       ⇩ Import scan{#if inboxCount}<span class="badge-count">{inboxCount}</span>{/if}
     </button>
-    <button class="btn" title="Add a service without a scan" onclick={onaddservice}>＋ Service</button>
     <button class="btn" title="Log to timeline (Ctrl+L)" onclick={onlog}>✎ Log</button>
-    <button class="btn" class:on={guideOpen} title="Toggle playbook panel (Ctrl+G)" onclick={ontoggleguide}>☰ Guide</button>
-    <button class="btn" title="Export a redacted writeup (retired boxes only)" onclick={onexport}>⇪ Export</button>
-    <button class="btn" title="Edit box details" onclick={onedit}>Edit</button>
-    <button class="btn delete" title="Delete this box (asks first)" onclick={ondelete}>Delete</button>
+    <button class="btn" class:on={guideOpen} title="Toggle the side panel (Ctrl+G)" onclick={ontoggleguide}>☰ Guide</button>
+    <Menu
+      label="More box actions"
+      items={[
+        { label: '＋ Add a service', title: 'Add a service without a scan', run: onaddservice },
+        { label: 'Edit box details', run: onedit },
+        { label: '⇪ Export writeup', title: 'A redacted writeup (retired boxes only)', run: onexport },
+        { label: 'Delete box…', title: 'Asks first', danger: true, run: ondelete },
+      ]}
+    />
   </div>
 
   <BoxChips meta={m} hostsCmd={box.hostsCmd} {onedit} />
@@ -132,10 +139,6 @@
   .btn.on {
     border-color: var(--accent-dim);
     color: var(--accent);
-  }
-  .btn.delete:hover {
-    border-color: var(--danger);
-    color: var(--danger);
   }
   .badge-count {
     margin-left: 6px;

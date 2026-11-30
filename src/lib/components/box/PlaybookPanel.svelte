@@ -1,6 +1,8 @@
 <script lang="ts">
   // The playbook guide in the side panel: the playbooks that match the open
-  // note, each a list of question steps. A step's details are in PlaybookStep.
+  // note, each a list of question steps. Only the playbook you're in is
+  // expanded; the others show their title and progress until you open them.
+  // A step's details are in PlaybookStep.
   import type { Guide, PlaybookView, StepState, StepView } from '$lib/api';
   import PlaybookStep from './PlaybookStep.svelte';
 
@@ -29,6 +31,23 @@
     open = open === s.key ? null : s.key;
   }
 
+  /** Playbooks opened or closed by hand on this note; the rest follow `current`. */
+  let manual = $state<Record<string, boolean>>({});
+  $effect(() => {
+    void guide.stateNote;
+    manual = {};
+  });
+  /** The playbook you're in: the open step's, else one you've started and
+   *  not finished, else the first with steps to do. */
+  const todo = (p: PlaybookView) => p.steps.some((s) => s.state === 'todo');
+  const current = $derived(
+    guide.playbooks.find((p) => p.steps.some((s) => s.key === open))?.id ??
+      guide.playbooks.find((p) => todo(p) && progress(p) > 0)?.id ??
+      guide.playbooks.find(todo)?.id ??
+      guide.playbooks[0]?.id,
+  );
+  const expanded = (p: PlaybookView) => manual[p.id] ?? (guide.playbooks.length === 1 || p.id === current);
+
   const stateIcon: Record<StepState, string> = { todo: '○', done: '✓', skipped: '–', found: '★' };
 </script>
 
@@ -54,11 +73,17 @@
   {/if}
 
   {#each guide.playbooks as p (p.id)}
-    <section class="playbook">
+    {@const isOpen = expanded(p)}
+    <section class="playbook" class:collapsed={!isOpen}>
       <div class="pb-head">
+        <button class="chev" aria-expanded={isOpen} aria-label="{isOpen ? 'Collapse' : 'Expand'} {p.title}" onclick={() => (manual[p.id] = !isOpen)}>
+          {isOpen ? '▾' : '▸'}
+        </button>
         <button class="pb-title" title="Open {p.path}" onclick={() => onopen(p.path)}>{p.title}</button>
         <span class="progress">{progress(p)}/{p.steps.length}</span>
       </div>
+      <div class="bar" aria-hidden="true"><span style:width="{(progress(p) / Math.max(1, p.steps.length)) * 100}%"></span></div>
+      {#if isOpen}
       <ol>
         {#each p.steps as s (s.key)}
           <li class="step {s.state}" class:finished={finished(s)}>
@@ -72,6 +97,7 @@
           </li>
         {/each}
       </ol>
+      {/if}
     </section>
   {/each}
 
@@ -90,9 +116,6 @@
     font-size: 13px;
   }
   header {
-    position: sticky;
-    top: 0;
-    z-index: 1;
     padding: 10px 14px;
     border-bottom: 1px solid var(--border);
     background: var(--panel);
@@ -115,8 +138,37 @@
   }
   .pb-head {
     display: flex;
+    gap: 4px;
     align-items: center;
-    padding: 0 6px 6px;
+    padding: 0 6px 4px 0;
+  }
+  .chev {
+    width: 20px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--muted);
+    font: inherit;
+    font-size: 11px;
+    cursor: pointer;
+  }
+  .chev:hover {
+    color: var(--fg);
+  }
+  .bar {
+    height: 3px;
+    margin: 0 6px 8px 24px;
+    overflow: hidden;
+    border-radius: 2px;
+    background: var(--hover);
+  }
+  .bar span {
+    display: block;
+    height: 100%;
+    background: var(--accent);
+  }
+  .collapsed .bar {
+    margin-bottom: 4px;
   }
   .pb-title {
     flex: 1;

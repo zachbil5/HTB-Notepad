@@ -13,10 +13,11 @@
   import QuickLog from '$lib/components/box/QuickLog.svelte';
   import ImportScan from '$lib/components/box/ImportScan.svelte';
   import PlaybookPanel from '$lib/components/box/PlaybookPanel.svelte';
-  import CoveragePanel from '$lib/components/box/CoveragePanel.svelte';
+  import CoveragePanel, { untriedCount } from '$lib/components/box/CoveragePanel.svelte';
   import AddService from '$lib/components/box/AddService.svelte';
   import RetroLessons from '$lib/components/box/RetroLessons.svelte';
   import Findings from '$lib/components/box/Findings.svelte';
+  import SideTabs, { type SideTab } from '$lib/components/box/SideTabs.svelte';
   import LootPanel from '$lib/components/box/LootPanel.svelte';
   import ExportDialog from '$lib/components/box/ExportDialog.svelte';
   import Backlinks from '$lib/components/app/Backlinks.svelte';
@@ -171,6 +172,22 @@
   // Shorthands for the markup.
   const box = $derived(boxes.box);
   const note = $derived(ws.note);
+
+  /** The side panel's tabs for a box: Lessons only on the retro, Links only when something links here. */
+  const sideTabs = $derived.by((): SideTab[] => {
+    const g = guide.guide;
+    if (!g) return [];
+    const todo = g.playbooks.reduce((n, p) => n + p.steps.filter((s) => s.state === 'todo').length, 0);
+    const pending = lessons.lessons?.lessons.filter((l) => !l.addedTo).length ?? 0;
+    return [
+      { id: 'guide', label: 'Guide', count: todo, hint: 'steps to do here' },
+      { id: 'coverage', label: 'Not tried', count: untriedCount(g.coverage), hint: 'untried steps on this box' },
+      ...(lessons.lessons ? [{ id: 'lessons', label: 'Lessons', count: pending, hint: 'lessons to add to a playbook' }] : []),
+      ...(backlinks.links.length ? [{ id: 'links', label: 'Links', count: backlinks.links.length, hint: 'notes link here' }] : []),
+    ];
+  });
+  /** The remembered tab, or the guide when that tab isn't offered here. */
+  const sideTab = $derived(sideTabs.some((t) => t.id === ui.sideTab) ? ui.sideTab : 'guide');
 </script>
 
 <Effects bind:this={effects} {box} ready={!ws.starting} vaultName={ws.vault?.name ?? null} />
@@ -282,24 +299,30 @@
                 <LootPanel loot={loot.loot} onsave={(l) => loot.save(l)} />
                 <button class="raw-toggle" onclick={() => (loot.raw = false)}>Back to masked view</button>
               {:else if box && guide.guide && !loot.isOpen}
-                {#if lessons.lessons}
-                  <RetroLessons lessons={lessons.lessons} onpromote={(t, p, s) => lessons.promote(t, p, s)} />
-                {/if}
-                <CoveragePanel coverage={guide.guide.coverage} onopen={(p) => ws.openNote(p)} />
-                <PlaybookPanel
-                  guide={guide.guide}
-                  phase={box.meta.phase}
-                  onstate={(s, state) => guide.setStepState(s, state)}
-                  onfound={stepFound}
-                  onreport={reportStep}
-                  onsavecmd={(p, s, cmd) => guide.saveCommand(p, s, cmd)}
-                  onhint={(s) => guide.revealHint(s)}
-                  onopenref={(id) => guide.openReference(id)}
-                  onopen={(p) => ws.openNote(p)}
-                  onseed={() => guide.seed()}
-                />
-              {/if}
-              {#if backlinks.links.length}
+                {@const g = guide.guide}
+                <SideTabs tabs={sideTabs} active={sideTab} onselect={(id) => ui.selectSideTab(id)}>
+                  {#if sideTab === 'lessons' && lessons.lessons}
+                    <RetroLessons lessons={lessons.lessons} onpromote={(t, p, s) => lessons.promote(t, p, s)} />
+                  {:else if sideTab === 'coverage'}
+                    <CoveragePanel coverage={g.coverage} onopen={(p) => ws.openNote(p)} />
+                  {:else if sideTab === 'links'}
+                    <Backlinks links={backlinks.links} onopen={(p) => ws.openNote(p)} />
+                  {:else}
+                    <PlaybookPanel
+                      guide={g}
+                      phase={box.meta.phase}
+                      onstate={(s, state) => guide.setStepState(s, state)}
+                      onfound={stepFound}
+                      onreport={reportStep}
+                      onsavecmd={(p, s, cmd) => guide.saveCommand(p, s, cmd)}
+                      onhint={(s) => guide.revealHint(s)}
+                      onopenref={(id) => guide.openReference(id)}
+                      onopen={(p) => ws.openNote(p)}
+                      onseed={() => guide.seed()}
+                    />
+                  {/if}
+                </SideTabs>
+              {:else if backlinks.links.length}
                 <Backlinks links={backlinks.links} onopen={(p) => ws.openNote(p)} />
               {/if}
             </aside>
