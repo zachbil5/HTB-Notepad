@@ -74,7 +74,7 @@ Saves are atomic: write to a temp file, fsync, then rename. Commands that change
 - The fixed layout: `boxes`, `playbooks`, `profiles`, `techniques`, `templates` and `Welcome.md` at the top level. `paths.ts` lists them for the UI, and a test checks that list against `starter.rs`.
 - A box's `box.md`. Deleting it would quietly turn the box into a plain folder; delete the box instead.
 
-**The sidebar tree** starts with Summary and Drill rows (below, and §5.11), then pins the fixed layout as sections, in this order: Boxes, Playbooks, Profiles, Techniques, Templates, Welcome. Each has an icon and an item count, and none has hover actions. Everything else in the vault follows under "Your notes", which also sets the vault root as the folder new notes go into. Hovering a row there or below a section (or giving it keyboard focus) slides in its icons and shortens the name to make room:
+**The sidebar tree** starts with Welcome, then the Summary and Drill rows (below, and §5.11), then pins the rest of the fixed layout as sections, in this order: Boxes, Playbooks, Profiles, Techniques, Templates. Each section is its own bordered group, so it's clear where one ends and the next begins. Each has an icon and an item count, and none has hover actions. Everything else in the vault follows under "Your notes", which also sets the vault root as the folder new notes go into. Hovering a row there or below a section (or giving it keyboard focus) slides in its icons and shortens the name to make room:
 - **Info** (boxes only): "<Box> at a glance", without opening the box. It shows time to user and root, timeline entries, findings and dead ends, and the techniques its notes link to. It also shows the playbooks it worked through (steps done, found and skipped, from box.md and its service notes), its services and its loot as counts. Loot values never leave Rust for this view: `box_usage` returns counts only, and a test checks the JSON for the values. Techniques, playbooks and services open their note when clicked.
 - **Properties** (boxes only): opens the box and its Edit dialog. Renaming notes and folders comes with moving them.
 - **Delete**: the "Are you sure?" dialog, then `.trash/` as above. A box deleted from the tree goes through `delete_entry` as a folder; the result is the same as the box header's Delete.
@@ -289,6 +289,10 @@ Every technique you use on a box is also an audit finding someone would write up
 - **The Findings tab** on a box opens its Findings view in the main pane: the findings of every technique its notes link to, most severe first (unrated last), each with its control, the technique, and the box notes that link it with the linking line. Techniques linked but not mapped are listed under **Not mapped yet** with **+ Map to a finding**; mapped ones have **Edit**. The form writes only those three fields into the technique note (`findings::set_mapping`, command `set_finding`); clearing the finding clears all three. Only notes directly in `techniques/` can be mapped.
 - **Copy as markdown** copies the report: numbered findings with severity, control, technique and the names of the notes that show it. It names notes but never quotes their lines, because a linking line can hold loot.
 - **Where it lives:** `findings.rs` compiles the list from the link index's technique usage and backlinks, passed in (command `box_findings`), so it's tested without an index. The severity list is in `schema.ts` and checked by `schema_matches_frontend`.
+
+## 5.13 The Welcome page
+
+`Welcome.md` is the getting-started page: the five steps of working a box and where each feature lives. It's written once, when a vault is created. Ctrl+K **Replace the Welcome page with the latest version** (`starter::refresh_welcome`, command `refresh_welcome`) brings an existing vault up to date: the old page moves to `.trash/` first, so anything you wrote there is kept, and nothing happens if it's already the latest.
 
 ## 6. Security plan
 

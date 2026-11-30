@@ -60,6 +60,7 @@ export const api = {
   revealHint: (path: string, key: string, rung: number) => invoke<void>('reveal_hint', { path, key, rung }),
   seedPlaybooks: () => invoke<number>('seed_playbooks'),
   addStarterHints: () => invoke<number>('add_starter_hints'),
+  refreshWelcome: () => invoke<boolean>('refresh_welcome'),
   retroLessons: (name: string) => invoke<Lessons>('retro_lessons', { name }),
   promoteLesson: (name: string, text: string, playbook: string, step: string | null) =>
     invoke<string>('promote_lesson', { name, text, playbook, step }),

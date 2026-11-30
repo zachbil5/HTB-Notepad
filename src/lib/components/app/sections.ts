@@ -20,8 +20,14 @@ const LOOK: Record<string, { label: string; icon: IconName }> = {
   'welcome.md': { label: 'Welcome', icon: 'home' },
 };
 
-/** Split the top level of the tree into the fixed sections and everything else. */
-export function splitTree(tree: Entry[]): { sections: Section[]; rest: Entry[] } {
+/** Sections drawn above the Summary and Drill rows: the getting-started page first. */
+const TOP = new Set(['welcome.md']);
+
+/**
+ * Split the top level of the tree into the fixed sections (`top` goes above
+ * the Summary and Drill rows, `sections` below them) and everything else.
+ */
+export function splitTree(tree: Entry[]): { top: Section[]; sections: Section[]; rest: Entry[] } {
   const byName = new Map(tree.map((e) => [e.name.toLowerCase(), e]));
   const sections: Section[] = [];
   for (const path of LAYOUT) {
@@ -29,5 +35,6 @@ export function splitTree(tree: Entry[]): { sections: Section[]; rest: Entry[] }
     if (entry) sections.push({ entry, ...LOOK[path.toLowerCase()] });
   }
   const pinned = new Set(sections.map((s) => s.entry));
-  return { sections, rest: tree.filter((e) => !pinned.has(e)) };
+  const isTop = (s: Section) => TOP.has(s.entry.name.toLowerCase());
+  return { top: sections.filter(isTop), sections: sections.filter((s) => !isTop(s)), rest: tree.filter((e) => !pinned.has(e)) };
 }

@@ -5,7 +5,7 @@
   import type { Entry } from '$lib/api';
   import FileTree, { type EntryAction } from './FileTree.svelte';
   import Icon from '$lib/components/common/Icon.svelte';
-  import { splitTree } from './sections';
+  import { splitTree, type Section } from './sections';
 
   interface Props {
     /** Null while the vault is still opening: a skeleton is drawn instead. */
@@ -111,17 +111,7 @@
     {/if}
 
     <nav class="tree">
-      <div class="section">
-        <button class="section-row" class:active={view === 'summary'} onclick={onsummary}>
-          <Icon name="chart" />
-          <span class="section-name">Summary</span>
-        </button>
-        <button class="section-row" class:active={view === 'drill'} onclick={ondrill}>
-          <Icon name="cards" />
-          <span class="section-name">Drill</span>
-        </button>
-      </div>
-      {#each split.sections as s (s.entry.path)}
+      {#snippet section(s: Section)}
         {@const e = s.entry}
         <div class="section">
           {#if e.kind === 'dir'}
@@ -138,7 +128,9 @@
               <span class="chev" class:open={expanded.has(e.path)}>▸</span>
             </button>
             {#if expanded.has(e.path)}
-              <FileTree entries={e.children} depth={1} {expanded} {activePath} {targetDir} {onopen} {onselectdir} {onaction} />
+              <div class="children">
+                <FileTree entries={e.children} depth={1} {expanded} {activePath} {targetDir} {onopen} {onselectdir} {onaction} />
+              </div>
             {/if}
           {:else}
             <button class="section-row" class:active={activePath === e.path} onclick={() => onopen(e.path)}>
@@ -147,7 +139,20 @@
             </button>
           {/if}
         </div>
-      {/each}
+      {/snippet}
+
+      {#each split.top as s (s.entry.path)}{@render section(s)}{/each}
+      <div class="section">
+        <button class="section-row" class:active={view === 'summary'} onclick={onsummary}>
+          <Icon name="chart" />
+          <span class="section-name">Summary</span>
+        </button>
+        <button class="section-row" class:active={view === 'drill'} onclick={ondrill}>
+          <Icon name="cards" />
+          <span class="section-name">Drill</span>
+        </button>
+      </div>
+      {#each split.sections as s (s.entry.path)}{@render section(s)}{/each}
 
       <div class="divider">
         <button class="root" class:target={targetDir === ''} title="New notes and folders go in the vault root" onclick={() => (targetDir = '')}>
@@ -272,10 +277,24 @@
     flex: 1;
     min-height: 0;
     overflow: auto;
-    padding: 0 6px 12px;
+    padding: 4px 8px 12px;
+  }
+  /* Each section is its own bordered group, so it's clear where one
+     ends and the next begins. */
+  .section {
+    overflow: hidden;
+    border: 1px solid var(--border);
+    border-radius: 6px;
   }
   .section + .section {
-    margin-top: 1px;
+    margin-top: 6px;
+  }
+  .section-row + .section-row {
+    border-top: 1px solid var(--border);
+  }
+  .children {
+    padding: 2px 0 4px;
+    border-top: 1px solid var(--border);
   }
   .section-row {
     display: flex;
@@ -285,7 +304,7 @@
     padding: 5px 8px;
     border: 0;
     border-left: 2px solid transparent;
-    border-radius: 0 4px 4px 0;
+    border-radius: 0;
     background: none;
     color: var(--fg-strong);
     font: inherit;

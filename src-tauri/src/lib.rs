@@ -133,6 +133,7 @@ pub fn run() {
             commands::findings::box_findings,
             commands::findings::set_finding,
             commands::guide::seed_playbooks,
+            commands::guide::refresh_welcome,
             commands::guide::open_reference,
             commands::scan::pick_inbox,
             commands::scan::list_inbox,

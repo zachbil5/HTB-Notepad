@@ -24,6 +24,7 @@ const ALLOWED = new Set([
   'set_step_command',
   'reveal_hint',
   'add_starter_hints',
+  'refresh_welcome',
   'retro_lessons',
   'promote_lesson',
   'drill_overview',

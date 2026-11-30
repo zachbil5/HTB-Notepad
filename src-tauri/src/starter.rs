@@ -101,3 +101,39 @@ pub fn scaffold_if_empty(vault: &Vault) -> Result<bool> {
     seed(vault)?;
     Ok(true)
 }
+
+/// Replace Welcome.md with the latest built-in version (DESIGN §5.13).
+/// The old page goes to `.trash/` first, so nothing you wrote there is lost.
+/// Returns false when it was already the latest, and changes nothing then.
+pub fn refresh_welcome(vault: &Vault) -> Result<bool> {
+    match vault.read_note(WELCOME_NOTE) {
+        Ok(doc) if doc == WELCOME => return Ok(false),
+        Ok(_) => {
+            vault.trash(WELCOME_NOTE)?;
+        }
+        Err(AppError::NotFound(_)) => {}
+        Err(e) => return Err(e),
+    }
+    vault.create_file(WELCOME_NOTE, WELCOME)?;
+    Ok(true)
+}
+
+#[cfg(test)]
+mod welcome_tests {
+    use super::*;
+
+    #[test]
+    fn refreshing_welcome_keeps_the_old_page_in_trash() {
+        let dir = tempfile::tempdir().unwrap();
+        let v = Vault::open(dir.path()).unwrap();
+        assert!(refresh_welcome(&v).unwrap(), "created when missing");
+        assert!(!refresh_welcome(&v).unwrap(), "already the latest: nothing changes");
+
+        v.write_note(WELCOME_NOTE, "# Welcome\n\nMy own notes here.\n").unwrap();
+        assert!(refresh_welcome(&v).unwrap());
+        assert_eq!(v.read_note(WELCOME_NOTE).unwrap(), WELCOME);
+        let trashed: Vec<_> = std::fs::read_dir(dir.path().join(".trash")).unwrap().flatten().collect();
+        assert_eq!(trashed.len(), 1);
+        assert_eq!(std::fs::read_to_string(trashed[0].path()).unwrap(), "# Welcome\n\nMy own notes here.\n");
+    }
+}

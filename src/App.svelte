@@ -113,6 +113,7 @@
       pickVault: () => void ws.pickVault(),
       seed: () => void guide.seed(),
       addHints: () => void guide.addStarterHints(),
+      refreshWelcome: () => void guide.refreshWelcome(),
       importScan: openImport,
       log: () => openLog(),
       setTheme: (theme) => setFx({ theme }),

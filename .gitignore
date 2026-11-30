@@ -8,6 +8,7 @@ src-tauri/target/
 HANDOFF.md
 LEARNING-HANDOFF.md
 LEARNING.md
+REFINEMENT.md
 
 # Backups made before history rewrites
 *.bundle

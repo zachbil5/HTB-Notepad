@@ -38,6 +38,13 @@ pub async fn seed_playbooks(state: State<'_, AppState>) -> Result<usize> {
     state.mutate(starter::seed)
 }
 
+/// Replace Welcome.md with the latest version (the old one goes to .trash);
+/// false when it was already the latest.
+#[tauri::command]
+pub async fn refresh_welcome(state: State<'_, AppState>) -> Result<bool> {
+    state.mutate(starter::refresh_welcome)
+}
+
 /// Add the starter hints to your existing playbooks; returns how many steps got them.
 #[tauri::command]
 pub async fn add_starter_hints(state: State<'_, AppState>) -> Result<usize> {

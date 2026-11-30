@@ -1,34 +1,25 @@
 # Welcome to HTB Notepad
 
-This vault is a plain folder of **markdown** files, so you own your notes.
+Your notes for every box, a methodology that tells you what to try next, and a record of how you're improving. It's all plain markdown in this folder, so the notes are yours.
 
-## Layout
+## Working a box, step by step
 
-- `boxes/`: one folder per machine (workspace, timeline, loot)
-- `techniques/`: reusable knowledge, linked with [[Wikilinks]]
-- `playbooks/`: enumeration checklists (seeded in M2)
-- `profiles/`: Parrot / Kali environment settings
-- `templates/`: new-box and retrospective templates
+1. **New box** (top left, or `Ctrl+Shift+B`): give it a name and IP.
+2. **Import scan** (`Ctrl+I`): paste nmap output. Each open port becomes a tab with its own notes.
+3. **Follow the guide** (`Ctrl+G` shows or hides it): every service has a list of questions to work through. Stuck? Reveal a hint, one at a time. **Not tried yet** shows what you haven't looked at.
+4. **Log as you go** (`Ctrl+L`): leads, dead ends, commands and output, stamped with the time and phase.
+5. **Wrap up**: move the box to Retro, write what you learned, and add your lessons to the playbooks in one click. The **Findings** tab turns the box into a short pentest report.
 
-## Shortcuts
+## Getting better between boxes
 
-- `Ctrl+K`: search notes and text, run commands
-- `Ctrl+click` a [[link]]: open it (or create it as a technique note)
-- `Ctrl+Shift+B`: new box workspace
-- `Ctrl+L`: log to the current box's timeline (note, finding, dead end, command, output)
-- `Ctrl+I`: import nmap output (paste, or from the shared-folder inbox)
-- `Ctrl+G`: show or hide the playbook guide
-- `Ctrl+N`: new note in the selected folder
-- `Ctrl+Shift+N`: new folder
-- `Ctrl+S`: save now (autosave runs as you type)
-- `Ctrl+F`: find in note
-- `Ctrl+O`: open another vault
+- **Summary**: how many boxes, how fast, and whether you're needing fewer hints.
+- **Drill**: five minutes of recall on ports, services and your own technique notes.
+- **Techniques**: write `[[Technique name]]` in any note to create or link a technique note. Each one lists the boxes that used it.
+
+## Handy keys
+
+- `Ctrl+K`: search everything and run any command
+- `Ctrl+N`: new note · `Ctrl+S`: save now (it also saves as you type)
 - `Ctrl+,`: theme and effects
 
 > Keep this vault out of cloud-sync folders, and never share it with your attack VM.
-
----
-
-```bash
-nmap -sC -sV -oA scans/initial 10.10.10.10
-```

@@ -99,6 +99,17 @@ export class GuideState {
     }
   }
 
+  /** Replace Welcome.md with the latest version; the old one goes to .trash. */
+  async refreshWelcome() {
+    try {
+      const changed = await this.ws.mutate(() => api.refreshWelcome(), ['Welcome.md']);
+      await this.ws.refresh();
+      this.ui.showFlash(changed ? 'Welcome page updated (the old one is in .trash)' : 'The Welcome page is already the latest');
+    } catch (e) {
+      this.ui.fail(e);
+    }
+  }
+
   /** Add the starter playbooks, profiles and templates that are missing. */
   async seed() {
     try {
