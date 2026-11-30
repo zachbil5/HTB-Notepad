@@ -12,6 +12,7 @@
     trash: 'M4 7h16M9 7V4.5h6V7M6.5 7l1 13h9l1-13M10 11v5M14 11v5',
     info: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18ZM12 11v5.5M12 7.5v.5',
     chart: 'M4 20h16M7 16v-5M12 16V6M17 16v-8',
+    cards: 'M5 8.5A1.5 1.5 0 0 1 6.5 7h9A1.5 1.5 0 0 1 17 8.5v10a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 5 18.5v-10ZM8 4h9.5A1.5 1.5 0 0 1 19 5.5V16',
   } as const;
   export type IconName = keyof typeof PATHS;
 </script>

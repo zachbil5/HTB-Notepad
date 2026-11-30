@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-grade-card"
+description = "Enables the grade_card command without any pre-configured scope."
+commands.allow = ["grade_card"]
+
+[[permission]]
+identifier = "deny-grade-card"
+description = "Denies the grade_card command without any pre-configured scope."
+commands.deny = ["grade_card"]

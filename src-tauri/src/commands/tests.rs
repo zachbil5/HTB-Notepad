@@ -101,6 +101,9 @@ fn api_types_match_rust_json() {
 - Check the upload path first
 ")).unwrap();
     let lessons = playbook::lessons(&v, "Lame").unwrap();
+    let drill = crate::drills::overview(&v, "2026-11-29");
+    let cards = crate::drills::session(&v, crate::drills::DECK_PORTS, "2026-11-29").unwrap();
+    let graded = crate::drills::grade(&v, &cards[0].id, crate::drills::Grade::Good, "2026-11-29").unwrap();
     boxes::update(&v, "Lame", boxes::BoxPatch { retired: Some(true), ..Default::default() }).unwrap();
     let export = crate::export::build(&v, "Lame", ExportOptions { services: true, timeline: true, retro: true }).unwrap();
     let inbox_dir = tempfile::tempdir().unwrap();
@@ -160,6 +163,11 @@ fn api_types_match_rust_json() {
         ("Lesson", j(&lessons.lessons[0])),
         ("Target", j(&lessons.playbooks[0])),
         ("TargetStep", j(&lessons.playbooks[0].steps[0])),
+        ("Drill", j(&drill)),
+        ("DeckInfo", j(&drill.decks[0])),
+        ("Card", j(&cards[0])),
+        ("Field", j(&cards[0].back[0])),
+        ("Graded", j(&graded)),
         ("ExportPreview", j(&export)),
         ("InboxFile", j(&status.files[0])),
         ("InboxStatus", j(&status)),

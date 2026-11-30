@@ -77,7 +77,7 @@ export class Workspace {
     if (!info) return;
     this.vault = info;
     this.note = null;
-    this.ui.summaryOpen = false;
+    this.ui.view = 'note';
     this.targetDir = '';
     this.expanded.clear();
     await this.refresh();
@@ -86,7 +86,7 @@ export class Workspace {
 
   async openNote(path: string) {
     try {
-      this.ui.summaryOpen = false;
+      this.ui.view = 'note';
       if (this.note?.path === path) return;
       await this.flush();
       const text = await api.readNote(path);

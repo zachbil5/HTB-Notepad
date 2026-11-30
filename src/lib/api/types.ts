@@ -429,3 +429,43 @@ export interface Lessons {
   lessons: Lesson[];
   playbooks: Target[];
 }
+
+/** Recall drills (DESIGN §5.11). */
+export type Grade = 'again' | 'hard' | 'good' | 'easy';
+
+export interface Field {
+  label: string;
+  text: string;
+}
+
+export interface Card {
+  id: string;
+  front: string;
+  /** What to recall. */
+  prompt: string;
+  back: Field[];
+  /** The note behind a technique card. */
+  path: string | null;
+  new: boolean;
+}
+
+export interface DeckInfo {
+  id: string;
+  title: string;
+  total: number;
+  due: number;
+  new: number;
+  /** Cards a session would show now (0: all caught up). */
+  session: number;
+}
+
+export interface Drill {
+  decks: DeckInfo[];
+  /** Technique notes with nothing written yet. */
+  unwritten: number;
+}
+
+export interface Graded {
+  due: string;
+  interval: number;
+}

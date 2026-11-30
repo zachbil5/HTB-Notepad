@@ -17,6 +17,7 @@ export interface CommandContext {
   startCreate: (kind: 'note' | 'folder') => void;
   toggleSide: () => void;
   openSummary: () => void;
+  openDrill: () => void;
   pickVault: () => void;
   seed: () => void;
   addHints: () => void;
@@ -33,6 +34,7 @@ export function paletteCommands(c: CommandContext): PaletteCommand[] {
     { id: 'new-folder', label: 'New folder', hint: 'Ctrl+Shift+N', run: () => c.startCreate('folder') },
     { id: 'side', label: 'Toggle side panel', hint: 'Ctrl+G', run: c.toggleSide },
     { id: 'summary', label: 'Summary: stats, techniques and playbooks', run: c.openSummary },
+    { id: 'drill', label: 'Drill: five-minute recall of ports and your techniques', run: c.openDrill },
     { id: 'vault', label: 'Open another vault', hint: 'Ctrl+O', run: c.pickVault },
     { id: 'settings', label: 'Settings: theme & effects', hint: 'Ctrl+,', run: () => c.open('settings') },
     { id: 'seed', label: 'Add missing starter files (playbooks, profiles, templates)', run: c.seed },

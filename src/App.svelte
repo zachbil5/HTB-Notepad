@@ -21,6 +21,7 @@
   import Backlinks from '$lib/components/app/Backlinks.svelte';
   import Palette from '$lib/components/app/Palette.svelte';
   import Summary from '$lib/components/app/summary/Summary.svelte';
+  import Drill from '$lib/components/app/drill/Drill.svelte';
   import Effects from '$lib/components/fx/Effects.svelte';
   import Settings from '$lib/components/fx/Settings.svelte';
   import { fx, setFx } from '$lib/components/fx/prefs.svelte';
@@ -72,11 +73,12 @@
     else ui.showFlash(ws.boxName ? 'Fix box.md before logging' : 'Open a box to log to its timeline');
   }
 
-  /** The Summary view in the main pane (pending edits are saved first). */
-  async function openSummary() {
+  /** The Summary or Drill view in the main pane (pending edits are saved first). */
+  async function openView(view: 'summary' | 'drill') {
     await ws.flush();
-    ui.summaryOpen = true;
+    ui.view = view;
   }
+  const openSummary = () => openView('summary');
 
   /** A tree row's hover icon. */
   function entryAction(action: EntryAction, e: Entry) {
@@ -105,6 +107,7 @@
       startCreate,
       toggleSide: () => ui.toggleSide(),
       openSummary: () => void openSummary(),
+      openDrill: () => void openView('drill'),
       pickVault: () => void ws.pickVault(),
       seed: () => void guide.seed(),
       addHints: () => void guide.addStarterHints(),
@@ -159,7 +162,7 @@
 {#if ws.starting}
   <div class="layout">
     <Sidebar vaultName={null} tree={[]} expanded={ws.expanded} activePath={null} targetDir=""
-      onpickvault={() => {}} onnewbox={() => {}} summaryOpen={false} onsummary={() => {}} onsettings={() => {}}
+      onpickvault={() => {}} onnewbox={() => {}} view="note" onsummary={() => {}} ondrill={() => {}} onsettings={() => {}}
       oncreate={() => {}} onopen={() => {}} onselectdir={() => {}} onaction={() => {}} />
     <section class="main">
       <div class="empty"></div>
@@ -176,11 +179,12 @@
       vaultName={ws.vault.name}
       tree={ws.tree}
       expanded={ws.expanded}
-      activePath={ui.summaryOpen ? null : (note?.path ?? null)}
+      activePath={ui.view === 'note' ? (note?.path ?? null) : null}
       onpickvault={() => ws.pickVault()}
       onnewbox={() => ui.open('new-box')}
-      summaryOpen={ui.summaryOpen}
+      view={ui.view}
       onsummary={openSummary}
+      ondrill={() => openView('drill')}
       onsettings={() => ui.open('settings')}
       oncreate={(kind, name) => void ws.createEntry(kind, name)}
       onopen={(p) => ws.openNote(p)}
@@ -189,8 +193,10 @@
     />
 
     <section class="main">
-      {#if ui.summaryOpen}
+      {#if ui.view === 'summary'}
         <Summary onopen={(p) => void ws.openNote(p)} />
+      {:else if ui.view === 'drill'}
+        <Drill onopen={(p) => void ws.openNote(p)} ongraded={() => void ws.refresh()} />
       {:else}
       {#if box}
         <BoxHeader

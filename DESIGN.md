@@ -74,7 +74,7 @@ Saves are atomic: write to a temp file, fsync, then rename. Commands that change
 - The fixed layout: `boxes`, `playbooks`, `profiles`, `techniques`, `templates` and `Welcome.md` at the top level. `paths.ts` lists them for the UI, and a test checks that list against `starter.rs`.
 - A box's `box.md`. Deleting it would quietly turn the box into a plain folder; delete the box instead.
 
-**The sidebar tree** starts with a Summary row (below), then pins the fixed layout as sections, in this order: Boxes, Playbooks, Profiles, Techniques, Templates, Welcome. Each has an icon and an item count, and none has hover actions. Everything else in the vault follows under "Your notes", which also sets the vault root as the folder new notes go into. Hovering a row there or below a section (or giving it keyboard focus) slides in its icons and shortens the name to make room:
+**The sidebar tree** starts with Summary and Drill rows (below, and §5.11), then pins the fixed layout as sections, in this order: Boxes, Playbooks, Profiles, Techniques, Templates, Welcome. Each has an icon and an item count, and none has hover actions. Everything else in the vault follows under "Your notes", which also sets the vault root as the folder new notes go into. Hovering a row there or below a section (or giving it keyboard focus) slides in its icons and shortens the name to make room:
 - **Info** (boxes only): "<Box> at a glance", without opening the box. It shows time to user and root, timeline entries, findings and dead ends, and the techniques its notes link to. It also shows the playbooks it worked through (steps done, found and skipped, from box.md and its service notes), its services and its loot as counts. Loot values never leave Rust for this view: `box_usage` returns counts only, and a test checks the JSON for the values. Techniques, playbooks and services open their note when clicked.
 - **Properties** (boxes only): opens the box and its Edit dialog. Renaming notes and folders comes with moving them.
 - **Delete**: the "Are you sure?" dialog, then `.trash/` as above. A box deleted from the tree goes through `delete_entry` as a folder; the result is the same as the box header's Delete.
@@ -272,6 +272,15 @@ The retrospective's **Playbook changes** section is where a box's lessons go; pr
 - **Already added** is worked out, not stored: a lesson that matches (ignoring case) a step question or hint in any playbook shows "✓ In <playbook>" and can't be added again. retro.md is never edited.
 - **Writing:** `playbook/promote.rs` (commands `retro_lessons`, `promote_lesson`) only accepts text that is a lesson in that box's retro.md, and only inserts lines. Inserting keeps every existing byte and the file's line endings (`playbook/lines.rs`, shared with adding starter hints).
 
+## 5.11 Learning layer: recall drills (M6)
+
+Patterns get reused across boxes but rediscovered each time. The **Drill** view (sidebar row under Summary, or Ctrl+K "Drill") runs short spaced-recall sessions, about five minutes between boxes.
+
+- **Two decks.** *Ports & services* is built in (`drills/ports.rs`): a port on the front; the service, a first move and the security control it maps to on the back. First moves are nudges, never commands (a test applies the starter-hint content rule), and controls are NIST SP 800-53 Rev. 5 IDs with their names and one line on why. *My techniques* is your `techniques/` notes: the note's title on the front, its "What it is" and "When to use it" sections on the back (plain text, capped; other sections such as "How I used it" stay out). Notes still empty from the template aren't cards; the view says how many.
+- **A session** is the cards due today (longest overdue first), then up to 8 new ones, at most 20. You recall, show the answer (Space), and grade it 1 to 4: **Again** (back today, and once more this session), **Hard** (same gap, at least a day), **Good** (double), **Easy** (triple, at least four days), capped at 180 days. The rule is `schedule::next_interval`, pure and tested.
+- **The schedule** is the only thing written: `drills.md` at the vault root, created on the first grade, with `cards: { port-445-tcp: "2026-12-03 4" }` (due date and interval) in its frontmatter. It's an ordinary note: delete a line to reset a card, and anything you write in its body is kept. Unreadable entries make that card new again. Only cards that exist in a deck can be graded, so it never gains stray entries.
+- **Commands:** `drill_overview`, `drill_session`, `grade_card` (`commands/drills.rs`). Today's date is passed in from the clock, so every rule is tested with fixed dates.
+
 ## 6. Security plan
 
 ### 6.1 Threat model
@@ -383,6 +392,7 @@ Take VM snapshots (Parrot or Kali) before each box, use a host-only network plus
 | What one box used (the info panel and the Summary's input) | `src-tauri/src/usage.rs`, with the counting in each module: `playbook/usage.rs`, `loot::tally`, `boxes::tally_timeline` |
 | Adding a service by hand (cleaning, refusing duplicates) | `src-tauri/src/services.rs` (`add`); the pick list in `src/lib/core/services.ts` |
 | Promoting retrospective lessons (only the box's own, never twice, insert-only) | `src-tauri/src/playbook/promote.rs`, lessons read in `boxes/retro.rs` |
+| Recall drills: decks, sessions, the schedule file | `src-tauri/src/drills.rs` and `drills/` |
 | What a box hasn't tried yet (coverage panel) | `src-tauri/src/playbook/coverage.rs` |
 | The vault-wide Summary rollup | `src-tauri/src/summary.rs`; the independence metric in `summary/independence.rs` |
 | IPC surface | `src-tauri/src/commands/` (one file per feature; shared state and the write lock in `commands/state.rs`) |
@@ -438,7 +448,7 @@ When you add a command, put it in the matching `commands/<feature>.rs` and add i
 - **M3 Knowledge (done):** masked loot view backed by markdown tables, wikilink follow/create/autocomplete, backlinks panel, SQLite FTS5 search, Ctrl+K palette.
 - **M4 Learning loop (done):** auto-filled retrospective on the Retro phase, Progress view with technique usage (since replaced by the Summary view), redacted retired-only writeup export.
 - **M5 Fun (done):** flag-capture decrypt/glitch, PWNED stamp, skippable boot screen, four themes and optional scanlines, settings dialog (Ctrl+,), respects reduced motion unless you opt in.
-- **M6 Learning layer (in progress):** graduated hints in playbook steps with counted reveals (done, §5.6); the independence metric in the Summary (done, §5.7); the per-box coverage panel (done, §5.8). Tier 1 complete. Retrospective lessons into playbooks (done, §5.10).
+- **M6 Learning layer (in progress):** graduated hints in playbook steps with counted reveals (done, §5.6); the independence metric in the Summary (done, §5.7); the per-box coverage panel (done, §5.8). Tier 1 complete. Retrospective lessons into playbooks (done, §5.10). Recall drills (done, §5.11).
 
 ## 9. Development
 

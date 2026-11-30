@@ -4,6 +4,7 @@
 //! src/lib/api/commands.ts; the `command_lists_agree` test checks they match.
 
 pub mod boxes;
+pub mod drills;
 pub mod export;
 pub mod guide;
 pub mod loot;

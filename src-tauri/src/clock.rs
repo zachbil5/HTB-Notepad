@@ -51,6 +51,12 @@ pub fn epoch_seconds(stamp: &str) -> Option<i64> {
     stamp.parse::<Timestamp>().ok().map(|t| t.as_second())
 }
 
+/// A `YYYY-MM-DD` date moved by `days`; None if it isn't a real date.
+pub fn add_days(date: &str, days: i64) -> Option<String> {
+    let d: jiff::civil::Date = date.trim().parse().ok()?;
+    d.checked_add(jiff::Span::new().days(days)).ok().map(|d| d.to_string())
+}
+
 /// Minutes as "3h 25m", or "2d 4h" from a day up.
 pub fn format_minutes(mins: i64) -> String {
     if mins >= 1440 { format!("{}d {}h", mins / 1440, mins % 1440 / 60) } else { format!("{}h {}m", mins / 60, mins % 60) }

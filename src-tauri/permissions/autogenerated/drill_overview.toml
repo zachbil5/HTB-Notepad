@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-drill-overview"
+description = "Enables the drill_overview command without any pre-configured scope."
+commands.allow = ["drill_overview"]
+
+[[permission]]
+identifier = "deny-drill-overview"
+description = "Denies the drill_overview command without any pre-configured scope."
+commands.deny = ["drill_overview"]

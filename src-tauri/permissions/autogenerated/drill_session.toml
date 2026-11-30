@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-drill-session"
+description = "Enables the drill_session command without any pre-configured scope."
+commands.allow = ["drill_session"]
+
+[[permission]]
+identifier = "deny-drill-session"
+description = "Denies the drill_session command without any pre-configured scope."
+commands.deny = ["drill_session"]

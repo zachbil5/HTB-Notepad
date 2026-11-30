@@ -56,6 +56,7 @@ mod promote_tests;
 pub use edit::set_step_command;
 pub use guide::{guide, profile_vars, Guide};
 pub use hints::add_starter_hints;
+pub use parse::slug;
 pub use progress::{reveal_hint, set_step_state, StepState};
 pub use promote::{lessons, promote, Lessons};
 pub use usage::{usage, PlaybookUsage};

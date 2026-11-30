@@ -6,6 +6,7 @@ mod boxes;
 mod clock;
 mod commands;
 mod config;
+mod drills;
 mod entries;
 mod error;
 mod export;
@@ -125,6 +126,9 @@ pub fn run() {
             commands::guide::add_starter_hints,
             commands::guide::retro_lessons,
             commands::guide::promote_lesson,
+            commands::drills::drill_overview,
+            commands::drills::drill_session,
+            commands::drills::grade_card,
             commands::guide::seed_playbooks,
             commands::guide::open_reference,
             commands::scan::pick_inbox,

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import type { MainView } from '$lib/state/ui.svelte';
   import { tick } from 'svelte';
   import type { SvelteSet } from 'svelte/reactivity';
   import type { Entry } from '$lib/api';
@@ -16,9 +17,10 @@
     targetDir: string;
     onpickvault: () => void;
     onnewbox: () => void;
-    /** The Summary view is showing (its row is highlighted). */
-    summaryOpen: boolean;
+    /** What the main pane shows (the Summary or Drill row is highlighted). */
+    view: MainView;
     onsummary: () => void;
+    ondrill: () => void;
     onsettings: () => void;
     oncreate: (kind: 'note' | 'folder', name: string) => void;
     onopen: (path: string) => void;
@@ -35,8 +37,9 @@
     targetDir = $bindable(),
     onpickvault,
     onnewbox,
-    summaryOpen,
+    view,
     onsummary,
+    ondrill,
     onsettings,
     oncreate,
     onopen,
@@ -109,9 +112,13 @@
 
     <nav class="tree">
       <div class="section">
-        <button class="section-row" class:active={summaryOpen} onclick={onsummary}>
+        <button class="section-row" class:active={view === 'summary'} onclick={onsummary}>
           <Icon name="chart" />
           <span class="section-name">Summary</span>
+        </button>
+        <button class="section-row" class:active={view === 'drill'} onclick={ondrill}>
+          <Icon name="cards" />
+          <span class="section-name">Drill</span>
         </button>
       </div>
       {#each split.sections as s (s.entry.path)}
