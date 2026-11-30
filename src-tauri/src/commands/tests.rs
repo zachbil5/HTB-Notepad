@@ -92,6 +92,15 @@ fn api_types_match_rust_json() {
     playbook::set_step_state(&v, &view.services[0].path, &key, playbook::StepState::Found).unwrap();
     let box_usage = crate::usage::box_usage(&v, &usage, "Lame").unwrap();
     let summary = crate::summary::summarize(vec![crate::usage::box_usage(&v, &usage, "Lame").unwrap()], vec![], &usage);
+    // A retrospective with one lesson, for the promotion samples.
+    boxes::update(&v, "Lame", boxes::BoxPatch { phase: Some(boxes::Phase::Retro), ..Default::default() }).unwrap();
+    let retro = v.read_note("boxes/Lame/retro.md").unwrap();
+    v.write_note("boxes/Lame/retro.md", &retro.replace("## Playbook changes
+", "## Playbook changes
+
+- Check the upload path first
+")).unwrap();
+    let lessons = playbook::lessons(&v, "Lame").unwrap();
     boxes::update(&v, "Lame", boxes::BoxPatch { retired: Some(true), ..Default::default() }).unwrap();
     let export = crate::export::build(&v, "Lame", ExportOptions { services: true, timeline: true, retro: true }).unwrap();
     let inbox_dir = tempfile::tempdir().unwrap();
@@ -147,6 +156,10 @@ fn api_types_match_rust_json() {
         ("LootTotals", summary_json["loot"].clone()),
         ("Independence", summary_json["independence"].clone()),
         ("BoxIndependence", summary_json["independence"]["boxes"][0].clone()),
+        ("Lessons", j(&lessons)),
+        ("Lesson", j(&lessons.lessons[0])),
+        ("Target", j(&lessons.playbooks[0])),
+        ("TargetStep", j(&lessons.playbooks[0].steps[0])),
         ("ExportPreview", j(&export)),
         ("InboxFile", j(&status.files[0])),
         ("InboxStatus", j(&status)),

@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-retro-lessons"
+description = "Enables the retro_lessons command without any pre-configured scope."
+commands.allow = ["retro_lessons"]
+
+[[permission]]
+identifier = "deny-retro-lessons"
+description = "Denies the retro_lessons command without any pre-configured scope."
+commands.deny = ["retro_lessons"]

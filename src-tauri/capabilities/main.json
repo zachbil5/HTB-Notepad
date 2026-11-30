@@ -25,6 +25,8 @@
     "allow-set-step-command",
     "allow-reveal-hint",
     "allow-add-starter-hints",
+    "allow-retro-lessons",
+    "allow-promote-lesson",
     "allow-seed-playbooks",
     "allow-open-reference",
     "allow-pick-inbox",

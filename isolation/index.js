@@ -24,6 +24,8 @@ const ALLOWED = new Set([
   'set_step_command',
   'reveal_hint',
   'add_starter_hints',
+  'retro_lessons',
+  'promote_lesson',
   'seed_playbooks',
   'open_reference',
   'pick_inbox',

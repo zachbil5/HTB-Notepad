@@ -1,8 +1,11 @@
 //! The retrospective note, created once when a box enters the Retro phase
-//! and pre-filled with its numbers (DESIGN §5.4).
+//! and pre-filled with its numbers (DESIGN §5.4), and reading the lessons
+//! listed under its "Playbook changes" heading (§5.10).
 
 use crate::clock;
 use crate::error::Result;
+use crate::markdown::{self, CodeBlocks};
+use crate::text;
 use crate::starter;
 use crate::vault::Vault;
 
@@ -37,4 +40,49 @@ pub(super) fn ensure_retro(vault: &Vault, meta: &BoxMeta) -> Result<bool> {
         .replace("{{SERVICES}}", &if services.is_empty() { "none imported".to_string() } else { services.join(", ") });
     vault.create_file(&p.retro, &doc)?;
     Ok(true)
+}
+
+/// The retrospective heading whose list items are lessons for the playbooks.
+const PLAYBOOK_CHANGES: &str = "Playbook changes";
+/// Longest lesson kept: it becomes a step's question or a hint.
+pub const MAX_LESSON_CHARS: usize = 200;
+
+/// The list items under `## Playbook changes`, each cleaned to one line, in
+/// order, without duplicates. Prose there is a prompt, not a lesson, and
+/// code blocks and nested headings are skipped. Pure.
+pub fn playbook_changes(doc: &str) -> Vec<String> {
+    let mut code = CodeBlocks::default();
+    let mut inside = false;
+    let mut out: Vec<String> = Vec::new();
+    for line in doc.lines() {
+        if code.in_code(line) {
+            continue;
+        }
+        if let Some((level, h)) = markdown::heading(line) {
+            if level <= 2 {
+                inside = level == 2 && h.trim().eq_ignore_ascii_case(PLAYBOOK_CHANGES);
+            }
+            continue;
+        }
+        if !inside {
+            continue;
+        }
+        let Some(item) = list_item(line.trim_start()) else { continue };
+        let item = item.strip_prefix("[ ] ").or_else(|| item.strip_prefix("[x] ")).unwrap_or(item);
+        let lesson = text::collapse_whitespace(&text::one_line(item, MAX_LESSON_CHARS));
+        // "[[ ]]" is the template's empty wikilink placeholder.
+        if !lesson.is_empty() && lesson != "[[ ]]" && !out.contains(&lesson) {
+            out.push(lesson);
+        }
+    }
+    out
+}
+
+/// The text of a `-`, `*`, `+` or `1.` list item.
+fn list_item(t: &str) -> Option<&str> {
+    if let Some(rest) = t.strip_prefix("- ").or_else(|| t.strip_prefix("* ")).or_else(|| t.strip_prefix("+ ")) {
+        return Some(rest);
+    }
+    let digits = t.chars().take_while(char::is_ascii_digit).count();
+    (1..=3).contains(&digits).then(|| t[digits..].strip_prefix(". ").or_else(|| t[digits..].strip_prefix(") "))).flatten()
 }

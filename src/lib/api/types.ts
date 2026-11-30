@@ -403,3 +403,29 @@ export interface VaultInfo {
   /** True when the folder was empty and we created the standard layout. */
   scaffolded: boolean;
 }
+
+/** A line under "Playbook changes" in a box's retrospective (DESIGN §5.10). */
+export interface Lesson {
+  text: string;
+  /** The playbook it's already in, as a step or a hint. */
+  addedTo: string | null;
+}
+
+export interface TargetStep {
+  id: string;
+  ask: string;
+  /** Room for one more hint. */
+  canHint: boolean;
+}
+
+export interface Target {
+  id: string;
+  title: string;
+  steps: TargetStep[];
+}
+
+export interface Lessons {
+  retro: string | null;
+  lessons: Lesson[];
+  playbooks: Target[];
+}

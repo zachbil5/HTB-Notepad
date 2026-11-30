@@ -31,14 +31,18 @@
 //! - `coverage`: what a box hasn't tried yet
 //! - `edit`: saving your own command into a step
 //! - `hints`: adding the starter hints to playbooks you already have
+//! - `promote`: retrospective lessons into playbook steps or hints
+//! - `lines`: inserting lines while keeping a file's bytes
 //! - `usage`: which playbooks a box worked through
 
 mod coverage;
 mod edit;
 mod guide;
 mod hints;
+mod lines;
 mod parse;
 mod progress;
+mod promote;
 mod usage;
 #[cfg(test)]
 mod tests;
@@ -46,11 +50,14 @@ mod tests;
 mod hint_tests;
 #[cfg(test)]
 mod coverage_tests;
+#[cfg(test)]
+mod promote_tests;
 
 pub use edit::set_step_command;
 pub use guide::{guide, profile_vars, Guide};
 pub use hints::add_starter_hints;
 pub use progress::{reveal_hint, set_step_state, StepState};
+pub use promote::{lessons, promote, Lessons};
 pub use usage::{usage, PlaybookUsage};
 #[cfg(test)]
 pub(crate) use parse::load_all;

@@ -15,6 +15,7 @@
   import PlaybookPanel from '$lib/components/box/PlaybookPanel.svelte';
   import CoveragePanel from '$lib/components/box/CoveragePanel.svelte';
   import AddService from '$lib/components/box/AddService.svelte';
+  import RetroLessons from '$lib/components/box/RetroLessons.svelte';
   import LootPanel from '$lib/components/box/LootPanel.svelte';
   import ExportDialog from '$lib/components/box/ExportDialog.svelte';
   import Backlinks from '$lib/components/app/Backlinks.svelte';
@@ -34,6 +35,7 @@
   import { Workspace } from '$lib/state/workspace.svelte';
   import { BoxState } from '$lib/state/box.svelte';
   import { GuideState } from '$lib/state/guide.svelte';
+  import { LessonsState } from '$lib/state/lessons.svelte';
   import { LootState } from '$lib/state/loot.svelte';
   import { BacklinksState } from '$lib/state/backlinks.svelte';
   import { InboxState } from '$lib/state/inbox.svelte';
@@ -42,6 +44,7 @@
   const ws = new Workspace(ui);
   const boxes = new BoxState(ws, ui);
   const guide = new GuideState(ws, ui, boxes);
+  const lessons = new LessonsState(ws, ui, boxes, guide);
   const loot = new LootState(ws, ui, boxes);
   const backlinks = new BacklinksState(ws);
   const inbox = new InboxState(ws);
@@ -248,6 +251,9 @@
                 <LootPanel loot={loot.loot} onsave={(l) => loot.save(l)} />
                 <button class="raw-toggle" onclick={() => (loot.raw = false)}>Back to masked view</button>
               {:else if box && guide.guide && !loot.isOpen}
+                {#if lessons.lessons}
+                  <RetroLessons lessons={lessons.lessons} onpromote={(t, p, s) => lessons.promote(t, p, s)} />
+                {/if}
                 <CoveragePanel coverage={guide.guide.coverage} onopen={(p) => ws.openNote(p)} />
                 <PlaybookPanel
                   guide={guide.guide}

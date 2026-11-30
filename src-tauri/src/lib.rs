@@ -123,6 +123,8 @@ pub fn run() {
             commands::guide::set_step_command,
             commands::guide::reveal_hint,
             commands::guide::add_starter_hints,
+            commands::guide::retro_lessons,
+            commands::guide::promote_lesson,
             commands::guide::seed_playbooks,
             commands::guide::open_reference,
             commands::scan::pick_inbox,

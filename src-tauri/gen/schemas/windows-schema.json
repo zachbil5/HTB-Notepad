@@ -501,6 +501,12 @@
           "markdownDescription": "Enables the preview_scan command without any pre-configured scope."
         },
         {
+          "description": "Enables the promote_lesson command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-promote-lesson",
+          "markdownDescription": "Enables the promote_lesson command without any pre-configured scope."
+        },
+        {
           "description": "Enables the read_note command without any pre-configured scope.",
           "type": "string",
           "const": "allow-read-note",
@@ -511,6 +517,12 @@
           "type": "string",
           "const": "allow-resolve-link",
           "markdownDescription": "Enables the resolve_link command without any pre-configured scope."
+        },
+        {
+          "description": "Enables the retro_lessons command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-retro-lessons",
+          "markdownDescription": "Enables the retro_lessons command without any pre-configured scope."
         },
         {
           "description": "Enables the reveal_hint command without any pre-configured scope.",
@@ -723,6 +735,12 @@
           "markdownDescription": "Denies the preview_scan command without any pre-configured scope."
         },
         {
+          "description": "Denies the promote_lesson command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-promote-lesson",
+          "markdownDescription": "Denies the promote_lesson command without any pre-configured scope."
+        },
+        {
           "description": "Denies the read_note command without any pre-configured scope.",
           "type": "string",
           "const": "deny-read-note",
@@ -733,6 +751,12 @@
           "type": "string",
           "const": "deny-resolve-link",
           "markdownDescription": "Denies the resolve_link command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the retro_lessons command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-retro-lessons",
+          "markdownDescription": "Denies the retro_lessons command without any pre-configured scope."
         },
         {
           "description": "Denies the reveal_hint command without any pre-configured scope.",

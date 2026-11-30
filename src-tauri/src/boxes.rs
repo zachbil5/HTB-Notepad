@@ -7,7 +7,7 @@
 //! - `meta`: box.md frontmatter ↔ `BoxMeta`, validated
 //! - `store`: create, read, update, delete (to the vault trash)
 //! - `timeline`: dated entries
-//! - `retro`: the retrospective note
+//! - `retro`: the retrospective note and its playbook lessons
 //! - `hosts`: the `/etc/hosts` command
 
 mod hosts;
@@ -24,5 +24,6 @@ pub use model::{services_dir, BoxMeta, BoxPatch, BoxView, LogKind, NewBox, Profi
 // The other choice types are part of the API through BoxMeta's fields; only tests name them directly.
 #[allow(unused_imports)]
 pub use model::{Difficulty, Os, Phase};
+pub use retro::playbook_changes;
 pub use store::{create, delete, get, list_names, update};
 pub use timeline::{append, entry, log, tally as tally_timeline, TimelineTally};

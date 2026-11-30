@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-promote-lesson"
+description = "Enables the promote_lesson command without any pre-configured scope."
+commands.allow = ["promote_lesson"]
+
+[[permission]]
+identifier = "deny-promote-lesson"
+description = "Denies the promote_lesson command without any pre-configured scope."
+commands.deny = ["promote_lesson"]

@@ -5,7 +5,7 @@ use tauri_plugin_opener::OpenerExt;
 
 use crate::boxes;
 use crate::error::{AppError, Result};
-use crate::playbook::{self, Guide, StepState};
+use crate::playbook::{self, Guide, Lessons, StepState};
 use crate::references;
 use crate::starter;
 
@@ -42,6 +42,27 @@ pub async fn seed_playbooks(state: State<'_, AppState>) -> Result<usize> {
 #[tauri::command]
 pub async fn add_starter_hints(state: State<'_, AppState>) -> Result<usize> {
     state.mutate(playbook::add_starter_hints)
+}
+
+/// The lessons under "Playbook changes" in a box's retrospective, and the
+/// playbooks they can go into (DESIGN §5.10).
+#[tauri::command]
+pub async fn retro_lessons(state: State<'_, AppState>, name: String) -> Result<Lessons> {
+    let vault = state.current()?;
+    playbook::lessons(&vault, &name)
+}
+
+/// Add one retrospective lesson to a playbook, as a new step or (with
+/// `step`) a hint on that step; returns the playbook's title.
+#[tauri::command]
+pub async fn promote_lesson(
+    state: State<'_, AppState>,
+    name: String,
+    text: String,
+    playbook: String,
+    step: Option<String>,
+) -> Result<String> {
+    state.mutate(|v| playbook::promote(v, &name, &text, &playbook, step.as_deref()))
 }
 
 /// Open a built-in reference in the system browser. Only URLs from the

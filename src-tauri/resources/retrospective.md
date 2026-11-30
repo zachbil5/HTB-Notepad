@@ -19,7 +19,7 @@ Once the box is retired, compare with a writeup. Where did your path differ, and
 
 ## Playbook changes
 
-Which questions or commands would you add to your playbooks?
+Which questions or hints would you add to your playbooks? Write each as a list item and add it from the side panel.
 
 ## Next time I will
 

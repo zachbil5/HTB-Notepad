@@ -11,6 +11,7 @@ import type {
   Guide,
   ImportResult,
   InboxStatus,
+  Lessons,
   LogKind,
   Loot,
   LootView,
@@ -53,6 +54,9 @@ export const api = {
   revealHint: (path: string, key: string, rung: number) => invoke<void>('reveal_hint', { path, key, rung }),
   seedPlaybooks: () => invoke<number>('seed_playbooks'),
   addStarterHints: () => invoke<number>('add_starter_hints'),
+  retroLessons: (name: string) => invoke<Lessons>('retro_lessons', { name }),
+  promoteLesson: (name: string, text: string, playbook: string, step: string | null) =>
+    invoke<string>('promote_lesson', { name, text, playbook, step }),
   openReference: (id: string, name: string | null) => invoke<void>('open_reference', { id, name }),
   pickInbox: () => invoke<InboxStatus | null>('pick_inbox'),
   listInbox: () => invoke<InboxStatus>('list_inbox'),
