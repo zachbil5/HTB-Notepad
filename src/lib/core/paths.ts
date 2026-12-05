@@ -7,6 +7,8 @@ export const TECHNIQUES_DIR = 'techniques';
 export const TECHNIQUE_TEMPLATE = 'templates/technique.md';
 
 /** The fixed top-level layout the app creates; it can't be deleted (Rust refuses too). */
+/** The getting-started page at the vault root. */
+export const WELCOME_NOTE = 'Welcome.md';
 export const LAYOUT = ['boxes', 'playbooks', 'profiles', 'techniques', 'templates', 'Welcome.md'];
 
 /** Part of the fixed layout? Without case, as Windows paths are. */

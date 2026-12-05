@@ -19,6 +19,7 @@ export interface CommandContext {
   openSummary: () => void;
   openDrill: () => void;
   openFindings: () => void;
+  openShortcuts: () => void;
   pickVault: () => void;
   seed: () => void;
   addHints: () => void;
@@ -39,6 +40,7 @@ export function paletteCommands(c: CommandContext): PaletteCommand[] {
     { id: 'drill', label: 'Drill: five-minute recall of ports and your techniques', run: c.openDrill },
     { id: 'vault', label: 'Open another vault', hint: 'Ctrl+O', run: c.pickVault },
     { id: 'settings', label: 'Settings: theme & effects', hint: 'Ctrl+,', run: () => c.open('settings') },
+    { id: 'shortcuts', label: 'Keyboard shortcuts', hint: '?', run: c.openShortcuts },
     { id: 'seed', label: 'Add missing starter files (playbooks, profiles, templates)', run: c.seed },
     { id: 'hints', label: 'Add starter hints to your playbooks (steps without hints only)', run: c.addHints },
     { id: 'welcome', label: 'Replace the Welcome page with the latest version (old one goes to .trash)', run: c.refreshWelcome },

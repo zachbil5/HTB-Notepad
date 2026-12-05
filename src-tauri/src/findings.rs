@@ -25,7 +25,7 @@ use crate::text;
 use crate::vault::Vault;
 
 pub use mapping::set as set_mapping;
-pub use report::{delete, save, FindingInput, ReportFinding};
+pub use report::{delete, read as read_report, save, FindingInput, ReportFinding};
 
 const MAX_TITLE_CHARS: usize = 120;
 const MAX_CONTROL_CHARS: usize = 60;

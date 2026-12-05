@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-getting-started"
+description = "Enables the getting_started command without any pre-configured scope."
+commands.allow = ["getting_started"]
+
+[[permission]]
+identifier = "deny-getting-started"
+description = "Denies the getting_started command without any pre-configured scope."
+commands.deny = ["getting_started"]

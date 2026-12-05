@@ -7,6 +7,7 @@ import type {
   BoxFindings,
   BoxView,
   Card,
+  Check,
   Drill,
   Grade,
   Graded,
@@ -62,6 +63,7 @@ export const api = {
   seedPlaybooks: () => invoke<number>('seed_playbooks'),
   addStarterHints: () => invoke<number>('add_starter_hints'),
   refreshWelcome: () => invoke<boolean>('refresh_welcome'),
+  gettingStarted: () => invoke<Check[]>('getting_started'),
   retroLessons: (name: string) => invoke<Lessons>('retro_lessons', { name }),
   promoteLesson: (name: string, text: string, playbook: string, step: string | null) =>
     invoke<string>('promote_lesson', { name, text, playbook, step }),

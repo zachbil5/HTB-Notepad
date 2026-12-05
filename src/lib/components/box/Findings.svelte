@@ -9,6 +9,7 @@
   import { SEVERITIES } from '$lib/core/schema';
   import { noun } from '$lib/core/plural';
   import { createCopier } from '$lib/util/copier.svelte';
+  import { animate } from '$lib/components/fx/prefs.svelte';
 
   interface Props {
     name: string;
@@ -31,6 +32,8 @@
   /** The technique whose mapping form is open (under "Techniques without a finding"). */
   let mapping = $state<{ path: string; finding: string; control: string; severity: Severity | '' } | null>(null);
   const copier = createCopier();
+  /** A short "first finding" moment (DESIGN §5.16); animated only with effects on. */
+  let first = $state<{ animated: boolean } | null>(null);
 
   async function load(box: string) {
     try {
@@ -81,8 +84,13 @@
   const save = () =>
     run(async () => {
       if (!form) return;
+      const isFirst = form.index === null && data?.findings.length === 0;
       await api.saveFinding(name, form.index, form.value);
       form = null;
+      if (isFirst) {
+        first = { animated: animate() };
+        setTimeout(() => (first = null), 4000);
+      }
     });
   const remove = (index: number) =>
     run(async () => {
@@ -143,6 +151,9 @@
   </p>
 
   {#if error}<p class="error">{error}</p>{/if}
+  {#if first}
+    <p class="first" class:animated={first.animated} role="status">First finding in {name}'s report. That's a pentest report started.</p>
+  {/if}
 
   {#if form?.index === null}{@render editor()}{/if}
 
@@ -480,5 +491,29 @@
   }
   .error {
     color: var(--danger);
+  }
+  .first {
+    max-width: 760px;
+    margin: 0 0 12px;
+    padding: 8px 12px;
+    border: 1px solid var(--accent-dim);
+    border-radius: 6px;
+    color: var(--accent);
+  }
+  .first.animated {
+    animation: pop 0.5s ease-out;
+  }
+  @keyframes pop {
+    0% {
+      opacity: 0;
+      transform: translateY(-6px) scale(0.97);
+    }
+    60% {
+      transform: translateY(0) scale(1.02);
+    }
+    100% {
+      opacity: 1;
+      transform: none;
+    }
   }
 </style>

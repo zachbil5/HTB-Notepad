@@ -38,6 +38,13 @@ pub async fn seed_playbooks(state: State<'_, AppState>) -> Result<usize> {
     state.mutate(starter::seed)
 }
 
+/// The getting-started checklist shown on the Welcome page.
+#[tauri::command]
+pub async fn getting_started(state: State<'_, AppState>) -> Result<Vec<crate::getting_started::Check>> {
+    let vault = state.current()?;
+    Ok(crate::getting_started::checklist(&vault))
+}
+
 /// Replace Welcome.md with the latest version (the old one goes to .trash);
 /// false when it was already the latest.
 #[tauri::command]

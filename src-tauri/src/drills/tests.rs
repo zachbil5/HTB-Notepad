@@ -94,7 +94,7 @@ fn the_schedule_is_plain_markdown_and_only_holds_real_cards() {
 
     grade(&v, "port-445-tcp", Grade::Easy, TODAY).unwrap();
     let doc = v.read_note(SCHEDULE_PATH).unwrap();
-    assert!(doc.starts_with("---\ntype: drills\ncards:\n  port-445-tcp: \"2026-12-03 4\"\n---\n# Drill schedule\n"), "{doc}");
+    assert!(doc.starts_with("---\ntype: drills\ncards:\n  port-445-tcp: \"2026-12-03 4\"\ndays: [2026-11-29]\n---\n# Drill schedule\n"), "{doc}");
 
     // Your own notes in the file are kept; a broken entry just makes that card new.
     let edited = doc.replace("2026-12-03 4", "soon") + "\nMy own note.\n";
@@ -103,4 +103,29 @@ fn the_schedule_is_plain_markdown_and_only_holds_real_cards() {
     assert_eq!(grade(&v, "port-445-tcp", Grade::Good, TODAY).unwrap().interval, 1, "starts over");
     let doc = v.read_note(SCHEDULE_PATH).unwrap();
     assert!(doc.ends_with("My own note.\n") && doc.contains("port-445-tcp: \"2026-11-30 1\""), "{doc}");
+}
+
+#[test]
+fn the_streak_counts_days_in_a_row() {
+    use super::schedule::streak;
+    let days = |d: &[&str]| d.iter().map(|s| s.to_string()).collect::<Vec<_>>();
+    assert_eq!(streak(&days(&[]), TODAY), (0, false));
+    assert_eq!(streak(&days(&["2026-11-27", "2026-11-28", "2026-11-29"]), TODAY), (3, true));
+    // Not drilled yet today: yesterday's streak still stands.
+    assert_eq!(streak(&days(&["2026-11-27", "2026-11-28"]), TODAY), (2, false));
+    // A missed day breaks it.
+    assert_eq!(streak(&days(&["2026-11-26", "2026-11-28", "2026-11-29"]), TODAY), (2, true));
+    assert_eq!(streak(&days(&["2026-11-27"]), TODAY), (0, false));
+    // Across a month end.
+    assert_eq!(streak(&days(&["2026-11-30", "2026-12-01"]), "2026-12-01"), (2, true));
+
+    // Grading records the day once, and the overview reports it.
+    let (_d, v) = vault();
+    grade(&v, "port-445-tcp", Grade::Good, "2026-11-28").unwrap();
+    grade(&v, "port-21-tcp", Grade::Good, TODAY).unwrap();
+    grade(&v, "port-22-tcp", Grade::Good, TODAY).unwrap();
+    assert_eq!(super::schedule::days(&v), ["2026-11-28", TODAY]);
+    let o = overview(&v, TODAY);
+    assert_eq!((o.streak, o.drilled_today), (2, true));
+    assert_eq!(overview(&v, "2026-12-01").streak, 0, "a missed day ends it");
 }

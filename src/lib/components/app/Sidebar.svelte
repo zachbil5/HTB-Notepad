@@ -21,6 +21,8 @@
     view: MainView;
     onsummary: () => void;
     ondrill: () => void;
+    /** Reviewed drill cards due now (a badge on the Drill row). */
+    drillDue: number;
     onsettings: () => void;
     oncreate: (kind: 'note' | 'folder', name: string) => void;
     onopen: (path: string) => void;
@@ -40,6 +42,7 @@
     view,
     onsummary,
     ondrill,
+    drillDue,
     onsettings,
     oncreate,
     onopen,
@@ -150,6 +153,7 @@
         <button class="section-row" class:active={view === 'drill'} onclick={ondrill}>
           <Icon name="cards" />
           <span class="section-name">Drill</span>
+          {#if drillDue}<span class="count due" title="{drillDue} {drillDue === 1 ? 'card' : 'cards'} due">{drillDue}</span>{/if}
         </button>
       </div>
       {#each split.sections as s (s.entry.path)}{@render section(s)}{/each}
@@ -335,6 +339,11 @@
   .section-name {
     flex: 1;
     min-width: 0;
+  }
+  .count.due {
+    background: var(--accent);
+    color: var(--bg);
+    font-weight: 700;
   }
   .count {
     min-width: 18px;

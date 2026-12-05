@@ -7,6 +7,7 @@
   import { onMount } from 'svelte';
   import { api, errorMessage, type Card, type Drill, type Grade } from '$lib/api';
   import { noun } from '$lib/core/plural';
+  import { fx } from '$lib/components/fx/prefs.svelte';
 
   interface Props {
     onopen: (path: string) => void;
@@ -105,6 +106,11 @@
   <header>
     <h1>Drill</h1>
     <span class="muted">About five minutes between boxes</span>
+    {#if fx.effects && overview?.streak}
+      <span class="streak" title="Days in a row with at least one card">
+        <b>{overview.streak}</b>-day streak{overview.drilledToday ? '' : ' · drill today to keep it'}
+      </span>
+    {/if}
   </header>
 
   {#if error}
@@ -195,6 +201,18 @@
     margin: 0;
     color: var(--fg-strong);
     font-size: 20px;
+  }
+  /* Effects only: a small reward for coming back. */
+  .streak {
+    margin-left: auto;
+    padding: 2px 10px;
+    border: 1px solid var(--accent-dim);
+    border-radius: 999px;
+    color: var(--accent);
+    font-size: 12px;
+  }
+  .streak b {
+    font-variant-numeric: tabular-nums;
   }
   .muted {
     color: var(--muted);

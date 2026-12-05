@@ -15,7 +15,8 @@ export type Dialog =
   | 'add-service'
   | 'palette'
   | 'export'
-  | 'settings';
+  | 'settings'
+  | 'shortcuts';
 
 /** What fills the main pane. */
 export type MainView = 'note' | 'summary' | 'drill' | 'findings';
