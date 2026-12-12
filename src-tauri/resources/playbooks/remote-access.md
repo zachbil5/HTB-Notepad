@@ -20,3 +20,10 @@ learn: [hacktricks]
 hint: Is your user in a group that may log in remotely?
 hint: Compare your user list with the Remote Management Users and Remote Desktop Users groups.
 hint: Group membership via LDAP or net commands; BloodHound shows it as edges.
+
+## Could a credential you found in a config or history log in here?
+why: Passwords from database configs, scripts and PowerShell history are often reused for remote login.
+learn: [hacktricks]
+hint: Did a looted file hand you a username and password you have not yet tried as a login?
+hint: Take each Windows credential you found and test it against the remote-login services.
+hint: Credential reuse: spray with netexec, then psexec, wmiexec or evil-winrm for a shell.
