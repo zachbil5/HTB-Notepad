@@ -463,6 +463,11 @@ export interface Drill {
   decks: DeckInfo[];
   /** Technique notes with nothing written yet. */
   unwritten: number;
+  /** Reviewed cards due today or earlier, across decks. */
+  due: number;
+  /** Days in a row you drilled, and whether today is one of them. */
+  streak: number;
+  drilledToday: boolean;
 }
 
 export interface Graded {
@@ -522,4 +527,12 @@ export interface FindingInput {
   technique: string | null;
   source: string | null;
   evidence: string;
+}
+
+/** One item of the getting-started checklist (DESIGN §5.16). */
+export interface Check {
+  id: string;
+  label: string;
+  hint: string;
+  done: boolean;
 }

@@ -69,6 +69,11 @@ pub struct Drill {
     pub decks: Vec<DeckInfo>,
     /// Technique notes with nothing written yet (not cards until they are).
     pub unwritten: usize,
+    /// Reviewed cards due today or earlier, across decks (the sidebar badge).
+    pub due: usize,
+    /// Days in a row you drilled (DESIGN §5.16), and whether today is one.
+    pub streak: u32,
+    pub drilled_today: bool,
 }
 
 #[derive(Debug, Serialize)]
@@ -135,10 +140,9 @@ pub fn overview(vault: &Vault, today: &str) -> Drill {
         DeckInfo { id, title, total: cards.len(), due, new, session: (due + new.min(NEW_PER_SESSION)).min(SESSION_CARDS) }
     };
     let (techniques, unwritten) = technique_cards(vault);
-    Drill {
-        decks: vec![info(DECK_PORTS, "Ports & services", &port_cards()), info(DECK_TECHNIQUES, "My techniques", &techniques)],
-        unwritten,
-    }
+    let decks = vec![info(DECK_PORTS, "Ports & services", &port_cards()), info(DECK_TECHNIQUES, "My techniques", &techniques)];
+    let (streak, drilled_today) = schedule::streak(&schedule::days(vault), today);
+    Drill { due: decks.iter().map(|d| d.due).sum(), decks, unwritten, streak, drilled_today }
 }
 
 /// Today's cards from one deck: due cards first (longest overdue first),
@@ -162,6 +166,11 @@ pub fn session(vault: &Vault, deck_id: &str, today: &str) -> Result<Vec<Card>> {
     out.extend(new.into_iter().take(NEW_PER_SESSION));
     out.truncate(SESSION_CARDS);
     Ok(out)
+}
+
+/// Whether any card was ever graded (the getting-started checklist).
+pub fn has_reviews(vault: &Vault) -> bool {
+    !schedule::read(vault).is_empty()
 }
 
 /// Record how well a card was recalled. Only cards in a deck can be graded,

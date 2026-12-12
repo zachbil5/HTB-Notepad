@@ -176,6 +176,7 @@ fn api_types_match_rust_json() {
         ("ReportFinding", j(&box_findings.findings[0])),
         ("Suggestion", j(&box_findings.suggestions[0])),
         ("Unmapped", j(&box_findings.unmapped[0])),
+        ("Check", j(&crate::getting_started::checklist(&v)[0])),
         ("ExportPreview", j(&export)),
         ("InboxFile", j(&status.files[0])),
         ("InboxStatus", j(&status)),

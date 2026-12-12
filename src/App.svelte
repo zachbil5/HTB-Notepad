@@ -17,6 +17,7 @@
   import AddService from '$lib/components/box/AddService.svelte';
   import RetroLessons from '$lib/components/box/RetroLessons.svelte';
   import Findings from '$lib/components/box/Findings.svelte';
+  import GettingStarted from '$lib/components/app/GettingStarted.svelte';
   import SideTabs, { type SideTab } from '$lib/components/box/SideTabs.svelte';
   import LootPanel from '$lib/components/box/LootPanel.svelte';
   import ExportDialog from '$lib/components/box/ExportDialog.svelte';
@@ -31,14 +32,16 @@
   import StatusBar from '$lib/components/app/StatusBar.svelte';
   import Welcome from '$lib/components/app/Welcome.svelte';
   import { paletteCommands } from '$lib/components/app/palette';
-  import { BOXES_DIR, canDelete } from '$lib/core/paths';
+  import { BOXES_DIR, canDelete, WELCOME_NOTE } from '$lib/core/paths';
   import { startupMark } from '$lib/core/startup';
-  import { shortcutHandler } from '$lib/components/app/shortcuts';
+  import { shortcutHandler, isHelpKey } from '$lib/components/app/shortcuts';
+  import ShortcutSheet from '$lib/components/app/ShortcutSheet.svelte';
   import { Ui } from '$lib/state/ui.svelte';
   import { Workspace } from '$lib/state/workspace.svelte';
   import { BoxState } from '$lib/state/box.svelte';
   import { GuideState } from '$lib/state/guide.svelte';
   import { LessonsState } from '$lib/state/lessons.svelte';
+  import { DrillState } from '$lib/state/drill.svelte';
   import { LootState } from '$lib/state/loot.svelte';
   import { BacklinksState } from '$lib/state/backlinks.svelte';
   import { InboxState } from '$lib/state/inbox.svelte';
@@ -48,6 +51,7 @@
   const boxes = new BoxState(ws, ui);
   const guide = new GuideState(ws, ui, boxes);
   const lessons = new LessonsState(ws, ui, boxes, guide);
+  const drill = new DrillState(ws, ui);
   const loot = new LootState(ws, ui, boxes);
   const backlinks = new BacklinksState(ws);
   const inbox = new InboxState(ws);
@@ -124,6 +128,7 @@
       openSummary: () => void openSummary(),
       openDrill: () => void openView('drill'),
       openFindings: () => void openView('findings'),
+      openShortcuts: () => ui.open('shortcuts'),
       pickVault: () => void ws.pickVault(),
       seed: () => void guide.seed(),
       addHints: () => void guide.addStarterHints(),
@@ -134,6 +139,14 @@
       setEffects: (on) => setFx({ effects: on }),
     }),
   );
+
+  /** "?" anywhere you aren't typing opens the shortcut sheet. */
+  function onHelpKey(e: KeyboardEvent) {
+    if (ws.vault && !ui.dialog && isHelpKey(e)) {
+      e.preventDefault();
+      ui.open('shortcuts');
+    }
+  }
 
   const onKeydown = shortcutHandler(() => !!ws.vault && !ui.dialog, {
     newNote: () => startCreate('note'),
@@ -161,11 +174,13 @@
     };
     document.addEventListener('visibilitychange', onHide);
     window.addEventListener('keydown', onKeydown, { capture: true });
+    window.addEventListener('keydown', onHelpKey);
     // Two frames after the vault is in state, so the mark lands after the paint.
     void ws.start().then(() => requestAnimationFrame(() => requestAnimationFrame(() => startupMark('painted'))));
     return () => {
       document.removeEventListener('visibilitychange', onHide);
       window.removeEventListener('keydown', onKeydown, { capture: true });
+      window.removeEventListener('keydown', onHelpKey);
     };
   });
 
@@ -195,7 +210,7 @@
 {#if ws.starting}
   <div class="layout">
     <Sidebar vaultName={null} tree={[]} expanded={ws.expanded} activePath={null} targetDir=""
-      onpickvault={() => {}} onnewbox={() => {}} view="note" onsummary={() => {}} ondrill={() => {}} onsettings={() => {}}
+      onpickvault={() => {}} onnewbox={() => {}} view="note" onsummary={() => {}} ondrill={() => {}} drillDue={0} onsettings={() => {}}
       oncreate={() => {}} onopen={() => {}} onselectdir={() => {}} onaction={() => {}} />
     <section class="main">
       <div class="empty"></div>
@@ -218,6 +233,7 @@
       view={ui.view}
       onsummary={openSummary}
       ondrill={() => openView('drill')}
+      drillDue={drill.due}
       onsettings={() => ui.open('settings')}
       oncreate={(kind, name) => void ws.createEntry(kind, name)}
       onopen={(p) => ws.openNote(p)}
@@ -283,14 +299,17 @@
             </div>
           {:else}
             <div class="editor-col">
-              <Editor
-                bind:this={ws.editor}
-                {note}
-                save={ws.save}
-                onstatus={(s) => (ws.status = s)}
-                onlink={(t) => ws.followLink(t)}
-                linkTargets={() => ws.linkNames}
-              />
+              {#if note.path === WELCOME_NOTE}<GettingStarted />{/if}
+              <div class="editor-host">
+                <Editor
+                  bind:this={ws.editor}
+                  {note}
+                  save={ws.save}
+                  onstatus={(s) => (ws.status = s)}
+                  onlink={(t) => ws.followLink(t)}
+                  linkTargets={() => ws.linkNames}
+                />
+              </div>
             </div>
           {/if}
           {#if ui.sideOpen && ((loot.isOpen ? loot.raw && loot.loot : box && guide.guide) || backlinks.links.length)}
@@ -344,7 +363,11 @@
     </section>
   </div>
 
-  {#if ui.dialog === 'settings'}
+  {#if ui.dialog === 'shortcuts'}
+    <Modal title="Keyboard shortcuts" width={720} onclose={() => ui.close()}>
+      <ShortcutSheet />
+    </Modal>
+  {:else if ui.dialog === 'settings'}
     <Modal title="Theme & effects" width={460} onclose={() => ui.close()}>
       <Settings onpreview={(k) => effects?.celebrate(k, box?.meta.name ?? 'Preview')} />
     </Modal>
@@ -524,8 +547,14 @@
     background: var(--panel);
   }
   .editor-col {
+    display: flex;
     flex: 1;
+    flex-direction: column;
     min-width: 0;
+    min-height: 0;
+  }
+  .editor-host {
+    flex: 1;
     min-height: 0;
   }
   .editor-wrap {

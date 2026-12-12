@@ -2,6 +2,7 @@
 // note, step progress, saved commands and reference links.
 import { untrack } from 'svelte';
 import { api, type Guide, type PlaybookView, type StepState, type StepView } from '$lib/api';
+import { WELCOME_NOTE } from '$lib/core/paths';
 import type { BoxState } from './box.svelte';
 import type { Ui } from './ui.svelte';
 import type { Workspace } from './workspace.svelte';
@@ -102,7 +103,7 @@ export class GuideState {
   /** Replace Welcome.md with the latest version; the old one goes to .trash. */
   async refreshWelcome() {
     try {
-      const changed = await this.ws.mutate(() => api.refreshWelcome(), ['Welcome.md']);
+      const changed = await this.ws.mutate(() => api.refreshWelcome(), [WELCOME_NOTE]);
       await this.ws.refresh();
       this.ui.showFlash(changed ? 'Welcome page updated (the old one is in .trash)' : 'The Welcome page is already the latest');
     } catch (e) {

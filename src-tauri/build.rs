@@ -25,6 +25,7 @@ fn main() {
             "reveal_hint",
             "add_starter_hints",
             "refresh_welcome",
+            "getting_started",
             "retro_lessons",
             "promote_lesson",
             "drill_overview",

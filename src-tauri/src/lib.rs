@@ -12,6 +12,7 @@ mod error;
 mod export;
 mod findings;
 mod frontmatter;
+mod getting_started;
 mod inbox;
 mod lines;
 mod index;
@@ -137,6 +138,7 @@ pub fn run() {
             commands::findings::delete_finding,
             commands::guide::seed_playbooks,
             commands::guide::refresh_welcome,
+            commands::guide::getting_started,
             commands::guide::open_reference,
             commands::scan::pick_inbox,
             commands::scan::list_inbox,

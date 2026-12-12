@@ -312,6 +312,14 @@ The box view and the Summary used to show everything at once. Now each shows wha
 - **Guide:** only the playbook you're in is expanded: the one with the open step, else one you've started and not finished, else the first with steps to do. The others show their title, progress and a thin progress bar; the arrow opens or closes any of them (until you open another note).
 - **Summary:** headline tiles, the independence line and the boxes table first; breakdowns, techniques, playbooks, steps, services and loot under **More stats**.
 
+## 5.16 Easy to start, rewarding to come back to
+
+- **Getting started:** with `Welcome.md` open, a checklist sits above the page: create a box, import a scan, work through a guide step, log a lead, add a finding, write a retrospective, do a drill. Each ticks itself off as soon as the vault shows you did it (`getting_started.rs`, command `getting_started`; nothing is stored). Once everything is done you can hide it (remembered per viewer).
+- **Drill streak:** grading a card also records the day under `days:` in `drills.md` (the last 60). The Drill view shows how many days in a row you've drilled, while effects are on; the streak survives until a whole day is missed (`schedule::streak`, pure).
+- **Drill badge:** the sidebar's Drill row shows how many reviewed cards are due (`Drill.due`), refreshed when a vault opens and when the main view changes.
+- **First finding:** adding the first finding to a box's report shows a short message, animated only when effects are on and motion is allowed.
+- **Shortcut sheet:** **?** (anywhere you aren't typing) or Ctrl+K "Keyboard shortcuts" lists every shortcut, grouped by where it works. The sheet and the key handler read the same table (`app/shortcuts.ts`), and a test checks every app action has a key and no key does two things.
+
 ## 6. Security plan
 
 ### 6.1 Threat model
@@ -480,7 +488,7 @@ When you add a command, put it in the matching `commands/<feature>.rs` and add i
 - **M3 Knowledge (done):** masked loot view backed by markdown tables, wikilink follow/create/autocomplete, backlinks panel, SQLite FTS5 search, Ctrl+K palette.
 - **M4 Learning loop (done):** auto-filled retrospective on the Retro phase, Progress view with technique usage (since replaced by the Summary view), redacted retired-only writeup export.
 - **M5 Fun (done):** flag-capture decrypt/glitch, PWNED stamp, skippable boot screen, four themes and optional scanlines, settings dialog (Ctrl+,), respects reduced motion unless you opt in.
-- **M6 Learning layer (in progress):** graduated hints in playbook steps with counted reveals (done, §5.6); the independence metric in the Summary (done, §5.7); the per-box coverage panel (done, §5.8). Tier 1 complete. Retrospective lessons into playbooks (done, §5.10). Recall drills (done, §5.11). The findings lens (done, §5.12).
+- **M6 Learning layer (in progress):** graduated hints in playbook steps with counted reveals (done, §5.6); the independence metric in the Summary (done, §5.7); the per-box coverage panel (done, §5.8). Tier 1 complete. Retrospective lessons into playbooks (done, §5.10). Recall drills (done, §5.11). The findings lens (done, §5.12). Refinements: Welcome and sidebar (§5.13), logging findings (§5.14), calmer screens (§5.15), getting started and streaks (§5.16).
 
 ## 9. Development
 
