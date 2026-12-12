@@ -19,7 +19,7 @@ use crate::error::{AppError, Result};
 use crate::vault::{is_link, validate_component};
 
 pub const MAX_INBOX_BYTES: u64 = 20 * 1024 * 1024;
-const ALLOWED_EXT: &[&str] = &["xml", "nmap", "gnmap", "txt"];
+const ALLOWED_EXT: &[&str] = &["xml", "nmap", "gnmap", "txt", "log"];
 const MAX_LISTED: usize = 200;
 
 #[derive(Debug, Serialize)]

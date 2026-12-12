@@ -345,6 +345,18 @@
       "description": "Permission identifier",
       "oneOf": [
         {
+          "description": "Enables the add_evidence command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-add-evidence",
+          "markdownDescription": "Enables the add_evidence command without any pre-configured scope."
+        },
+        {
+          "description": "Enables the add_inbox_evidence command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-add-inbox-evidence",
+          "markdownDescription": "Enables the add_inbox_evidence command without any pre-configured scope."
+        },
+        {
           "description": "Enables the add_service command without any pre-configured scope.",
           "type": "string",
           "const": "allow-add-service",
@@ -525,10 +537,22 @@
           "markdownDescription": "Enables the pick_vault command without any pre-configured scope."
         },
         {
+          "description": "Enables the preview_evidence command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-preview-evidence",
+          "markdownDescription": "Enables the preview_evidence command without any pre-configured scope."
+        },
+        {
           "description": "Enables the preview_inbox command without any pre-configured scope.",
           "type": "string",
           "const": "allow-preview-inbox",
           "markdownDescription": "Enables the preview_inbox command without any pre-configured scope."
+        },
+        {
+          "description": "Enables the preview_inbox_evidence command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-preview-inbox-evidence",
+          "markdownDescription": "Enables the preview_inbox_evidence command without any pre-configured scope."
         },
         {
           "description": "Enables the preview_scan command without any pre-configured scope.",
@@ -631,6 +655,18 @@
           "type": "string",
           "const": "allow-write-note",
           "markdownDescription": "Enables the write_note command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the add_evidence command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-add-evidence",
+          "markdownDescription": "Denies the add_evidence command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the add_inbox_evidence command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-add-inbox-evidence",
+          "markdownDescription": "Denies the add_inbox_evidence command without any pre-configured scope."
         },
         {
           "description": "Denies the add_service command without any pre-configured scope.",
@@ -813,10 +849,22 @@
           "markdownDescription": "Denies the pick_vault command without any pre-configured scope."
         },
         {
+          "description": "Denies the preview_evidence command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-preview-evidence",
+          "markdownDescription": "Denies the preview_evidence command without any pre-configured scope."
+        },
+        {
           "description": "Denies the preview_inbox command without any pre-configured scope.",
           "type": "string",
           "const": "deny-preview-inbox",
           "markdownDescription": "Denies the preview_inbox command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the preview_inbox_evidence command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-preview-inbox-evidence",
+          "markdownDescription": "Denies the preview_inbox_evidence command without any pre-configured scope."
         },
         {
           "description": "Denies the preview_scan command without any pre-configured scope.",

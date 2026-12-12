@@ -9,6 +9,7 @@ mod config;
 mod drills;
 mod entries;
 mod error;
+mod evidence;
 mod export;
 mod findings;
 mod frontmatter;
@@ -67,6 +68,26 @@ pub mod fuzz_api {
             assert!(blocks.in_code(line), "escaped the fence: {out:?}");
         }
         assert!(!blocks.in_code("after"), "fence left open: {out:?}");
+    }
+
+    /// Tool output stored as evidence never leaves its code block, the link
+    /// added to a note is never inside code, and every suggested host is a
+    /// valid hostname in canonical form.
+    pub fn evidence(text: &str) {
+        let doc = crate::evidence::note_doc("dig", "t", "s", text);
+        let mut blocks = CodeBlocks::default();
+        for line in doc.lines().skip(4) {
+            assert!(blocks.in_code(line), "escaped the note: {doc:?}");
+        }
+        assert!(!blocks.in_code("after"), "note left open: {doc:?}");
+        let link = "- t · dig: [[boxes/B/scans/x-dig]]";
+        let out = crate::evidence::link_into(text, link);
+        let mut blocks = CodeBlocks::default();
+        assert!(out.lines().any(|l| !blocks.in_code(l) && l == link), "link inside code: {out:?}");
+        let s = crate::evidence::suggest(text, None, &[]);
+        for h in s.hosts.iter().chain(s.domain.iter()) {
+            assert_eq!(crate::validate::hostname(h).ok().as_deref(), Some(h.as_str()), "bad host {h:?}");
+        }
     }
 
     /// A hand-written playbook is an error at worst, never a crash.
@@ -144,6 +165,10 @@ pub fn run() {
             commands::scan::list_inbox,
             commands::scan::preview_inbox,
             commands::scan::import_inbox,
+            commands::evidence::preview_evidence,
+            commands::evidence::add_evidence,
+            commands::evidence::preview_inbox_evidence,
+            commands::evidence::add_inbox_evidence,
             commands::search::search,
             commands::search::backlinks,
             commands::search::resolve_link,

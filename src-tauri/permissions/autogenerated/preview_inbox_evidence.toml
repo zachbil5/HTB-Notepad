@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-preview-inbox-evidence"
+description = "Enables the preview_inbox_evidence command without any pre-configured scope."
+commands.allow = ["preview_inbox_evidence"]
+
+[[permission]]
+identifier = "deny-preview-inbox-evidence"
+description = "Denies the preview_inbox_evidence command without any pre-configured scope."
+commands.deny = ["preview_inbox_evidence"]

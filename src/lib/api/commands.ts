@@ -12,6 +12,9 @@ import type {
   Grade,
   Graded,
   Entry,
+  EvidenceInput,
+  EvidencePreview,
+  EvidenceResult,
   ExportOptions,
   ExportPreview,
   FindingInput,
@@ -81,6 +84,13 @@ export const api = {
   listInbox: () => invoke<InboxStatus>('list_inbox'),
   previewInbox: (file: string) => invoke<ScanPreview>('preview_inbox', { file }),
   importInbox: (name: string, file: string) => invoke<ImportResult>('import_inbox', { name, file }),
+  previewEvidence: (name: string, text: string) => invoke<EvidencePreview>('preview_evidence', { name, text }),
+  addEvidence: (name: string, text: string, input: EvidenceInput) =>
+    invoke<EvidenceResult>('add_evidence', { name, text, input }),
+  previewInboxEvidence: (name: string, file: string) =>
+    invoke<EvidencePreview>('preview_inbox_evidence', { name, file }),
+  addInboxEvidence: (name: string, file: string, input: EvidenceInput) =>
+    invoke<EvidenceResult>('add_inbox_evidence', { name, file, input }),
   search: (query: string) => invoke<SearchHit[]>('search', { query }),
   backlinks: (path: string) => invoke<Backlink[]>('backlinks', { path }),
   resolveLink: (target: string) => invoke<string | null>('resolve_link', { target }),

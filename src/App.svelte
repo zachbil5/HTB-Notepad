@@ -436,12 +436,17 @@
       <AddService existing={box.services} onadd={(port, proto, name) => boxes.addService(port, proto, name)} oncancel={() => ui.close()} />
     </Modal>
   {:else if ui.dialog === 'import' && box}
-    <Modal title="Import scan into {box.meta.name}" width={680} onclose={closeImport}>
+    <Modal title="Import into {box.meta.name}" width={680} onclose={closeImport}>
       <ImportScan
         boxName={box.meta.name}
         boxIp={box.meta.ip}
+        services={box.services}
         onimported={async (r) => {
           await boxes.imported(r);
+          void inbox.poll();
+        }}
+        onevidence={async (r) => {
+          await boxes.addedEvidence(r);
           void inbox.poll();
         }}
         oncancel={closeImport}

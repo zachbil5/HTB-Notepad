@@ -25,7 +25,7 @@
 {#if inbox.error}
   <p class="error">{inbox.error}</p>
 {:else if inbox.files.length === 0}
-  <p class="hint">Empty. Save nmap output into the shared folder from your VM.</p>
+  <p class="hint">Empty. Save nmap or other tool output into the shared folder from your VM.</p>
 {:else}
   <ul>
     {#each inbox.files as f (f.name)}

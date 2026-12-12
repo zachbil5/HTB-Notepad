@@ -61,3 +61,10 @@ path = "fuzz_targets/redact.rs"
 test = false
 doc = false
 bench = false
+
+[[bin]]
+name = "evidence"
+path = "fuzz_targets/evidence.rs"
+test = false
+doc = false
+bench = false

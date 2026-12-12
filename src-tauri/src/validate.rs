@@ -77,6 +77,22 @@ pub fn var_value(s: &str) -> Result<String> {
     Ok(s.to_string())
 }
 
+/// The tool an evidence note came from (`gobuster`, `enum4linux-ng`): it
+/// becomes part of a file name and a heading (DESIGN §5.17), so only
+/// lower-case letters, digits, '-', '_' and '.', starting with a letter or digit.
+pub fn tool_name(s: &str) -> Result<String> {
+    let n = s.trim().to_ascii_lowercase();
+    let ok = (1..=24).contains(&n.len())
+        && n.as_bytes()[0].is_ascii_alphanumeric()
+        && n.bytes().all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b"-_.".contains(&b))
+        && !n.ends_with('.');
+    if !ok {
+        return Err(invalid("tool", format!("{n:?} must be 1-24 letters, digits, '-', '_' or '.'")));
+    }
+    validate_component(&n)?;
+    Ok(n)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -117,5 +133,14 @@ mod tests {
         assert!(var_value("4444").is_ok());
         assert!(var_value("a\nb").is_err());
         assert!(var_value("x\u{202E}y").is_err());
+    }
+
+    #[test]
+    fn tool_names() {
+        assert_eq!(tool_name(" Gobuster ").unwrap(), "gobuster");
+        assert_eq!(tool_name("enum4linux-ng").unwrap(), "enum4linux-ng");
+        for bad in ["", "-x", ".x", "x.", "a b", "a/b", "a]]b", "a`b", "con", &"a".repeat(25)] {
+            assert!(tool_name(bad).is_err(), "{bad:?}");
+        }
     }
 }
