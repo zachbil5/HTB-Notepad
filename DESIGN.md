@@ -14,6 +14,7 @@ A local-first, methodology-driven notebook for HackTheBox: guided enumeration, s
 | Attack env | Parrot OS VM (default) or Kali VM on the same PC, chosen via environment profiles (§5.1) |
 | Tool integration (v1) | Copy commands out, paste or import output back in. No command execution. |
 | VM bridge | Optional shared-folder **inbox** for nmap XML and other output (hardened, see §6) |
+| Other tools' output | Stored as inert evidence, not parsed; only hostnames are taken from dig output, after you confirm them (§5.17) |
 | Playbooks | Seeded with common HTB methodology, editable as YAML |
 
 ## 2. Core concepts
@@ -57,7 +58,7 @@ vault/
     timeline.md       append-only log
     loot.md           structured tables (frontmatter) + notes
     services/<port>-<svc>.md
-    scans/            imported, sanitized scan files
+    scans/            imported, sanitized scan files and tool output (evidence)
   techniques/*.md
   playbooks/*.yaml
   profiles/parrot.yaml, kali.yaml
@@ -320,6 +321,25 @@ The box view and the Summary used to show everything at once. Now each shows wha
 - **First finding:** adding the first finding to a box's report shows a short message, animated only when effects are on and motion is allowed.
 - **Shortcut sheet:** **?** (anywhere you aren't typing) or Ctrl+K "Keyboard shortcuts" lists every shortcut, grouped by where it works. The sheet and the key handler read the same table (`app/shortcuts.ts`), and a test checks every app action has a key and no key does two things.
 
+## 5.17 Other tool output as evidence
+
+nmap is the only tool the app parses into services. Output from everything else (dig, gobuster, ffuf, enum4linux, smbclient, nikto…) comes in as **evidence**: kept verbatim and inert, filed against a note, and never interpreted.
+
+- **Decision: one generic path, not a parser per tool.** Every parser reads attacker-influenced text and needs its own validation, fuzz target and tests (§6.3). Evidence needs none of that: the output is cleaned like pasted output and stored in a code block. It works for any tool, including ones nobody has thought of yet.
+- **Import dialog:** an explicit toggle at the top picks **nmap scan** or **Other tool output**; nothing is guessed. Both modes take a paste or an inbox file, and both preview before anything is written.
+- **The preview** shows the line count, the size, the first 30 lines as plain text, a **tool** label (a short name such as `gobuster`, prefilled as `dig` when the output has dig's banner) and the **target note**: the box itself or one of its service notes.
+- **What's written** when you confirm:
+  - the output in its own note, `scans/<time>-<tool>.md`, like raw nmap output: a heading, where it came from, and the output in a fence longer than any backtick run inside it (`markdown::fenced`), so it can't break out of the block
+  - one line under an `## Evidence` heading in the target note, linking to it (the heading is added at the end if the note has none, after closing any code block left open by hand)
+  - a timeline entry of kind `evidence`
+  - output too large for one note (10 MB) is refused rather than cut
+- **Inbox:** the same snapshot rule as nmap (§6.2). The file previewed is the file stored, and it's deleted from the inbox afterwards. `.log` files are now accepted along with `.txt`.
+- **One extractor: hostnames from DNS records.** Lines shaped like dig answers (`name [ttl] [class] TYPE data`, such as AXFR output) are read for names: the owner, and the target of CNAME, NS, MX, SRV and PTR records. The preview lists them as **suggested hosts** (and the SOA's zone as the **domain**, when the box has none), each with a checkbox. Rules:
+  - every name goes through `validate::hostname`; wildcards, `_service` labels and `.arpa` names are dropped
+  - with a domain, only names under it are offered; names the box already has aren't offered again
+  - nothing is added unless you tick it, and Rust re-derives the suggestions from the same text when you confirm, so only names it offered can be added
+- **Commands:** `preview_evidence`, `add_evidence`, `preview_inbox_evidence`, `add_inbox_evidence` in `commands/evidence.rs`; the feature is `evidence.rs` and `evidence/` (`note.rs` for the stored note and the link, `dns.rs` for the extractor, `store.rs` for writing).
+
 ## 6. Security plan
 
 ### 6.1 Threat model
@@ -349,7 +369,7 @@ Primary risks:
   1. The watcher sees a new file. It debounces and waits until the size is stable.
   2. Reject symlinks, junctions, reparse points, hard links (link count > 1), directories and alternate data streams.
   3. Canonicalize the path and verify it is still inside the inbox root.
-  4. Allowlist extensions (`.xml .nmap .gnmap .txt .log`), check magic and content (UTF-8 text only), and cap the size (e.g. 20 MB).
+  4. Allowlist extensions (`.xml .nmap .gnmap .txt .log`), check magic and content (UTF-8 text only), and cap the size (e.g. 20 MB). Files from other tools come in through the same steps as evidence (§5.17).
   5. Open without following reparse points (`FILE_FLAG_OPEN_REPARSE_POINT`), re-check the open handle, and read the file **once into memory** (size-capped, UTF-8 only). The previewed snapshot is exactly what gets imported, so the VM can't swap the file between preview and import.
   6. Parse and validate, then show an import preview the user must confirm before anything enters the vault.
   7. Delete the inbox file after a successful import.
@@ -361,6 +381,11 @@ Primary risks:
 - XML via `quick-xml` with **DOCTYPE rejected outright**: no DTDs, no entities, no external resolution. Cap nesting depth and element count.
 - Every parsed field is validated: IPs parse as `IpAddr`, ports as `u16`, hostnames must match strict DNS label rules, and banners are stored as inert text.
 - Parsers are fuzzed with `cargo fuzz` against nmap XML and text inputs.
+- **Output from other tools is not parsed** (§5.17). It's stored as evidence: cleaned of escape and control characters, then fenced. The threat model is unchanged:
+  - a fence longer than any backtick run means the output can't end its code block, so it can't add headings, links or markup to the note (property test and the `evidence` fuzz target)
+  - it's rendered as code like any pasted output, so stored XSS (risk 3) is no worse than it is today
+  - the only values taken out of it are hostnames from DNS-record lines, which pass `validate::hostname` (the same rule as typed hosts) and are added only after you tick them, so a hostile zone can't put a `;` or a space into the `/etc/hosts` command (risk 4)
+  - the extractor is small, line-based and has no nesting, and it's covered by a property test and the same fuzz target
 
 ### 6.4 Webview / XSS hardening (Tauri v2)
 
@@ -401,7 +426,7 @@ Primary risks:
 | SAST (code) | CodeQL (`security-and-quality`) for Rust and TypeScript; clippy with `-D warnings`; a lint test that fails on `{@html}`, `innerHTML`, `eval` and similar sinks | CI |
 | Secrets | gitleaks over the whole history (`.gitleaks.toml` allowlists only the fake test fixtures; `.gitleaksignore` pins two false positives by fingerprint) | CI |
 | Property tests | Redaction never leaks a loot value or private key; untrusted values render as exactly one shell word; accepted names are safe and resolved paths stay in the vault; parsers of untrusted text never panic; frontmatter round-trips | `cargo test` |
-| Fuzzing (in place of DAST) | `cargo-fuzz` targets for nmap output, frontmatter, loot.md, code fences, playbooks and wikilinks, and redaction | CI: 2 min per target per push, 30 min weekly |
+| Fuzzing (in place of DAST) | `cargo-fuzz` targets for nmap output, frontmatter, loot.md, code fences, playbooks and wikilinks, redaction, and tool output stored as evidence | CI: 2 min per target per push, 30 min weekly |
 | IPC boundary | The capability grants only the app's commands; isolation and a strict CSP stay on; the isolation hook, actually run, refuses plugin, core and unknown commands | `cargo test`, `npm test` |
 
 - **Why not DAST:** classic DAST scans a running web service, and this app has none. The webview's IPC is only reachable from inside the app. The real attack surface is untrusted content (scan files from the VM, pasted output, notes), so fuzzing and property tests cover it instead.
@@ -443,6 +468,7 @@ Take VM snapshots (Parrot or Kali) before each box, use a host-only network plus
 | Inbox (no link following, snapshot read) | `src-tauri/src/inbox.rs` |
 | Paste and banner cleaning (escape codes, controls, bidi/zero-width) | `src-tauri/src/text.rs` |
 | Code fences that pasted output can't break out of | `src-tauri/src/markdown.rs` |
+| Other tool output as evidence; hostnames from DNS records | `src-tauri/src/evidence.rs`, `evidence/note.rs`, `evidence/dns.rs` |
 | Shell-safe templating | `src-tauri/src/template.rs` |
 | Hint ladder gating (unrevealed hints never leave Rust) | `src-tauri/src/playbook/guide.rs`; counts in `playbook/progress.rs` |
 | Reference URL allowlist | `src-tauri/src/references.rs` |
@@ -489,6 +515,7 @@ When you add a command, put it in the matching `commands/<feature>.rs` and add i
 - **M4 Learning loop (done):** auto-filled retrospective on the Retro phase, Progress view with technique usage (since replaced by the Summary view), redacted retired-only writeup export.
 - **M5 Fun (done):** flag-capture decrypt/glitch, PWNED stamp, skippable boot screen, four themes and optional scanlines, settings dialog (Ctrl+,), respects reduced motion unless you opt in.
 - **M6 Learning layer (in progress):** graduated hints in playbook steps with counted reveals (done, §5.6); the independence metric in the Summary (done, §5.7); the per-box coverage panel (done, §5.8). Tier 1 complete. Retrospective lessons into playbooks (done, §5.10). Recall drills (done, §5.11). The findings lens (done, §5.12). Refinements: Welcome and sidebar (§5.13), logging findings (§5.14), calmer screens (§5.15), getting started and streaks (§5.16).
+- **Tool output as evidence:** other tools' output (paste or inbox) filed as inert evidence against the box or a service note, with suggested hostnames from dig output (§5.17).
 
 ## 9. Development
 
@@ -502,7 +529,7 @@ Requirements: Node 24+, Rust stable (MSVC), and WebView2, which ships with Windo
 | Rust tests and lints | `cargo test` / `cargo clippy --all-targets` (in `src-tauri/`) |
 | Frontend security tests | `npm test` |
 | Rust dependency policy | `cargo deny check` (in `src-tauri/`; install with `cargo install cargo-deny`) |
-| Fuzz a parser | `cargo +nightly fuzz run scan` (in `src-tauri/`; targets: `scan`, `frontmatter`, `loot`, `fences`, `playbook`, `redact`) |
+| Fuzz a parser | `cargo +nightly fuzz run scan` (in `src-tauri/`; targets: `scan`, `frontmatter`, `loot`, `fences`, `playbook`, `redact`, `evidence`) |
 | Release build and installer | `npm run tauri build` |
 
 Notes:

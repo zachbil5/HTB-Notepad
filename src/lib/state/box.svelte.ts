@@ -1,7 +1,7 @@
 // The box the open note belongs to: its details, phase and milestones, and
 // the box-level actions (create, edit, delete, log, import).
 import { untrack } from 'svelte';
-import { api, errorMessage, type BoxPatch, type BoxView, type ImportResult, type LogKind, type NewBox } from '$lib/api';
+import { api, errorMessage, type BoxPatch, type BoxView, type EvidenceResult, type ImportResult, type LogKind, type NewBox } from '$lib/api';
 import { boxNotesPath } from '$lib/core/paths';
 import type { Ui } from './ui.svelte';
 import type { Workspace } from './workspace.svelte';
@@ -171,5 +171,19 @@ export class BoxState {
     await this.ws.reloadIfOpen([b.timeline, b.notes]);
     const n = r.created + r.updated;
     this.ui.showFlash(`Imported: ${r.created} new, ${r.updated} updated service${n === 1 ? '' : 's'}`);
+  }
+
+  /** Other tool output was stored as evidence (DESIGN §5.17). */
+  async addedEvidence(r: EvidenceResult) {
+    this.ui.close();
+    if (!this.box) return;
+    const b = this.box;
+    await this.ws.refresh();
+    await this.load(b.meta.name);
+    await this.ws.reloadIfOpen([b.timeline, b.notes, r.target]);
+    const extra = [r.domainSet ? 'domain set' : '', r.hostsAdded ? `${r.hostsAdded} host${r.hostsAdded === 1 ? '' : 's'} added` : '']
+      .filter(Boolean)
+      .join(', ');
+    this.ui.showFlash(`Evidence added${extra ? ` (${extra})` : ''}`);
   }
 }

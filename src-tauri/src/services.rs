@@ -199,25 +199,12 @@ pub fn import(vault: &Vault, box_name: &str, raw: &str, source: &str) -> Result<
     let stamp = Moment::now();
     let body = markdown::fenced("", text::sanitize(raw).trim_end());
     let scan_note = if body.len() + 512 < MAX_NOTE_BYTES as usize {
-        let scans = format!("boxes/{}/scans", bx.meta.name);
-        if !vault.dir_exists(&scans) {
-            vault.create_folder(&format!("boxes/{}", bx.meta.name), "scans")?;
-        }
         let doc = format!("# nmap · {}\n\nSource: {source} ({} format)\n\n{body}\n", stamp.minute(), preview.format);
-        let base = format!("{scans}/{}-nmap", stamp.file_stamp());
-        let mut saved = None;
-        for n in 1..=50 {
-            let path = if n == 1 { format!("{base}.md") } else { format!("{base}-{n}.md") };
-            match vault.create_file(&path, &doc) {
-                Ok(()) => {
-                    saved = Some(path);
-                    break;
-                }
-                Err(AppError::Exists(_)) => continue,
-                Err(e) => return Err(e),
-            }
+        match boxes::save_scan_note(vault, &bx.meta.name, &stamp, "nmap", &doc) {
+            Ok(path) => Some(path),
+            Err(AppError::Exists(_)) => None,
+            Err(e) => return Err(e),
         }
-        saved
     } else {
         None
     };

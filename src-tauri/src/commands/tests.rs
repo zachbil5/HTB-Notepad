@@ -115,6 +115,19 @@ fn api_types_match_rust_json() {
     let files = Inbox::open(inbox_dir.path(), None).unwrap().list().unwrap();
     let status = InboxStatus { path: Some("x".into()), files, error: None };
     let info = VaultInfo { name: "v".into(), scaffolded: true };
+    let dig = "lame.htb. 60 IN SOA ns.lame.htb. root.lame.htb. 1 2 3 4 5
+www.lame.htb. 60 IN A 10.10.10.3
+";
+    let evidence_preview = crate::evidence::preview(&v, "Lame", dig).unwrap();
+    let evidence_input = json!({ "tool": "dig", "target": null, "domain": null, "hosts": ["www.lame.htb"] });
+    let evidence_result = crate::evidence::add(
+        &v,
+        "Lame",
+        dig,
+        crate::evidence::Source::Pasted,
+        &serde_json::from_value(evidence_input.clone()).unwrap(),
+    )
+    .unwrap();
 
     let j = |x: &dyn erased::Ser| x.to_json();
     let view_json = j(&view);
@@ -181,6 +194,10 @@ fn api_types_match_rust_json() {
         ("InboxFile", j(&status.files[0])),
         ("InboxStatus", j(&status)),
         ("VaultInfo", j(&info)),
+        ("EvidencePreview", j(&evidence_preview)),
+        ("HostSuggestions", j(&evidence_preview.suggestions)),
+        ("EvidenceResult", j(&evidence_result)),
+        ("EvidenceInput", evidence_input),
         // Requests the UI sends: same field names in the other direction.
         ("ExportOptions", json!({ "services": true, "timeline": false, "retro": true })),
     ];
