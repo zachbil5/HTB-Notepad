@@ -225,6 +225,39 @@ export interface ImportResult {
   scanNote: string | null;
 }
 
+/** Other tools' output, previewed before it's stored as evidence (DESIGN §5.17). */
+export interface EvidencePreview {
+  lines: number;
+  bytes: number;
+  /** The first lines, cleaned; shown as plain text only. */
+  head: string;
+  toolHint: string | null;
+  suggestions: HostSuggestions;
+}
+
+/** Hostnames found in DNS records, offered with checkboxes. */
+export interface HostSuggestions {
+  /** Offered only when the box has no domain. */
+  domain: string | null;
+  hosts: string[];
+}
+
+/** What the user chose; Rust checks every field again. */
+export interface EvidenceInput {
+  tool: string;
+  /** A service note path; null for the box note. */
+  target: string | null;
+  domain: string | null;
+  hosts: string[];
+}
+
+export interface EvidenceResult {
+  note: string;
+  target: string;
+  hostsAdded: number;
+  domainSet: boolean;
+}
+
 export type StepState = 'todo' | 'done' | 'skipped' | 'found';
 
 export interface Rendered {

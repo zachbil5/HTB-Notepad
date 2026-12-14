@@ -77,6 +77,17 @@ pub fn fenced(lang: &str, text: &str) -> String {
     format!("{fence}{lang}\n{text}\n{fence}")
 }
 
+/// One line of untrusted text as an inline code span: newlines become spaces
+/// and the backtick run is longer than any inside, so it can't add markup or
+/// links (a file name like `a]]b [[x]]` stays literal).
+pub fn inline_code(text: &str) -> String {
+    let text: String = text.chars().map(|c| if c == '\n' || c == '\r' { ' ' } else { c }).collect();
+    let longest = text.split(|c| c != '`').map(str::len).max().unwrap_or(0);
+    let ticks = "`".repeat(longest + 1);
+    // A space on each side keeps a leading or trailing backtick literal.
+    format!("{ticks} {text} {ticks}")
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -114,6 +125,12 @@ mod tests {
         assert!(out.starts_with("`````\n") && out.ends_with("\n`````"), "{out}");
         let mut blocks = CodeBlocks::default();
         assert!(out.lines().all(|l| blocks.in_code(l)));
+    }
+
+    #[test]
+    fn inline_code_outlasts_inner_backticks() {
+        assert_eq!(inline_code("x.txt"), "` x.txt `");
+        assert_eq!(inline_code("a``b\nc"), "``` a``b c ```");
     }
 
     proptest::proptest! {

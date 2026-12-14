@@ -5,6 +5,7 @@
 
 pub mod boxes;
 pub mod drills;
+pub mod evidence;
 pub mod export;
 pub mod findings;
 pub mod guide;

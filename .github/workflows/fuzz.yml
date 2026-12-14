@@ -22,7 +22,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        target: [scan, frontmatter, loot, fences, playbook, redact]
+        target: [scan, frontmatter, loot, fences, playbook, redact, evidence]
     env:
       SECONDS_PER_TARGET: ${{ github.event_name == 'schedule' && 1800 || 120 }}
     steps:

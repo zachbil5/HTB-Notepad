@@ -37,7 +37,7 @@ pub struct InboxStatus {
     pub(super) error: Option<String>,
 }
 
-fn open_inbox(app: &AppHandle, state: &AppState) -> Result<Inbox> {
+pub(super) fn open_inbox(app: &AppHandle, state: &AppState) -> Result<Inbox> {
     let path = config::load(app).inbox.ok_or_else(|| AppError::Rejected("no inbox folder is set".into()))?;
     Inbox::open(&path, vault_root(state).as_deref())
 }
@@ -74,22 +74,33 @@ pub async fn list_inbox(app: AppHandle, state: State<'_, AppState>) -> Result<In
     Ok(inbox_status(&app, &state))
 }
 
+/// Read an inbox file once and keep it as the snapshot the next import uses
+/// (DESIGN §6.2: what's previewed is exactly what's imported).
+pub(super) fn snapshot_inbox(app: &AppHandle, state: &AppState, file: &str) -> Result<String> {
+    let text = open_inbox(app, state)?.read(file)?;
+    *state.inbox_snapshot.lock().map_err(|_| AppError::Other("state lock poisoned".into()))? = Some((file.to_string(), text.clone()));
+    Ok(text)
+}
+
+/// The snapshot taken when `file` was previewed, used once.
+pub(super) fn take_snapshot(state: &AppState, file: &str) -> Result<String> {
+    let snapshot = state.inbox_snapshot.lock().map_err(|_| AppError::Other("state lock poisoned".into()))?.take();
+    match snapshot {
+        Some((f, text)) if f == file => Ok(text),
+        _ => Err(AppError::Rejected("preview the file before importing it".into())),
+    }
+}
+
 #[tauri::command]
 pub async fn preview_inbox(app: AppHandle, state: State<'_, AppState>, file: String) -> Result<ScanPreview> {
-    let text = open_inbox(&app, &state)?.read(&file)?;
-    let preview = scan::parse(&text)?;
-    *state.inbox_snapshot.lock().map_err(|_| AppError::Other("state lock poisoned".into()))? = Some((file, text));
-    Ok(preview)
+    let text = snapshot_inbox(&app, &state, &file)?;
+    scan::parse(&text)
 }
 
 #[tauri::command]
 pub async fn import_inbox(app: AppHandle, state: State<'_, AppState>, name: String, file: String) -> Result<ImportResult> {
     let inbox = open_inbox(&app, &state)?;
-    let snapshot = state.inbox_snapshot.lock().map_err(|_| AppError::Other("state lock poisoned".into()))?.take();
-    let text = match snapshot {
-        Some((f, text)) if f == file => text,
-        _ => return Err(AppError::Rejected("preview the file before importing it".into())),
-    };
+    let text = take_snapshot(&state, &file)?;
     let result = state.mutate(|v| services::import(v, &name, &text, &format!("inbox file {file}")))?;
     inbox.remove(&file)?;
     Ok(result)

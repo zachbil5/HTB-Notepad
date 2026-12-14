@@ -10,6 +10,7 @@ You keep one workspace per box. The app guides your enumeration with question-st
 
 - **Box workspaces:** IP, hosts, OS, difficulty, a phase tracker (Recon · Enum · Foothold · ◆User · PrivEsc · ◆Root · Retro) and an append-only timeline (Ctrl+L).
 - **nmap import:** paste output, or drop XML, normal or grepable files into an optional shared-folder inbox from your attack VM. Each open port becomes a service note with a matching playbook.
+- **Other tools' output:** dig, gobuster, enum4linux and the rest come in the same way as evidence: kept verbatim in a note linked from the box or a service, never parsed. Hostnames in dig output are offered as hosts you can tick.
 - **Playbooks:** steps written as questions to answer, with a short "why", reference links and a hint ladder for when you're stuck. Save the command you used, and your playbooks grow into your own tested methodology. Variables such as `{{IP}}` are filled in and shell-quoted for you.
 - **Loot:** credentials, hashes, users and flags in a masked view. Loot is kept out of search results.
 - **Knowledge:** `[[wikilinks]]` between technique notes, backlinks showing which boxes used a technique, and full-text search (Ctrl+K).
