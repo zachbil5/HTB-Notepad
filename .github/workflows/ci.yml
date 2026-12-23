@@ -43,14 +43,14 @@ jobs:
       - name: Clippy
         working-directory: src-tauri
         run: cargo clippy --locked --all-targets -- -D warnings
-      # The build above regenerates these. A Tauri update or a new command
-      # changes them, and the change has to be committed.
-      - name: Generated Tauri files are up to date
+      # The build above writes one permission file per command. Adding or
+      # renaming a command changes them, and the change has to be committed.
+      - name: Generated permission files are up to date
         shell: bash
         run: |
-          git add --intent-to-add src-tauri/gen src-tauri/permissions
-          git diff --exit-code --stat -- src-tauri/gen src-tauri/permissions || {
-            echo "::error::Generated Tauri files are out of date. Run 'cargo build' in src-tauri/ on Windows and commit src-tauri/gen and src-tauri/permissions."
+          git add --intent-to-add src-tauri/permissions
+          git diff --exit-code --stat -- src-tauri/permissions || {
+            echo "::error::Generated permission files are out of date. Run 'cargo build' in src-tauri/ and commit src-tauri/permissions."
             exit 1
           }
 
