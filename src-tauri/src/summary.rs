@@ -111,7 +111,7 @@ pub struct Summary {
     pub services: Vec<Count>,
     pub loot: LootTotals,
     pub timeline: TimelineTally,
-    /// Steps solved cold vs with hints, and the per-box trend (DESIGN §5.7).
+    /// Steps solved cold vs with hints, and the per-box trend (docs/features.md#independence-metric).
     pub independence: Independence,
 }
 

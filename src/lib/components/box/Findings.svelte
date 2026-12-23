@@ -1,5 +1,5 @@
 <script lang="ts">
-  // A box's Findings view in the main pane (DESIGN §5.14): its report, kept
+  // A box's Findings view in the main pane (docs/features.md#findings): its report, kept
   // in the box's findings.md, with an Add button, and "Ready to report":
   // leads, steps marked found and mapped techniques you can add in one
   // click (the form opens prefilled). Rust reads and writes the report and
@@ -32,7 +32,7 @@
   /** The technique whose mapping form is open (under "Techniques without a finding"). */
   let mapping = $state<{ path: string; finding: string; control: string; severity: Severity | '' } | null>(null);
   const copier = createCopier();
-  /** A short "first finding" moment (DESIGN §5.16); animated only with effects on. */
+  /** A short "first finding" moment (docs/features.md#findings); animated only with effects on. */
   let first = $state<{ animated: boolean } | null>(null);
 
   async function load(box: string) {

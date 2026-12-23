@@ -1,4 +1,4 @@
-// The Drill row's badge in the sidebar (DESIGN §5.16): reviewed cards due
+// The Drill row's badge in the sidebar (docs/features.md#recall-drills): reviewed cards due
 // today or earlier. Refreshed when a vault opens and whenever the main view
 // changes (so it updates after a session). Not here: the Drill view itself.
 import { untrack } from 'svelte';

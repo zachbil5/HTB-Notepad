@@ -1,4 +1,4 @@
-# Fuzz targets for the parsers that read untrusted text (DESIGN §6.3).
+# Fuzz targets for the parsers that read untrusted text (docs/security.md#parsing).
 # Run with nightly Rust and cargo-fuzz, e.g. `cargo +nightly fuzz run scan`
 # from src-tauri/. Kept out of the app's own workspace.
 [package]

@@ -1,6 +1,6 @@
 //! The retrospective note, created once when a box enters the Retro phase
-//! and pre-filled with its numbers (DESIGN §5.4), and reading the lessons
-//! listed under its "Playbook changes" heading (§5.10).
+//! and pre-filled with its numbers (docs/features.md#retrospective), and reading the lessons
+//! listed under its "Playbook changes" heading (docs/features.md#lessons-into-playbooks).
 
 use crate::clock;
 use crate::error::Result;

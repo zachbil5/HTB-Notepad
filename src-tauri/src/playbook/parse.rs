@@ -9,7 +9,7 @@ use crate::boxes::{Os, Phase};
 use crate::services::ServiceSummary;
 
 pub const PLAYBOOKS_DIR: &str = "playbooks";
-/// Hint rungs a playbook can give before the worked command (DESIGN §5.6):
+/// Hint rungs a playbook can give before the worked command (docs/features.md#hint-ladder):
 /// a reorienting question, a direction, then the concept and tool name.
 pub const MAX_HINTS: usize = 3;
 const MAX_HINT_CHARS: usize = 300;
@@ -33,7 +33,7 @@ pub struct Step {
 
 impl Step {
     /// Rungs on this step's hint ladder: its hints, plus your saved command
-    /// as the last rung. 0 when it has no hints, so no ladder (DESIGN §5.6).
+    /// as the last rung. 0 when it has no hints, so no ladder (docs/features.md#hint-ladder).
     pub(crate) fn hint_rungs(&self) -> usize {
         if self.hints.is_empty() { 0 } else { self.hints.len() + usize::from(has_command(&self.cmd)) }
     }
@@ -53,7 +53,7 @@ pub struct Playbook {
 
 impl Playbook {
     /// A service playbook applies to a service by name or port. The one rule
-    /// for both the guide and coverage (DESIGN §5.8).
+    /// for both the guide and coverage (docs/features.md#coverage-panel).
     pub(super) fn applies_to_service(&self, s: &ServiceSummary) -> bool {
         self.services.contains(&s.service) || self.ports.contains(&s.port)
     }

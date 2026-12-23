@@ -1,6 +1,6 @@
 //! HTB Notepad's Rust side: the vault, box workspaces, playbooks, scan import,
 //! search, loot and export, and the IPC commands the webview calls
-//! (DESIGN §3). `main.rs` only calls `run()`.
+//! (DESIGN.md#architecture). `main.rs` only calls `run()`.
 
 mod boxes;
 mod clock;

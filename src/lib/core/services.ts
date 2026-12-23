@@ -1,4 +1,4 @@
-// Common services to pick from when adding one by hand (DESIGN §5.9), and
+// Common services to pick from when adding one by hand (docs/features.md#adding-a-service-by-hand), and
 // the search over them. Names are nmap's, so the playbooks that match a
 // scanned service match a hand-added one too (tests/services.test.mjs
 // checks every starter playbook's names are here). Suggestions only: Rust

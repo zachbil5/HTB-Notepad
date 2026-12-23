@@ -1,4 +1,4 @@
-//! Start-up timings for the cold-start benchmark (DESIGN §7): printed to
+//! Start-up timings for the cold-start benchmark (DESIGN.md#performance-budgets): printed to
 //! stderr when the HTB_TIMINGS environment variable is set, otherwise
 //! nothing. Not here: anything the app itself depends on.
 

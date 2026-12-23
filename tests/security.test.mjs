@@ -1,4 +1,4 @@
-// Frontend security checks (DESIGN §6.4), run with `npm test` (node:test,
+// Frontend security checks (docs/security.md#webview-hardening), run with `npm test` (node:test,
 // no extra dependencies).
 //
 // 1. The isolation hook really refuses anything that isn't one of the app's

@@ -1,6 +1,6 @@
 <script lang="ts">
   // The optional effects layer: boot screen on start-up and the flag-capture
-  // celebration. Nothing here runs while idle (see DESIGN §5.5).
+  // celebration. Nothing here runs while idle (docs/features.md#effects-and-themes).
   import { untrack } from 'svelte';
   import type { BoxView } from '$lib/api';
   import Boot from './Boot.svelte';

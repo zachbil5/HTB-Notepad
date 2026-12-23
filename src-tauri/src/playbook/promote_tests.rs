@@ -1,6 +1,6 @@
 //! Promotion tests: reading lessons from retro.md, adding them as steps or
 //! hints, refusing anything else, and keeping the playbook's bytes
-//! (DESIGN §5.10).
+//! (docs/features.md#lessons-into-playbooks).
 
 use std::collections::BTreeMap;
 

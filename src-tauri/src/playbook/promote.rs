@@ -1,4 +1,4 @@
-//! Promoting a retrospective lesson into a playbook (DESIGN §5.10): a line
+//! Promoting a retrospective lesson into a playbook (docs/features.md#lessons-into-playbooks): a line
 //! under "Playbook changes" in a box's retro.md becomes a new step at the
 //! end of a playbook, or a hint on one of its steps. Only inserts lines, so
 //! the rest of the playbook keeps its bytes. Whether a lesson was already

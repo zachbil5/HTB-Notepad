@@ -1,7 +1,7 @@
-//! When each drill card is next due (DESIGN §5.11): a grade sets the next
+//! When each drill card is next due (docs/features.md#recall-drills): a grade sets the next
 //! interval in days, stored in `drills.md` at the vault root as
 //! `card-id: "YYYY-MM-DD N"` (due date, interval) under `cards:`, and the
-//! days you drilled under `days:` (for the streak, DESIGN §5.16). The file
+//! days you drilled under `days:` (for the streak, docs/features.md#recall-drills). The file
 //! is plain markdown; deleting a line resets that card. The interval rule
 //! is pure (`next_interval`). Not here: what the cards say (ports.rs,
 //! techniques.rs).

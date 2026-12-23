@@ -1,5 +1,5 @@
 <script lang="ts">
-  // Retrospective lessons in the side panel (DESIGN §5.10): each list item
+  // Retrospective lessons in the side panel (docs/features.md#lessons-into-playbooks): each list item
   // under "Playbook changes" with "+ Add to playbook", which drops it into a
   // playbook as a new last step or as a hint on one of its steps. Lessons
   // already in a playbook say where. Rust decides what's a lesson and what's

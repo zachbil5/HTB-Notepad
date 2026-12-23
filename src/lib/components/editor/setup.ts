@@ -78,7 +78,7 @@ const theme = EditorView.theme(
     '.cm-lp-fm-start': { borderRadius: '6px 6px 0 0', paddingTop: '4px' },
     '.cm-lp-fm-end': { borderRadius: '0 0 6px 6px', paddingBottom: '4px', marginBottom: '8px' },
     '.cm-lp-listmark, .cm-lp-listmark *': { color: 'var(--accent)' },
-    // Control / zero-width / bidi characters are drawn visibly (see DESIGN §6.5).
+    // Control / zero-width / bidi characters are drawn visibly (docs/security.md#safe-command-templating).
     '.cm-specialChar': { color: 'var(--danger)', backgroundColor: 'rgba(255, 92, 92, 0.15)' },
     '.cm-searchMatch': { backgroundColor: 'color-mix(in srgb, var(--accent) 18%, transparent)' },
     '.cm-selectionMatch': { backgroundColor: 'rgba(95, 179, 255, 0.15)' },

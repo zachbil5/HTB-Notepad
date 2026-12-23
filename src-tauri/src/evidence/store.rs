@@ -1,4 +1,4 @@
-//! Previewing and adding evidence on a box (DESIGN §5.17): the only part of
+//! Previewing and adding evidence on a box (docs/features.md#tool-output-as-evidence): the only part of
 //! the feature that touches the vault.
 
 use serde::{Deserialize, Serialize};

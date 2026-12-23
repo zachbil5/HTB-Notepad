@@ -1,4 +1,4 @@
-//! Other tools' output as evidence (DESIGN §5.17). nmap is parsed into
+//! Other tools' output as evidence (docs/features.md#tool-output-as-evidence). nmap is parsed into
 //! services (`scan`); everything else (dig, gobuster, enum4linux…) is kept
 //! verbatim in a fenced note and linked from the box or a service note. The
 //! one value taken out of it is hostnames from DNS records, and only the ones

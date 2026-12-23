@@ -100,7 +100,7 @@
   .item:focus-within {
     background: var(--hover);
   }
-  /* Two different things, two greens (DESIGN §4): the open note is filled
+  /* Two different things, two greens (docs/features.md#sidebar): the open note is filled
      with a bright edge; the selected folder (where new notes go) only has a
      darker edge. */
   .item.active {

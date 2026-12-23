@@ -2,7 +2,7 @@
 //!
 //! Scan content is attacker-influenced (banners, hostnames, HTTP titles), so
 //! every field is validated or sanitized here before it reaches the vault
-//! (DESIGN §6.3). XML with a DOCTYPE is refused outright: no DTDs, no
+//! (docs/security.md#parsing). XML with a DOCTYPE is refused outright: no DTDs, no
 //! entities, no external resolution.
 //!
 //! - `model`: result types and field cleaning

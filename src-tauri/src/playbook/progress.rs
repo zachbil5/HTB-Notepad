@@ -1,6 +1,6 @@
 //! Step progress, stored in the frontmatter of the note it applies to (box.md
 //! or a service note): each step's state (todo, done, skipped, found) under
-//! `steps:`, and how many hint rungs were revealed under `hints:` (DESIGN §5.6).
+//! `steps:`, and how many hint rungs were revealed under `hints:` (docs/features.md#hint-ladder).
 
 use std::collections::BTreeMap;
 

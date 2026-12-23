@@ -146,7 +146,7 @@ pub(super) fn paths(name: &str) -> Paths {
     }
 }
 
-/// A box's report findings (DESIGN §5.14).
+/// A box's report findings (docs/features.md#findings).
 pub fn findings_path(name: &str) -> String {
     format!("{BOXES_DIR}/{name}/findings.md")
 }

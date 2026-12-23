@@ -1,4 +1,4 @@
-// Retrospective lessons in the side panel (DESIGN §5.10): the lines under
+// Retrospective lessons in the side panel (docs/features.md#lessons-into-playbooks): the lines under
 // "Playbook changes" in the open box's retro.md, and promoting one into a
 // playbook as a new step or a hint. Loaded only while retro.md is open.
 import { untrack } from 'svelte';

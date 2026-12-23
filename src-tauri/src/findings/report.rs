@@ -1,4 +1,4 @@
-//! A box's report (DESIGN §5.14): `boxes/<Name>/findings.md`, one
+//! A box's report (docs/features.md#findings): `boxes/<Name>/findings.md`, one
 //! `## Title` section per finding. Right under the heading come optional
 //! `severity:`, `control:`, `technique: [[Name]]` and `source:` lines; the
 //! rest of the section is the evidence, in your words. It's an ordinary

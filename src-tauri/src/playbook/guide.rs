@@ -88,7 +88,7 @@ pub struct Guide {
     pub(super) playbooks: Vec<PlaybookView>,
     pub(super) installed: bool,
     pub(super) errors: Vec<String>,
-    /// What this box hasn't tried yet, box-wide (DESIGN §5.8).
+    /// What this box hasn't tried yet, box-wide (docs/features.md#coverage-panel).
     pub(super) coverage: Coverage,
 }
 
@@ -158,7 +158,7 @@ pub fn guide(vault: &Vault, box_name: &str, note: &str) -> Result<Guide> {
     })
 }
 
-/// One step as the panel shows it. The hint ladder (DESIGN §5.6) is decided
+/// One step as the panel shows it. The hint ladder (docs/features.md#hint-ladder) is decided
 /// here, so the UI can't show a rung early: while a step with hints is still
 /// todo, only revealed hints are sent, and your command is held back until it
 /// is the next rung and revealed. A finished step shows everything.

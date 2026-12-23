@@ -1,4 +1,4 @@
-// The shortcut table (DESIGN §5.16) is what both the key handler and the
+// The shortcut table (docs/features.md#keyboard-shortcuts) is what both the key handler and the
 // "?" sheet read: every app action has a key, and no key does two things.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';

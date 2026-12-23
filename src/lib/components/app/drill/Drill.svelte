@@ -1,5 +1,5 @@
 <script lang="ts">
-  // The Drill view in the main pane (DESIGN §5.11): pick a deck, then go
+  // The Drill view in the main pane (docs/features.md#recall-drills): pick a deck, then go
   // through today's cards: recall, show the answer, grade it. Rust picks
   // the cards and schedules them (drills.rs); this lays them out. Card text
   // from your notes is shown as plain text. Keys: Space shows the answer,

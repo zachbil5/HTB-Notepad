@@ -1,4 +1,4 @@
-// The add-a-service catalog (DESIGN §5.9): names are nmap's (so playbooks
+// The add-a-service catalog (docs/features.md#adding-a-service-by-hand): names are nmap's (so playbooks
 // match), every starter playbook's service is pickable, and search behaves.
 // Node runs the TypeScript module directly (type stripping).
 import { readFileSync, readdirSync } from 'node:fs';

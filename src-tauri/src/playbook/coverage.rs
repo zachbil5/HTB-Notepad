@@ -1,4 +1,4 @@
-//! "What haven't I tried?" (DESIGN §5.8): for one box, every service with
+//! "What haven't I tried?" (docs/features.md#coverage-panel): for one box, every service with
 //! the playbook steps still untouched on it (or no playbook at all), and
 //! every phase up to the current one with its untouched steps, flagging
 //! phases you moved past without trying anything. A pure read of step

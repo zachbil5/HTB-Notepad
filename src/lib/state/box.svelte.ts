@@ -173,7 +173,7 @@ export class BoxState {
     this.ui.showFlash(`Imported: ${r.created} new, ${r.updated} updated service${n === 1 ? '' : 's'}`);
   }
 
-  /** Other tool output was stored as evidence (DESIGN §5.17). */
+  /** Other tool output was stored as evidence (docs/features.md#tool-output-as-evidence). */
   async addedEvidence(r: EvidenceResult) {
     this.ui.close();
     if (!this.box) return;

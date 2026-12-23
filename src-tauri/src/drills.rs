@@ -1,4 +1,4 @@
-//! Recall drills (DESIGN §5.11): short spaced-recall sessions between boxes
+//! Recall drills (docs/features.md#recall-drills): short spaced-recall sessions between boxes
 //! from two decks, the built-in ports & services cards and your own
 //! technique notes. Only `drills.md` (the schedule) is ever written.
 //!
@@ -71,7 +71,7 @@ pub struct Drill {
     pub unwritten: usize,
     /// Reviewed cards due today or earlier, across decks (the sidebar badge).
     pub due: usize,
-    /// Days in a row you drilled (DESIGN §5.16), and whether today is one.
+    /// Days in a row you drilled (docs/features.md#recall-drills), and whether today is one.
     pub streak: u32,
     pub drilled_today: bool,
 }

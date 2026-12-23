@@ -1,4 +1,4 @@
-//! The independence metric (DESIGN §5.7): finished playbook steps solved
+//! The independence metric (docs/features.md#independence-metric): finished playbook steps solved
 //! cold vs with hints, vault-wide and per box, oldest box first, so the
 //! Summary can show whether you need less help over time. Pure. Not here:
 //! recording reveals (playbook/progress.rs) or counting them per playbook

@@ -8,7 +8,7 @@ use crate::starter;
 use crate::vault::Vault;
 
 /// Move a note or folder to the vault's `.trash/`; returns its new path.
-/// The fixed layout (DESIGN §4) and a box's box.md are refused.
+/// The fixed layout (docs/features.md#deleting) and a box's box.md are refused.
 pub fn delete(vault: &Vault, rel: &str) -> Result<String> {
     if starter::is_layout(rel) {
         return Err(AppError::Rejected(format!("{rel} is part of the vault layout and can't be deleted")));

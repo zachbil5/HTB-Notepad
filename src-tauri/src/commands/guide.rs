@@ -22,7 +22,7 @@ pub async fn set_step_state(state: State<'_, AppState>, path: String, key: Strin
     state.mutate(|v| playbook::set_step_state(v, &path, &key, step_state))
 }
 
-/// Record that the next hint rung of a step was revealed (DESIGN §5.6).
+/// Record that the next hint rung of a step was revealed (docs/features.md#hint-ladder).
 #[tauri::command]
 pub async fn reveal_hint(state: State<'_, AppState>, path: String, key: String, rung: usize) -> Result<()> {
     state.mutate(|v| playbook::reveal_hint(v, &path, &key, rung))
@@ -59,7 +59,7 @@ pub async fn add_starter_hints(state: State<'_, AppState>) -> Result<usize> {
 }
 
 /// The lessons under "Playbook changes" in a box's retrospective, and the
-/// playbooks they can go into (DESIGN §5.10).
+/// playbooks they can go into (docs/features.md#lessons-into-playbooks).
 #[tauri::command]
 pub async fn retro_lessons(state: State<'_, AppState>, name: String) -> Result<Lessons> {
     let vault = state.current()?;

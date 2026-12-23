@@ -1,5 +1,5 @@
 //! Shared state behind every command: the open vault, its search index, the
-//! inbox preview snapshot and the write lock (DESIGN §6.9).
+//! inbox preview snapshot and the write lock (DESIGN.md#vault-layout).
 
 use std::path::{Path, PathBuf};
 use std::sync::atomic::AtomicBool;

@@ -1,4 +1,4 @@
-//! Recall drill commands (DESIGN §5.11). Today's date comes from the clock
+//! Recall drill commands (docs/features.md#recall-drills). Today's date comes from the clock
 //! here, so the feature functions stay testable with any date.
 
 use tauri::State;

@@ -1,4 +1,4 @@
-// Typed calls to the Rust commands (DESIGN §6.4). The webview has no direct
+// Typed calls to the Rust commands (docs/security.md#webview-hardening). The webview has no direct
 // filesystem access: every vault operation goes through these.
 import { invoke } from '@tauri-apps/api/core';
 import type {

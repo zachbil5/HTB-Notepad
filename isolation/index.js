@@ -1,4 +1,4 @@
-// Tauri isolation hook (DESIGN §6.4). Every IPC message from the main webview
+// Tauri isolation hook (docs/security.md#webview-hardening). Every IPC message from the main webview
 // passes through this sandboxed iframe before reaching Rust. Anything that is not
 // one of the app's own commands is rejected, so injected script cannot reach
 // plugin commands even if a capability were misconfigured.
@@ -57,7 +57,7 @@ const ALLOWED = new Set([
   'close_window',
 ]);
 
-// For the cold-start benchmark (DESIGN §7): when the hook became available.
+// For the cold-start benchmark (DESIGN.md#performance-budgets): when the hook became available.
 // Optional: the security tests run this file where there is no `performance`.
 globalThis.performance?.mark('startup:isolation-hook-set');
 

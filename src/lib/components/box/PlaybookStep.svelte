@@ -3,7 +3,7 @@
   // ladder, your saved command (copy or edit), and its state. Mounted only
   // while the step is open, so an unsaved edit is dropped when you collapse
   // it. Which hints and whether the command show is decided in Rust
-  // (DESIGN §5.6); this only lays out what it was sent.
+  // (docs/features.md#hint-ladder); this only lays out what it was sent.
   import type { PlaybookView, StepState, StepView } from '$lib/api';
   import { createCopier } from '$lib/util/copier.svelte';
 

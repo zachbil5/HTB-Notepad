@@ -1,4 +1,4 @@
-//! Technique mappings (DESIGN §5.12): a technique note can say which audit
+//! Technique mappings (docs/features.md#technique-mappings): a technique note can say which audit
 //! finding it represents with `finding:`, `control:` and `severity:` in its
 //! frontmatter. A box's Findings view offers these as one-click suggestions.
 //! Not here: a box's own report (report.rs).

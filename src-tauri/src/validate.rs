@@ -1,6 +1,6 @@
 //! Typed validation for box values. These values end up in commands you
 //! paste into a terminal (M2), so they're checked strictly on the way in
-//! (DESIGN §6.5).
+//! (docs/security.md#safe-command-templating).
 
 use std::net::IpAddr;
 
@@ -78,7 +78,7 @@ pub fn var_value(s: &str) -> Result<String> {
 }
 
 /// The tool an evidence note came from (`gobuster`, `enum4linux-ng`): it
-/// becomes part of a file name and a heading (DESIGN §5.17), so only
+/// becomes part of a file name and a heading (docs/features.md#tool-output-as-evidence), so only
 /// lower-case letters, digits, '-', '_' and '.', starting with a letter or digit.
 pub fn tool_name(s: &str) -> Result<String> {
     let n = s.trim().to_ascii_lowercase();

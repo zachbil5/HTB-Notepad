@@ -1,5 +1,5 @@
 <script lang="ts">
-  // Other tools' output before it's stored as evidence (DESIGN §5.17): the
+  // Other tools' output before it's stored as evidence (docs/features.md#tool-output-as-evidence): the
   // first lines as plain text, which tool it came from, which note it's filed
   // against, and any hostnames found in DNS records, each ticked by hand.
   import type { EvidencePreview, ServiceSummary } from '$lib/api';

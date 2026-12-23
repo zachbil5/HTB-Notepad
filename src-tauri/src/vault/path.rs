@@ -1,5 +1,5 @@
 //! Path rules: which names are allowed and how links are recognised
-//! (DESIGN §6.4). Every vault path is checked here before it is touched.
+//! (docs/security.md#webview-hardening). Every vault path is checked here before it is touched.
 
 use std::fs::Metadata;
 

@@ -1,5 +1,5 @@
-//! Other tools' output as evidence (DESIGN §5.17): pasted, or from the
-//! shared-folder inbox under the same snapshot rule as nmap (§6.2).
+//! Other tools' output as evidence (docs/features.md#tool-output-as-evidence): pasted, or from the
+//! shared-folder inbox under the same snapshot rule as nmap (docs/security.md#shared-folder-inbox).
 
 use tauri::{AppHandle, State};
 

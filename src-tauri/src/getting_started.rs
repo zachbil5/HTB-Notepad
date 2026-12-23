@@ -1,4 +1,4 @@
-//! The getting-started checklist on the Welcome page (DESIGN §5.16): the
+//! The getting-started checklist on the Welcome page (docs/features.md#getting-started): the
 //! core things to try once, each ticked off as soon as the vault shows you
 //! did it. Worked out from what's already there; nothing new is stored.
 //! Not here: how any of it is counted (each check asks its own module).

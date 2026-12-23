@@ -1,4 +1,4 @@
-// Every keyboard shortcut, in one table (DESIGN §5.16): the app-wide ones
+// Every keyboard shortcut, in one table (docs/features.md#keyboard-shortcuts): the app-wide ones
 // run from `shortcutHandler`, and the "?" sheet lists all of them, so the
 // sheet can't drift from what the keys do. App shortcuts are registered in
 // the capture phase so they win over editor bindings (e.g. Ctrl+L).

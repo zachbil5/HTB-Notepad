@@ -1,5 +1,5 @@
 <script lang="ts">
-  // The getting-started checklist above the Welcome page (DESIGN §5.16):
+  // The getting-started checklist above the Welcome page (docs/features.md#getting-started):
   // each item ticks itself off once the vault shows you did it, so it's a
   // map of the app that fills in as you learn it. Rust decides what's done
   // (getting_started.rs); this lays it out.
