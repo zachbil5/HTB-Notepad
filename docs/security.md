@@ -38,7 +38,7 @@ Primary risks:
 
 ## Parsing
 
-- XML via `quick-xml` with **DOCTYPE rejected outright**: no DTDs, no entities, no external resolution. Nesting depth and element count are capped. nmap's own `-oX` files start with `<!DOCTYPE nmaprun>`, so they're refused too: import normal or grepable output until that's handled.
+- XML via `quick-xml` with **no DTDs, no entities and no external resolution**. The only DOCTYPE accepted is the bare `<!DOCTYPE nmaprun>` that nmap writes at the top of its `-oX` files, once, before the root element. It declares nothing. Any other DOCTYPE is refused: another name, an internal subset (`[...]`), or a `SYSTEM` or `PUBLIC` identifier. Nesting depth and element count are capped.
 - Every parsed field is validated: IPs parse as `IpAddr`, ports as `u16`, hostnames must match strict DNS label rules, and banners are stored as inert text.
 - Parsers are fuzzed with `cargo fuzz` ([security testing](#security-testing)).
 - **Output from other tools is not parsed** ([evidence](features.md#tool-output-as-evidence)). It's stored as evidence: cleaned of escape and control characters, then fenced. The threat model is unchanged:
@@ -116,7 +116,7 @@ Take VM snapshots (Parrot or Kali) before each box, use a host-only network plus
 | IPC surface | `src-tauri/src/commands/` (one file per feature; shared state and the write lock in `commands/state.rs`) |
 | Per-command permissions | `src-tauri/build.rs` + `src-tauri/capabilities/main.json` |
 | Isolation hook (command allowlist) | `isolation/index.js` |
-| nmap parsing (DOCTYPE refusal, depth and size caps) | `src-tauri/src/scan/xml.rs`, `scan/plain.rs` |
+| nmap parsing (DTD refusal, depth and size caps) | `src-tauri/src/scan/xml.rs`, `scan/plain.rs` |
 | Scan field cleaning | `src-tauri/src/scan/model.rs` |
 | Inbox (no link following, snapshot read) | `src-tauri/src/inbox.rs` |
 | Paste and banner cleaning (escape codes, controls, bidi/zero-width) | `src-tauri/src/text.rs` |

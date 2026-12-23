@@ -43,6 +43,79 @@ fn xml_output() {
     assert_eq!(h.services[1].service, "https");
 }
 
+/// What `nmap -oX` writes, unmodified: the header has a bare DOCTYPE.
+const NMAP_XML: &str = r#"<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE nmaprun>
+<?xml-stylesheet href="file:///usr/bin/../share/nmap/nmap.xsl" type="text/xsl"?>
+<!-- Nmap 7.94SVN scan initiated Mon Jan  1 12:00:00 2024 as: nmap -sV -oX scan.xml 10.10.10.3 -->
+<nmaprun scanner="nmap" args="nmap -sV -oX scan.xml 10.10.10.3" start="1704110400" version="7.94SVN" xmloutputversion="1.05">
+<scaninfo type="connect" protocol="tcp" numservices="1000" services="1-1000"/>
+<verbose level="0"/>
+<debugging level="0"/>
+<host starttime="1704110400" endtime="1704110410"><status state="up" reason="syn-ack" reason_ttl="0"/>
+<address addr="10.10.10.3" addrtype="ipv4"/>
+<hostnames>
+<hostname name="lame.htb" type="PTR"/>
+</hostnames>
+<ports><port protocol="tcp" portid="22"><state state="open" reason="syn-ack" reason_ttl="0"/><service name="ssh" product="OpenSSH" version="4.7p1" method="probed" conf="10"/></port>
+</ports>
+</host>
+<runstats><finished time="1704110410" exit="success"/><hosts up="1" down="0" total="1"/>
+</runstats>
+</nmaprun>
+"#;
+
+#[test]
+fn unmodified_nmap_xml_is_accepted() {
+    let p = parse(NMAP_XML).unwrap();
+    assert_eq!(p.format, "xml");
+    let h = &p.hosts[0];
+    assert_eq!(h.ip.as_deref(), Some("10.10.10.3"));
+    assert_eq!(h.hostnames, ["lame.htb"]);
+    assert_eq!(h.services.len(), 1);
+    assert_eq!((h.services[0].port, h.services[0].service.as_str()), (22, "ssh"));
+
+    let spaced = NMAP_XML.replace("<!DOCTYPE nmaprun>", "<!DOCTYPE \t nmaprun\r\n >");
+    assert!(parse(&spaced).is_ok(), "whitespace around the name is fine");
+}
+
+#[test]
+fn any_other_doctype_is_refused() {
+    let bare = "<!DOCTYPE nmaprun>";
+    // Each file is otherwise valid, so only the DOCTYPE can be the reason.
+    for doctype in [
+        "<!DOCTYPE nmaprun [ <!ENTITY e \"x\"> ]>",
+        "<!DOCTYPE nmaprun []>",
+        "<!DOCTYPE nmaprun[]>",
+        "<!DOCTYPE nmaprun SYSTEM \"http://10.10.14.1/x.dtd\">",
+        "<!DOCTYPE nmaprun PUBLIC \"-//x//EN\" \"http://10.10.14.1/x.dtd\">",
+        "<!DOCTYPE other>",
+        "<!DOCTYPE NMAPRUN>",
+        "<!DOCTYPE nmaprun2>",
+        "<!DOCTYPE nmaprun\u{a0}>",
+        "<!DOCTYPE nmaprun><!DOCTYPE nmaprun>",
+        "<!DOCTYPE nmaprun><!DOCTYPE nmaprun [ <!ENTITY e \"x\"> ]>",
+    ] {
+        let err = parse(&NMAP_XML.replace(bare, doctype)).expect_err(doctype).to_string();
+        assert!(err.contains("DOCTYPE"), "{doctype}: {err}");
+    }
+
+    let no_doctype = NMAP_XML.replace(bare, "");
+    let inside = no_doctype.replace("<verbose level=\"0\"/>", bare);
+    let after = format!("{no_doctype}{bare}");
+    let after_empty_root = format!("<nmaprun/>{bare}{no_doctype}");
+    for late in [inside, after, after_empty_root] {
+        assert!(parse(&late).unwrap_err().to_string().contains("DOCTYPE"), "only allowed before the root");
+    }
+}
+
+#[test]
+fn accepted_doctype_leaves_entities_unresolved() {
+    let t = NMAP_XML.replace("product=\"OpenSSH\"", "product=\"&e;\"");
+    let err = parse(&t).unwrap_err().to_string();
+    assert!(!err.contains("DOCTYPE"), "the entity must be the reason: {err}");
+}
+
 #[test]
 fn xml_attacks_refused() {
     let bomb = r#"<?xml version="1.0"?><!DOCTYPE lolz [<!ENTITY lol "lol"><!ENTITY lol2 "&lol;&lol;">]><nmaprun><host><address addr="&lol2;" addrtype="ipv4"/></host></nmaprun>"#;
