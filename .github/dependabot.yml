@@ -16,6 +16,8 @@ updates:
     groups:
       svelte-and-vite:
         patterns: ["svelte*", "@sveltejs/*", "vite"]
+      eslint:
+        patterns: ["eslint*", "@eslint/*", "typescript-eslint"]
     ignore:
       # svelte-check doesn't support TypeScript 7 yet (docs/development.md#toolchain-and-conventions). Remove this
       # once its peer range includes it.
