@@ -127,6 +127,10 @@ pub fn grade(vault: &Vault, id: &str, grade: Grade, today: &str) -> Result<Due> 
     fm.set("days", Value::List(days.split_off(skip)));
     let body = if body.trim().is_empty() { BODY } else { body };
     let out = format!("{}{}", frontmatter::serialize(&fm), body);
-    if doc.is_empty() { vault.create_file(SCHEDULE_PATH, &out)? } else { vault.write_note(SCHEDULE_PATH, &out)? }
+    if doc.is_empty() {
+        vault.create_file(SCHEDULE_PATH, &out)?
+    } else {
+        vault.write_note(SCHEDULE_PATH, &out)?
+    }
     Ok(due)
 }

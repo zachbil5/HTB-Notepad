@@ -22,11 +22,7 @@ fn path(app: &AppHandle) -> Result<PathBuf> {
 }
 
 pub fn load(app: &AppHandle) -> Config {
-    path(app)
-        .ok()
-        .and_then(|p| std::fs::read_to_string(p).ok())
-        .and_then(|s| serde_json::from_str(&s).ok())
-        .unwrap_or_default()
+    path(app).ok().and_then(|p| std::fs::read_to_string(p).ok()).and_then(|s| serde_json::from_str(&s).ok()).unwrap_or_default()
 }
 
 pub fn save(app: &AppHandle, cfg: &Config) -> Result<()> {

@@ -14,9 +14,9 @@ use crate::template::{self, Rendered, Var};
 use crate::validate;
 use crate::vault::Vault;
 
-use super::parse::{has_command, load_all, Playbook, PLAYBOOKS_DIR};
 use super::coverage::{coverage, Coverage};
 use super::parse::Step;
+use super::parse::{has_command, load_all, Playbook, PLAYBOOKS_DIR};
 use super::progress::{read_progress, Progress, StepState};
 
 pub fn profile_vars(vault: &Vault, profile: Profile) -> BTreeMap<String, String> {
@@ -24,10 +24,7 @@ pub fn profile_vars(vault: &Vault, profile: Profile) -> BTreeMap<String, String>
     let Ok(doc) = vault.read_note(&path) else { return BTreeMap::new() };
     let Ok((Some(fm), _)) = frontmatter::split(&doc) else { return BTreeMap::new() };
     match fm.get("vars") {
-        Some(Value::Map(m)) => m
-            .iter()
-            .filter_map(|(k, v)| Some((validate::var_name(k).ok()?, validate::var_value(v).ok()?)))
-            .collect(),
+        Some(Value::Map(m)) => m.iter().filter_map(|(k, v)| Some((validate::var_name(k).ok()?, validate::var_value(v).ok()?))).collect(),
         _ => BTreeMap::new(),
     }
 }
@@ -95,10 +92,7 @@ pub struct Guide {
 pub fn guide(vault: &Vault, box_name: &str, note: &str) -> Result<Guide> {
     let bx = boxes::get(vault, box_name)?;
     let m = &bx.meta;
-    let service = note
-        .starts_with(&format!("{}/", boxes::services_dir(&m.name)))
-        .then(|| services::read(vault, note))
-        .flatten();
+    let service = note.starts_with(&format!("{}/", boxes::services_dir(&m.name))).then(|| services::read(vault, note)).flatten();
     let (context, state_note) = match &service {
         Some(_) => ("service", note.to_string()),
         None => ("box", bx.notes.clone()),

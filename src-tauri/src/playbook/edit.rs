@@ -6,8 +6,8 @@ use crate::markdown;
 use crate::text::{is_deceptive, sanitize};
 use crate::vault::Vault;
 
-use crate::lines::splice_lines;
 use super::parse::load_all;
+use crate::lines::splice_lines;
 
 const MAX_CMD_BYTES: usize = 4096;
 
@@ -27,11 +27,8 @@ pub fn set_step_command(vault: &Vault, playbook_id: &str, step_id: &str, cmd: &s
     let step = pb.steps.iter().find(|s| s.id == step_id).ok_or_else(|| AppError::NotFound(format!("step {step_id}")))?;
 
     let doc = vault.read_note(&pb.path)?;
-    let block: Vec<String> = if cmd.trim().is_empty() {
-        Vec::new()
-    } else {
-        markdown::fenced("bash", cmd).lines().map(str::to_string).collect()
-    };
+    let block: Vec<String> =
+        if cmd.trim().is_empty() { Vec::new() } else { markdown::fenced("bash", cmd).lines().map(str::to_string).collect() };
     // Only that step's block changes, through `splice_lines`, so the rest
     // of the file keeps its bytes and line endings.
     let edit = match step.fence {

@@ -1,0 +1,4 @@
+# Matches how the code was already written: long lines, with a call or a
+# struct on one line when it fits.
+max_width = 140
+use_small_heuristics = "Max"

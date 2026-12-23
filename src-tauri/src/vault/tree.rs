@@ -24,7 +24,10 @@ pub enum Entry {
         is_box: bool,
         children: Vec<Entry>,
     },
-    File { name: String, path: String },
+    File {
+        name: String,
+        path: String,
+    },
 }
 
 pub(super) fn walk(dir: &Path, prefix: &str, depth: usize, count: &mut usize) -> Result<Vec<Entry>> {

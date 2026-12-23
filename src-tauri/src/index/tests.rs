@@ -31,11 +31,16 @@ fn links_are_extracted_outside_code() {
 
     // Pasted output is stored in a longer fence that may hold ``` lines;
     // links inside it are still code (regression: the old toggle closed early).
-    let pasted = crate::markdown::fenced("", "```
+    let pasted = crate::markdown::fenced(
+        "",
+        "```
 [[inside]]
-```");
-    let links = extract_links(&format!("{pasted}
-[[after]]"));
+```",
+    );
+    let links = extract_links(&format!(
+        "{pasted}
+[[after]]"
+    ));
     let targets: Vec<_> = links.iter().map(|(t, _)| t.as_str()).collect();
     assert_eq!(targets, ["after"]);
 }
@@ -78,8 +83,7 @@ fn technique_usage_counts_boxes() {
     v.create_file("Welcome.md", "# Welcome\n\n[[SUID abuse]]\n").unwrap();
     idx.sync(&v).unwrap();
     let usage = idx.technique_usage().unwrap();
-    let summary: Vec<(&str, Vec<&str>)> =
-        usage.iter().map(|t| (t.title.as_str(), t.boxes.iter().map(String::as_str).collect())).collect();
+    let summary: Vec<(&str, Vec<&str>)> = usage.iter().map(|t| (t.title.as_str(), t.boxes.iter().map(String::as_str).collect())).collect();
     assert_eq!(summary, [("SUID abuse", vec!["Active", "Lame"]), ("Kerberoasting", vec!["Active"])]);
 }
 

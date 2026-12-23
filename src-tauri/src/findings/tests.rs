@@ -25,7 +25,11 @@ fn setup() -> (tempfile::TempDir, Vault) {
         vars: Default::default(),
     };
     boxes::create(&v, input).unwrap();
-    v.create_file("techniques/Password reuse.md", "---\nfinding: Password reuse across services\ncontrol: IA-5\nseverity: high\n---\n# Password reuse\n").unwrap();
+    v.create_file(
+        "techniques/Password reuse.md",
+        "---\nfinding: Password reuse across services\ncontrol: IA-5\nseverity: high\n---\n# Password reuse\n",
+    )
+    .unwrap();
     v.create_file("techniques/Kerberoasting.md", "# Kerberoasting\n").unwrap();
     (dir, v)
 }
@@ -78,7 +82,11 @@ fn adding_editing_and_deleting_change_only_that_finding() {
     save(&v, NAME, None, &input("Third")).unwrap();
     let titles = || report::read(&v, NAME).unwrap().iter().map(|f| f.title.clone()).collect::<Vec<_>>();
     assert_eq!(titles(), ["Anonymous FTP", "Second", "Third"]);
-    assert_eq!(report::read(&v, NAME).unwrap()[0].evidence, "Anyone can list /pub.\n\\## looks like a heading", "the escaped line stays in its section");
+    assert_eq!(
+        report::read(&v, NAME).unwrap()[0].evidence,
+        "Anyone can list /pub.\n\\## looks like a heading",
+        "the escaped line stays in its section"
+    );
 
     // Edit the middle one: the others keep their exact text.
     let before = v.read_note(PATH).unwrap();
@@ -92,7 +100,11 @@ fn adding_editing_and_deleting_change_only_that_finding() {
     assert_eq!(titles(), ["Second, edited", "Third"]);
     assert!(v.read_note(PATH).unwrap().starts_with("# Lame · Findings\n\n## Second, edited\nseverity: low\n"));
 
-    for bad in [input("  "), FindingInput { technique: Some("a/b".into()), ..input("x") }, FindingInput { technique: Some("[[x]]".into()), ..input("x") }] {
+    for bad in [
+        input("  "),
+        FindingInput { technique: Some("a/b".into()), ..input("x") },
+        FindingInput { technique: Some("[[x]]".into()), ..input("x") },
+    ] {
         assert!(save(&v, NAME, None, &bad).is_err(), "{bad:?}");
     }
     assert!(save(&v, NAME, Some(9), &input("x")).is_err());
@@ -109,7 +121,8 @@ fn suggestions_come_from_leads_found_steps_and_mapped_techniques() {
     let tl = v.read_note("boxes/Lame/timeline.md").unwrap();
     v.write_note("boxes/Lame/timeline.md", &format!("{tl}### 2026-11-01 09:00 · recon · finding\n\nOld style lead\n\n")).unwrap();
     v.create_folder("", "playbooks").unwrap();
-    v.create_file("playbooks/recon.md", "---\ntype: playbook\nid: recon\nphases: [recon]\n---\n# Recon\n\n## Which ports are open?\n").unwrap();
+    v.create_file("playbooks/recon.md", "---\ntype: playbook\nid: recon\nphases: [recon]\n---\n# Recon\n\n## Which ports are open?\n")
+        .unwrap();
     playbook::set_step_state(&v, "boxes/Lame/box.md", "recon_which-ports-are-open", StepState::Found).unwrap();
 
     let f = box_findings(&v, NAME, &techniques()).unwrap();
@@ -135,7 +148,13 @@ fn suggestions_come_from_leads_found_steps_and_mapped_techniques() {
     // Each suggestion, once added, stops being suggested.
     for s in &f.suggestions {
         let title = if s.title.is_empty() { "Open ports".to_string() } else { s.title.clone() };
-        let add = FindingInput { title, technique: s.technique.clone(), source: s.source.clone(), evidence: s.evidence.clone(), ..Default::default() };
+        let add = FindingInput {
+            title,
+            technique: s.technique.clone(),
+            source: s.source.clone(),
+            evidence: s.evidence.clone(),
+            ..Default::default()
+        };
         save(&v, NAME, None, &add).unwrap();
     }
     let f = box_findings(&v, NAME, &techniques()).unwrap();
@@ -147,7 +166,19 @@ fn suggestions_come_from_leads_found_steps_and_mapped_techniques() {
 fn the_markdown_report_lists_most_severe_first_with_evidence() {
     let (_d, v) = setup();
     save(&v, NAME, None, &input("Unrated thing")).unwrap();
-    save(&v, NAME, None, &FindingInput { severity: Some(Severity::Critical), control: "CM-7".into(), technique: Some("SUID abuse".into()), evidence: "find / -perm -4000\n\nworked".into(), ..input("SUID binary") }).unwrap();
+    save(
+        &v,
+        NAME,
+        None,
+        &FindingInput {
+            severity: Some(Severity::Critical),
+            control: "CM-7".into(),
+            technique: Some("SUID abuse".into()),
+            evidence: "find / -perm -4000\n\nworked".into(),
+            ..input("SUID binary")
+        },
+    )
+    .unwrap();
     let md = box_findings(&v, NAME, &[]).unwrap().markdown;
     assert_eq!(
         md,
@@ -163,7 +194,10 @@ fn mapping_a_technique_writes_only_its_three_fields() {
     let (_d, v) = setup();
     let p = "techniques/Kerberoasting.md";
     set_mapping(&v, p, "  Service account with a\ncrackable password ", "IA-5", Some(Severity::High)).unwrap();
-    assert_eq!(v.read_note(p).unwrap(), "---\nfinding: \"Service account with a crackable password\"\ncontrol: IA-5\nseverity: high\n---\n# Kerberoasting\n");
+    assert_eq!(
+        v.read_note(p).unwrap(),
+        "---\nfinding: \"Service account with a crackable password\"\ncontrol: IA-5\nseverity: high\n---\n# Kerberoasting\n"
+    );
     let f = box_findings(&v, NAME, &techniques()).unwrap();
     assert!(f.unmapped.is_empty());
     assert_eq!(f.suggestions.iter().filter(|s| s.kind == "technique").count(), 2);

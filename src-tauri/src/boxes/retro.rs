@@ -5,8 +5,8 @@
 use crate::clock;
 use crate::error::Result;
 use crate::markdown::{self, CodeBlocks};
-use crate::text;
 use crate::starter;
+use crate::text;
 use crate::vault::Vault;
 
 use super::model::{paths, BoxMeta};

@@ -53,9 +53,7 @@ impl Inbox {
         }
         if let Some(v) = vault_root {
             if root.starts_with(v) || v.starts_with(&root) {
-                return Err(AppError::Rejected(
-                    "the inbox must be separate from the vault; never share the vault with the VM".into(),
-                ));
+                return Err(AppError::Rejected("the inbox must be separate from the vault; never share the vault with the VM".into()));
             }
         }
         Ok(Self { root })
@@ -195,7 +193,14 @@ mod tests {
         let outside = tempfile::tempdir().unwrap();
         fs::write(outside.path().join("secret.txt"), "secret").unwrap();
         let link = dir.path().join("link.txt");
-        let ok = std::process::Command::new("cmd").args(["/C", "mklink", "/J"]).arg(&link).arg(outside.path()).output().unwrap().status.success();
+        let ok = std::process::Command::new("cmd")
+            .args(["/C", "mklink", "/J"])
+            .arg(&link)
+            .arg(outside.path())
+            .output()
+            .unwrap()
+            .status
+            .success();
         if !ok {
             return;
         }

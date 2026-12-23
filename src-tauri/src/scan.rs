@@ -11,9 +11,9 @@
 
 mod model;
 mod plain;
-mod xml;
 #[cfg(test)]
 mod tests;
+mod xml;
 
 use crate::error::{AppError, Result};
 
@@ -39,10 +39,7 @@ pub fn parse(text: &str) -> Result<ScanPreview> {
     };
     let hosts = merge(hosts);
     if hosts.iter().all(|h| h.services.is_empty()) {
-        return Err(AppError::Rejected(
-            "no open ports found: paste nmap normal (-oN), grepable (-oG) or XML (-oX) output".into(),
-        ));
+        return Err(AppError::Rejected("no open ports found: paste nmap normal (-oN), grepable (-oG) or XML (-oX) output".into()));
     }
     Ok(ScanPreview { format, hosts })
 }
-

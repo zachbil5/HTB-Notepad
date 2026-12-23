@@ -13,10 +13,7 @@ fn invalid(field: &str, why: String) -> AppError {
 }
 
 pub fn ip(s: &str) -> Result<String> {
-    s.trim()
-        .parse::<IpAddr>()
-        .map(|ip| ip.to_string())
-        .map_err(|_| invalid("IP", format!("{s:?} is not a valid IPv4/IPv6 address")))
+    s.trim().parse::<IpAddr>().map(|ip| ip.to_string()).map_err(|_| invalid("IP", format!("{s:?} is not a valid IPv4/IPv6 address")))
 }
 
 pub fn hostname(s: &str) -> Result<String> {

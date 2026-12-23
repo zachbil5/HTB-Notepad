@@ -65,7 +65,11 @@ fn clean(s: &str, max: usize) -> String {
 pub(super) fn flag(s: &str) -> Result<String> {
     let f = clean(s, 128);
     let ok = f.chars().all(|c| c.is_ascii_alphanumeric() || "{}_-!.@$#".contains(c));
-    if ok { Ok(f) } else { Err(AppError::Rejected("flag contains unexpected characters".into())) }
+    if ok {
+        Ok(f)
+    } else {
+        Err(AppError::Rejected("flag contains unexpected characters".into()))
+    }
 }
 
 pub(super) fn validated(loot: &Loot) -> Result<Loot> {

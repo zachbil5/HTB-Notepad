@@ -8,8 +8,8 @@ use tauri::{AppHandle, State};
 use tauri_plugin_dialog::DialogExt;
 
 use crate::config;
-use crate::error::{AppError, Result};
 use crate::entries;
+use crate::error::{AppError, Result};
 use crate::index::Index;
 use crate::starter;
 use crate::startup;
@@ -32,8 +32,8 @@ fn activate(app: &AppHandle, state: &AppState, path: &Path) -> Result<VaultInfo>
     cfg.last_vault = Some(vault.root().to_path_buf());
     let _ = config::save(app, &cfg); // not fatal: worst case we ask again next launch
 
-    let index = startup::time("index open", || Index::open(&vault))
-        .and_then(|mut i| startup::time("index sync", || i.sync(&vault)).map(|_| i));
+    let index =
+        startup::time("index open", || Index::open(&vault)).and_then(|mut i| startup::time("index sync", || i.sync(&vault)).map(|_| i));
     if let Err(e) = &index {
         eprintln!("search index unavailable: {e}");
     }

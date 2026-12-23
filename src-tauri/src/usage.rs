@@ -71,7 +71,8 @@ mod tests {
         v.create_file("techniques/Kerberoasting.md", "# Kerberoasting\n").unwrap();
         v.create_file("techniques/SUID abuse.md", "# SUID abuse\n").unwrap();
         for n in ["Lame", "Blue"] {
-            let input: NewBox = serde_json::from_value(serde_json::json!({ "name": n, "os": "linux", "difficulty": "easy", "profile": "parrot" })).unwrap();
+            let input: NewBox =
+                serde_json::from_value(serde_json::json!({ "name": n, "os": "linux", "difficulty": "easy", "profile": "parrot" })).unwrap();
             boxes::create(&v, input).unwrap();
         }
         (d, v)

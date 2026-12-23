@@ -42,10 +42,10 @@ fn ts_interfaces() -> std::collections::BTreeMap<String, std::collections::BTree
 /// must have the same fields as its TypeScript interface in api/types.ts.
 #[test]
 fn api_types_match_rust_json() {
-    use serde_json::{json, Value};
     use crate::export::ExportOptions;
     use crate::index::Index;
     use crate::playbook;
+    use serde_json::{json, Value};
 
     let dir = tempfile::tempdir().unwrap();
     let v = Vault::open(dir.path()).unwrap();
@@ -74,7 +74,12 @@ fn api_types_match_rust_json() {
         &v,
         "Lame",
         &Loot {
-            credentials: vec![loot::Credential { service: "ssh".into(), username: "makis".into(), secret: "pw12".into(), source: String::new() }],
+            credentials: vec![loot::Credential {
+                service: "ssh".into(),
+                username: "makis".into(),
+                secret: "pw12".into(),
+                source: String::new(),
+            }],
             hashes: vec![loot::HashEntry { user: "root".into(), hash: "abcd".into(), kind: "md5".into(), cracked: String::new() }],
             ..Default::default()
         },
@@ -95,7 +100,8 @@ fn api_types_match_rust_json() {
     // A retrospective with one lesson, for the promotion samples.
     boxes::update(&v, "Lame", boxes::BoxPatch { phase: Some(boxes::Phase::Retro), ..Default::default() }).unwrap();
     let retro = v.read_note("boxes/Lame/retro.md").unwrap();
-    v.write_note("boxes/Lame/retro.md", &retro.replace("## Playbook changes\n", "## Playbook changes\n\n- Check the upload path first\n")).unwrap();
+    v.write_note("boxes/Lame/retro.md", &retro.replace("## Playbook changes\n", "## Playbook changes\n\n- Check the upload path first\n"))
+        .unwrap();
     let lessons = playbook::lessons(&v, "Lame").unwrap();
     // A mapped technique (a suggestion), an unmapped one, and a finding.
     v.write_note("techniques/SUID.md", "---\nfinding: Unnecessary SUID binary\nseverity: high\n---\n# SUID\n").unwrap();
@@ -120,14 +126,9 @@ www.lame.htb. 60 IN A 10.10.10.3
 ";
     let evidence_preview = crate::evidence::preview(&v, "Lame", dig).unwrap();
     let evidence_input = json!({ "tool": "dig", "target": null, "domain": null, "hosts": ["www.lame.htb"] });
-    let evidence_result = crate::evidence::add(
-        &v,
-        "Lame",
-        dig,
-        crate::evidence::Source::Pasted,
-        &serde_json::from_value(evidence_input.clone()).unwrap(),
-    )
-    .unwrap();
+    let evidence_result =
+        crate::evidence::add(&v, "Lame", dig, crate::evidence::Source::Pasted, &serde_json::from_value(evidence_input.clone()).unwrap())
+            .unwrap();
 
     let j = |x: &dyn erased::Ser| x.to_json();
     let view_json = j(&view);

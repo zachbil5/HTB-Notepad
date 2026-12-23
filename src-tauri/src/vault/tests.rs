@@ -15,9 +15,30 @@ fn vault() -> (tempfile::TempDir, Vault) {
 
 #[test]
 fn rejects_bad_components() {
-    for bad in ["", ".", "..", ".git", "a/b", "a\\b", "C:", "con", "NUL.md", "com1.txt", "x ", " x", "x.",
-        "a\u{202E}gpj.md", "zero\u{200B}width", "tab\tname", "q?", "*", "COM\u{b9}", "lpt\u{b3}.md", "CONIN$", "conout$.md"]
-    {
+    for bad in [
+        "",
+        ".",
+        "..",
+        ".git",
+        "a/b",
+        "a\\b",
+        "C:",
+        "con",
+        "NUL.md",
+        "com1.txt",
+        "x ",
+        " x",
+        "x.",
+        "a\u{202E}gpj.md",
+        "zero\u{200B}width",
+        "tab\tname",
+        "q?",
+        "*",
+        "COM\u{b9}",
+        "lpt\u{b3}.md",
+        "CONIN$",
+        "conout$.md",
+    ] {
         assert!(validate_component(bad).is_err(), "{bad:?} should be rejected");
     }
     for ok in ["Lame", "Welcome.md", "80-http.md", "SUID abuse.md", "connection.md", "com10"] {
@@ -87,12 +108,7 @@ fn junctions_are_not_followed() {
     let outside = tempfile::tempdir().unwrap();
     fs::write(outside.path().join("x.md"), "outside").unwrap();
     let link = v.root().join("link");
-    let status = std::process::Command::new("cmd")
-        .args(["/C", "mklink", "/J"])
-        .arg(&link)
-        .arg(outside.path())
-        .output()
-        .unwrap();
+    let status = std::process::Command::new("cmd").args(["/C", "mklink", "/J"]).arg(&link).arg(outside.path()).output().unwrap();
     if !status.status.success() {
         return; // cannot create junction in this environment
     }
@@ -109,14 +125,21 @@ fn trash_moves_a_folder_out_of_sight() {
     let (_d, v) = vault();
     v.create_folder("", "boxes").unwrap();
     v.create_folder("boxes", "Lame").unwrap();
-    v.write_note("boxes/Lame/box.md", "# Lame
-").unwrap();
+    v.write_note(
+        "boxes/Lame/box.md",
+        "# Lame
+",
+    )
+    .unwrap();
 
     let moved = v.trash_dir("boxes/Lame").unwrap();
     assert!(moved.starts_with(".trash/Lame "), "{moved}");
     assert!(!v.root().join("boxes/Lame").exists());
-    assert_eq!(fs::read_to_string(v.root().join(&moved).join("box.md")).unwrap(), "# Lame
-");
+    assert_eq!(
+        fs::read_to_string(v.root().join(&moved).join("box.md")).unwrap(),
+        "# Lame
+"
+    );
     // The trash is hidden from the tree and the index, and can't be named.
     assert!(v.md_files().is_empty());
     let top: Vec<String> = v

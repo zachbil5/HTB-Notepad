@@ -130,10 +130,7 @@ pub fn update(vault: &Vault, name: &str, patch: BoxPatch) -> Result<BoxView> {
         meta.phase = p;
         events.push(("phase", format!("Moved to **{}**.", p.label())));
     }
-    for (flag, slot, label) in [
-        (patch.user_owned, &mut meta.user_owned, "User"),
-        (patch.root_owned, &mut meta.root_owned, "Root"),
-    ] {
+    for (flag, slot, label) in [(patch.user_owned, &mut meta.user_owned, "User"), (patch.root_owned, &mut meta.root_owned, "Root")] {
         if let Some(on) = flag.filter(|on| *on != slot.is_some()) {
             *slot = on.then(now_iso);
             events.push(("milestone", if on { format!("**{label} owned.**") } else { format!("{label} flag unmarked.") }));

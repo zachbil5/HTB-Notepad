@@ -56,11 +56,7 @@ pub fn sanitize(s: &str) -> String {
 /// tabs become spaces, trimmed and capped at `max` characters. Inner spacing
 /// is kept (it can matter, e.g. in a password).
 pub fn one_line(s: &str, max: usize) -> String {
-    let s: String = sanitize(s)
-        .chars()
-        .filter(|c| !is_deceptive(*c))
-        .map(|c| if c == '\n' || c == '\t' { ' ' } else { c })
-        .collect();
+    let s: String = sanitize(s).chars().filter(|c| !is_deceptive(*c)).map(|c| if c == '\n' || c == '\t' { ' ' } else { c }).collect();
     s.trim().chars().take(max).collect()
 }
 

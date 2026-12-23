@@ -15,7 +15,12 @@ fn template_parses_empty_and_roundtrips() {
     let doc = TEMPLATE.replace("{{NAME}}", "Lame");
     assert_eq!(parse(&doc), Loot::default());
     let loot = Loot {
-        credentials: vec![Credential { service: "ssh".into(), username: "bob".into(), secret: "pa|ss word".into(), source: "config.php".into() }],
+        credentials: vec![Credential {
+            service: "ssh".into(),
+            username: "bob".into(),
+            secret: "pa|ss word".into(),
+            source: "config.php".into(),
+        }],
         users: vec!["bob".into(), "alice".into()],
         hashes: vec![HashEntry { user: "root".into(), hash: "$6$abc$def".into(), kind: "sha512crypt".into(), cracked: String::new() }],
         user_flag: "0123456789abcdef0123456789abcdef".into(),
@@ -62,13 +67,21 @@ fn save_cleans_values_and_marks_owned() {
     )
     .unwrap();
     let loot = Loot {
-        credentials: vec![Credential { service: "ftp\u{1b}[31m".into(), username: "bob\nx".into(), secret: "s\u{202E}ecret".into(), source: String::new() }],
+        credentials: vec![Credential {
+            service: "ftp\u{1b}[31m".into(),
+            username: "bob\nx".into(),
+            secret: "s\u{202E}ecret".into(),
+            source: String::new(),
+        }],
         user_flag: "0123456789abcdef0123456789abcdef".into(),
         ..Default::default()
     };
     let view = save(&v, "Lame", &loot).unwrap();
     assert_eq!(view.owned, ["user"]);
-    assert_eq!(view.loot.credentials[0], Credential { service: "ftp".into(), username: "bob x".into(), secret: "secret".into(), source: String::new() });
+    assert_eq!(
+        view.loot.credentials[0],
+        Credential { service: "ftp".into(), username: "bob x".into(), secret: "secret".into(), source: String::new() }
+    );
     let b = boxes::get(&v, "Lame").unwrap();
     assert!(b.meta.user_owned.is_some());
     let tl = v.read_note(&b.timeline).unwrap();

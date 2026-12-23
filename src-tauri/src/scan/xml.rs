@@ -120,9 +120,7 @@ pub(super) fn parse_xml(text: &str) -> Result<Vec<Host>> {
             return Err(AppError::Rejected("nmap XML has too many elements".into()));
         }
         match reader.read_event().map_err(xml_err)? {
-            Event::DocType(_) => {
-                return Err(AppError::Rejected("XML with a DOCTYPE is refused (no DTDs or entities)".into()))
-            }
+            Event::DocType(_) => return Err(AppError::Rejected("XML with a DOCTYPE is refused (no DTDs or entities)".into())),
             Event::Start(e) => {
                 depth += 1;
                 if depth > MAX_XML_DEPTH {

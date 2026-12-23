@@ -23,13 +23,7 @@ pub async fn export_save(app: AppHandle, state: State<'_, AppState>, name: Strin
     let handle = app.clone();
     let file_name = preview.file_name.clone();
     let picked = tauri::async_runtime::spawn_blocking(move || {
-        handle
-            .dialog()
-            .file()
-            .set_title("Save writeup")
-            .set_file_name(&file_name)
-            .add_filter("Markdown", &["md"])
-            .blocking_save_file()
+        handle.dialog().file().set_title("Save writeup").set_file_name(&file_name).add_filter("Markdown", &["md"]).blocking_save_file()
     })
     .await
     .map_err(|e| AppError::Other(e.to_string()))?;

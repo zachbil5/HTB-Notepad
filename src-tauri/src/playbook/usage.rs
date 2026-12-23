@@ -74,7 +74,11 @@ pub fn usage(vault: &Vault, notes: &[String]) -> Vec<PlaybookUsage> {
                         StepState::Todo => {}
                     }
                     if rungs > 0 && matches!(state, StepState::Done | StepState::Found) {
-                        if shown == 0 { u.cold += 1 } else { u.hinted += 1 }
+                        if shown == 0 {
+                            u.cold += 1
+                        } else {
+                            u.hinted += 1
+                        }
                     }
                 }
             }

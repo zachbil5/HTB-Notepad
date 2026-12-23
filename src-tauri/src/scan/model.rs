@@ -23,12 +23,7 @@ pub struct Service {
 impl Service {
     /// "Apache httpd 2.4.41 (Ubuntu)" style summary, already sanitized.
     pub fn banner(&self) -> String {
-        [&self.product, &self.version, &self.extra]
-            .iter()
-            .filter(|s| !s.is_empty())
-            .map(|s| s.as_str())
-            .collect::<Vec<_>>()
-            .join(" ")
+        [&self.product, &self.version, &self.extra].iter().filter(|s| !s.is_empty()).map(|s| s.as_str()).collect::<Vec<_>>().join(" ")
     }
 }
 
@@ -62,11 +57,7 @@ pub(super) fn service_name(name: &str, tunnel: &str) -> String {
         n = rest.to_string();
         ssl = true;
     }
-    let mut n: String = n
-        .chars()
-        .map(|c| if c.is_ascii_alphanumeric() || c == '_' || c == '-' { c } else { '-' })
-        .take(32)
-        .collect();
+    let mut n: String = n.chars().map(|c| if c.is_ascii_alphanumeric() || c == '_' || c == '-' { c } else { '-' }).take(32).collect();
     while n.contains("--") {
         n = n.replace("--", "-");
     }
@@ -112,9 +103,8 @@ pub(super) fn merge(hosts: Vec<Host>) -> Vec<Host> {
     let mut out: Vec<Host> = Vec::new();
     let mut total = 0;
     for h in hosts {
-        let idx = out.iter().position(|o| {
-            (o.ip.is_some() && o.ip == h.ip) || (o.ip.is_none() && h.ip.is_none() && o.hostnames == h.hostnames)
-        });
+        let idx =
+            out.iter().position(|o| (o.ip.is_some() && o.ip == h.ip) || (o.ip.is_none() && h.ip.is_none() && o.hostnames == h.hostnames));
         let target = match idx {
             Some(i) => &mut out[i],
             None if out.len() < MAX_HOSTS => {

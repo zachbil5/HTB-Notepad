@@ -77,9 +77,7 @@ impl Vault {
     fn trash_folder(&self) -> Result<PathBuf> {
         let trash = self.root().join(TRASH_DIR);
         match fs::symlink_metadata(&trash) {
-            Ok(m) if is_link(&m) || !m.is_dir() => {
-                Err(AppError::Rejected(format!("{TRASH_DIR} in the vault is not a real folder")))
-            }
+            Ok(m) if is_link(&m) || !m.is_dir() => Err(AppError::Rejected(format!("{TRASH_DIR} in the vault is not a real folder"))),
             Ok(_) => Ok(trash),
             Err(e) if e.kind() == io::ErrorKind::NotFound => {
                 fs::create_dir(&trash)?;

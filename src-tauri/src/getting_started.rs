@@ -55,7 +55,10 @@ mod tests {
         let done = |v: &Vault| checklist(v).iter().filter(|c| c.done).map(|c| c.id).collect::<Vec<_>>();
         assert!(done(&v).is_empty(), "a new vault has nothing done");
 
-        let input: NewBox = serde_json::from_value(serde_json::json!({ "name": "Lame", "ip": "10.10.10.3", "os": "linux", "difficulty": "easy", "profile": "parrot" })).unwrap();
+        let input: NewBox = serde_json::from_value(
+            serde_json::json!({ "name": "Lame", "ip": "10.10.10.3", "os": "linux", "difficulty": "easy", "profile": "parrot" }),
+        )
+        .unwrap();
         boxes::create(&v, input).unwrap();
         crate::services::import(&v, "Lame", "Nmap scan report for 10.10.10.3\n21/tcp open ftp\n", "test").unwrap();
         assert_eq!(done(&v), ["box", "scan"]);
