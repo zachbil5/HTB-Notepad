@@ -1,0 +1,6 @@
+# Commits that only change layout, for `git blame` to skip. GitHub reads this
+# file by itself; locally, run once:
+#   git config blame.ignoreRevsFile .git-blame-ignore-revs
+
+# Format the Rust code with rustfmt
+acd2cafbee78e25d6f86db984e5b49d668aa02c0

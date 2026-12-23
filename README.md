@@ -50,6 +50,7 @@ npm run check          # type-check the frontend
 npm run lint           # lint the frontend
 npm test               # security, docs and import-layer tests
 cd src-tauri
+cargo fmt --check
 cargo test
 cargo clippy --all-targets -- -D warnings
 cargo deny check
