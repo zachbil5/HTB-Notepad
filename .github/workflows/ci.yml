@@ -1,5 +1,5 @@
 # Checks on every push and pull request: tests, lints, dependency policy and
-# secret scanning (DESIGN §6.7, §9).
+# secret scanning (docs/security.md#security-testing).
 name: CI
 
 on:
@@ -56,7 +56,7 @@ jobs:
       - run: npm ci
       - name: Type check
         run: npm run check
-      - name: Security tests (isolation hook, no XSS/eval sinks)
+      - name: Security and docs tests (isolation hook, no XSS/eval sinks, feature map)
         run: npm test
       - name: Build
         run: npm run build

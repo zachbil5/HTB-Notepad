@@ -1,4 +1,4 @@
-//! The "my techniques" deck (DESIGN §5.11): each note in `techniques/` with
+//! The "my techniques" deck (docs/features.md#recall-drills): each note in `techniques/` with
 //! something written under "What it is" or "When to use it" is a card, its
 //! title on the front and those sections on the back. Notes still empty
 //! from the template are counted, not shown. Note text is shown as plain

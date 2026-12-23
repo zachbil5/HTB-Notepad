@@ -1,8 +1,8 @@
-//! Tests on the IPC surface and the webview's security settings (DESIGN §6.4):
+//! Tests on the IPC surface and the webview's security settings (docs/security.md#webview-hardening):
 //! the five command lists agree, the capability grants nothing beyond the
 //! app's own commands, and tauri.conf.json keeps isolation and a strict CSP.
 
-// The IPC surface is declared in five places (DESIGN §6.9). A command that is
+// The IPC surface is declared in five places (AGENTS.md#adding-or-renaming-an-ipc-command). A command that is
 // missing from any of them fails only at runtime, so check they all agree.
 use std::collections::BTreeSet;
 

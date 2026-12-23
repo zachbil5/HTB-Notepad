@@ -1,4 +1,4 @@
-# cargo-deny policy for the Rust dependencies (DESIGN §6.7).
+# cargo-deny policy for the Rust dependencies (docs/security.md#security-testing).
 # Run from src-tauri/: `cargo deny check`. CI runs it on every push.
 
 [graph]

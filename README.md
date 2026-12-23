@@ -29,7 +29,7 @@ The attack VM talks to hostile networks, so the app treats everything that comes
 - The inbox refuses links and reparse points, and you confirm each import after a preview.
 - Property tests and `cargo-fuzz` targets cover every parser of untrusted input. CI runs CodeQL, gitleaks, `cargo deny` and `npm audit`.
 
-The threat model and where each control lives in the code are in [DESIGN.md §6](DESIGN.md#6-security-plan).
+The threat model and where each control lives in the code are in [docs/security.md](docs/security.md).
 
 Found a vulnerability? Please report it privately through GitHub's **Report a vulnerability** button on the Security tab, not in a public issue.
 
@@ -47,19 +47,26 @@ Tests and checks:
 
 ```powershell
 npm run check          # type-check the frontend
-npm test               # frontend security tests
+npm test               # frontend security and docs tests
 cd src-tauri
 cargo test
 cargo clippy --all-targets -- -D warnings
 cargo deny check
 ```
 
-Every development command, including fuzzing, is listed in [DESIGN.md §9](DESIGN.md#9-development).
+Every development command, including fuzzing, is listed in [docs/development.md](docs/development.md#commands).
 
 ## Documentation
 
-- [DESIGN.md](DESIGN.md): decisions, architecture, vault layout, threat model, performance budgets and milestones. It is the source of truth for how the app works.
-- [REVIEW.md](REVIEW.md): a full code review from 2026-11-08 and how each finding was fixed.
+- [DESIGN.md](DESIGN.md): decisions, architecture, vault layout and performance budgets.
+- [docs/features.md](docs/features.md): how each feature behaves, and why.
+- [docs/feature-map.md](docs/feature-map.md): which files each feature lives in.
+- [docs/security.md](docs/security.md): the threat model, the controls and where they live in the code.
+- [docs/development.md](docs/development.md): commands, code rules and tests.
+- [CONTEXT.md](CONTEXT.md): what the domain words mean.
+- [Code review, 2026-11-08](docs/reviews/2026-11-08.md): a full review and how each finding was fixed.
+
+Coding agents start at [AGENTS.md](AGENTS.md).
 
 ## Using it responsibly
 

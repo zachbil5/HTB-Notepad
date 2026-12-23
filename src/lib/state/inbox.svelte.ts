@@ -1,4 +1,4 @@
-// The VM shared-folder inbox (DESIGN §6.2): how many importable scans are
+// The VM shared-folder inbox (docs/security.md#shared-folder-inbox): how many importable scans are
 // waiting. Polled lightly, and only once an inbox folder has been set.
 import { api } from '$lib/api';
 import { INBOX_POLL_MS } from '$lib/core/timings';

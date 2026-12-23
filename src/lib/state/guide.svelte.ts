@@ -56,7 +56,7 @@ export class GuideState {
     }
   }
 
-  /** Reveal the next rung of a step's hint ladder (counted, DESIGN §5.6). */
+  /** Reveal the next rung of a step's hint ladder (counted, docs/features.md#hint-ladder). */
   async revealHint(step: StepView) {
     const g = this.guide;
     if (!g || step.hintsRevealed >= step.hintRungs) return;

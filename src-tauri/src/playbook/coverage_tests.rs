@@ -1,5 +1,5 @@
 //! Coverage tests: services with no playbook, untried steps per service,
-//! and phases passed without trying anything (DESIGN §5.8).
+//! and phases passed without trying anything (docs/features.md#coverage-panel).
 
 use std::collections::BTreeMap;
 

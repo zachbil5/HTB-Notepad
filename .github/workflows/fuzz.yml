@@ -1,5 +1,5 @@
-# Coverage-guided fuzzing of the parsers that read untrusted text (DESIGN
-# §6.3): two minutes per target on every push to main, half an hour weekly.
+# Coverage-guided fuzzing of the parsers that read untrusted text (
+# docs/security.md#parsing): two minutes per target on every push to main, half an hour weekly.
 # A crash uploads the failing input as an artifact; reproduce it locally with
 # `cargo +nightly fuzz run <target> <file>` from src-tauri/.
 name: Fuzz

@@ -80,7 +80,7 @@ pub fn tally(doc: &str) -> TimelineTally {
 }
 
 /// Timelines written before leads were called that use "finding" for the
-/// same thing (DESIGN §5.14); both count as leads.
+/// same thing (docs/features.md#findings); both count as leads.
 pub(super) const LEGACY_LEAD: &str = "finding";
 
 pub fn is_lead(kind: &str) -> bool {

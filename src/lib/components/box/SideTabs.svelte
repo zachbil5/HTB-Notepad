@@ -10,7 +10,7 @@
 </script>
 
 <script lang="ts">
-  // The side panel's tabs (DESIGN §5.15): one section at a time instead of
+  // The side panel's tabs (docs/features.md#box-view): one section at a time instead of
   // a long stack. The parent decides which tabs exist and draws the active
   // one's content; this draws the tab strip and remembers the choice.
   import type { Snippet } from 'svelte';

@@ -1,5 +1,5 @@
 //! The text of an evidence note, and the line that links a target note to it
-//! (DESIGN §5.17). Pure: text in, text out. The output is already cleaned
+//! (docs/features.md#tool-output-as-evidence). Pure: text in, text out. The output is already cleaned
 //! (`text::sanitize`); here it's only fenced so it can't break out.
 
 use crate::markdown::{fenced, heading, CodeBlocks};

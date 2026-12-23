@@ -1,5 +1,5 @@
 //! Raw output notes in a box's `scans/` folder: imported nmap output and
-//! other tools' evidence (DESIGN §5.17). Callers build the note; this only
+//! other tools' evidence (docs/features.md#tool-output-as-evidence). Callers build the note; this only
 //! picks a free name and writes it.
 
 use crate::clock::Moment;

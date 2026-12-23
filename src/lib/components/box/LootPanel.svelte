@@ -1,5 +1,5 @@
 <script lang="ts">
-  // The masked loot view (DESIGN §5.3): flags, credentials, users and hashes.
+  // The masked loot view (docs/features.md#loot): flags, credentials, users and hashes.
   // Each section is its own component; the styles they share are here.
   import type { Loot } from '$lib/api';
   import LootCredentials from '$lib/components/box/loot/LootCredentials.svelte';

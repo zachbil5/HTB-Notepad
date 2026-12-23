@@ -1,5 +1,5 @@
 // Masking helpers for the loot view: secrets stay hidden until you reveal
-// them one at a time (DESIGN §5.3).
+// them one at a time (docs/features.md#loot).
 import { SvelteSet } from 'svelte/reactivity';
 
 /** Which secrets are currently shown, by id. */

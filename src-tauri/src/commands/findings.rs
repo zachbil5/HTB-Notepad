@@ -1,4 +1,4 @@
-//! The findings lens (DESIGN §5.12, §5.14): one box's report and
+//! The findings lens (docs/features.md#findings): one box's report and
 //! suggestions, editing its findings, and mapping a technique note to the
 //! finding it represents.
 

@@ -1,5 +1,5 @@
 //! Services: scan import (pasted output and the VM shared-folder inbox,
-//! DESIGN §6.2) and adding one by hand (§5.9).
+//! docs/security.md#shared-folder-inbox) and adding one by hand (docs/features.md#adding-a-service-by-hand).
 
 use serde::Serialize;
 use tauri::{AppHandle, State};
@@ -75,7 +75,7 @@ pub async fn list_inbox(app: AppHandle, state: State<'_, AppState>) -> Result<In
 }
 
 /// Read an inbox file once and keep it as the snapshot the next import uses
-/// (DESIGN §6.2: what's previewed is exactly what's imported).
+/// (docs/security.md#shared-folder-inbox: what's previewed is exactly what's imported).
 pub(super) fn snapshot_inbox(app: &AppHandle, state: &AppState, file: &str) -> Result<String> {
     let text = open_inbox(app, state)?.read(file)?;
     *state.inbox_snapshot.lock().map_err(|_| AppError::Other("state lock poisoned".into()))? = Some((file.to_string(), text.clone()));

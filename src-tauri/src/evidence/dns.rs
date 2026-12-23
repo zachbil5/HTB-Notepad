@@ -1,5 +1,5 @@
 //! Hostnames from DNS records in tool output: dig answers and AXFR zone
-//! transfers (DESIGN §5.17). Pure. Every name it returns has passed
+//! transfers (docs/features.md#tool-output-as-evidence). Pure. Every name it returns has passed
 //! `validate::hostname` and is in that function's canonical form; whether any
 //! of them is added to the box is the user's choice, checked in `store.rs`.
 

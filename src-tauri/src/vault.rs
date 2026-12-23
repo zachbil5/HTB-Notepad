@@ -1,6 +1,6 @@
 //! Vault filesystem access. All paths from the frontend are vault-relative,
 //! '/'-separated strings that are validated component by component and never
-//! allowed to traverse links (DESIGN §6.4: the webview gets no raw fs access).
+//! allowed to traverse links (docs/security.md#webview-hardening: the webview gets no raw fs access).
 //!
 //! - `path`: name rules and link detection
 //! - `store`: the open vault (resolve, read, write, create)

@@ -1,5 +1,5 @@
 //! Cleaning untrusted text before it reaches the vault or the clipboard:
-//! pasted tool output, scan banners and loot cells (DESIGN §6.5). Markdown
+//! pasted tool output, scan banners and loot cells (docs/security.md#safe-command-templating). Markdown
 //! structure is in `markdown.rs`.
 
 /// Bidi overrides and zero-width characters can disguise a name or command.

@@ -1,4 +1,4 @@
-//! The VM → host shared-folder inbox (DESIGN §6.2).
+//! The VM → host shared-folder inbox (docs/security.md#shared-folder-inbox).
 //!
 //! Everything in the inbox is untrusted: the attack VM may be compromised.
 //! - Only plain files directly inside the inbox are considered; links,

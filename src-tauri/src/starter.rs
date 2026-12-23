@@ -102,7 +102,7 @@ pub fn scaffold_if_empty(vault: &Vault) -> Result<bool> {
     Ok(true)
 }
 
-/// Replace Welcome.md with the latest built-in version (DESIGN §5.13).
+/// Replace Welcome.md with the latest built-in version (docs/features.md#getting-started).
 /// The old page goes to `.trash/` first, so nothing you wrote there is lost.
 /// Returns false when it was already the latest, and changes nothing then.
 pub fn refresh_welcome(vault: &Vault) -> Result<bool> {

@@ -1,6 +1,6 @@
 <script lang="ts">
   // Import into a box: nmap output (parsed into services) or other tools'
-  // output (stored as evidence, DESIGN §5.17), chosen by an explicit toggle.
+  // output (stored as evidence, docs/features.md#tool-output-as-evidence), chosen by an explicit toggle.
   // Paste it, or pick a file from the VM shared-folder inbox. Always
   // previewed first; what's stored is exactly what was previewed.
   import { onMount } from 'svelte';

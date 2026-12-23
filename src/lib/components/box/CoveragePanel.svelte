@@ -7,7 +7,7 @@
 </script>
 
 <script lang="ts">
-  // "What haven't I tried?", the side panel's Not tried tab (DESIGN §5.8): the
+  // "What haven't I tried?", the side panel's Not tried tab (docs/features.md#coverage-panel): the
   // box's services with untouched playbook steps or no playbook at all, and
   // the phases so far, flagging ones passed with nothing tried. Box data
   // (service names) is shown as plain text only. The counting is in Rust

@@ -1,4 +1,4 @@
-//! Redaction for writeup export (DESIGN §5.4): removes loot values wherever
+//! Redaction for writeup export (docs/features.md#writeup-export): removes loot values wherever
 //! they appear, plus anything secret-shaped (private keys, crypt/Kerberos/
 //! NetNTLM hashes, long hex), and flags lines that still look like secrets.
 

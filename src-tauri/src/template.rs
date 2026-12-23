@@ -1,4 +1,4 @@
-//! `{{VAR}}` substitution for playbook commands (DESIGN §6.5).
+//! `{{VAR}}` substitution for playbook commands (docs/security.md#safe-command-templating).
 //!
 //! - Values from validated fields (IP, DOMAIN, PORT...) are inserted as-is.
 //! - Other values are inserted as-is only if they contain nothing but

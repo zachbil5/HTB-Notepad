@@ -1,5 +1,5 @@
 //! The `/etc/hosts` command offered in the box header, rendered from the
-//! profile's HOSTS_CMD (DESIGN §5.2).
+//! profile's HOSTS_CMD (docs/features.md#environment-profiles).
 
 use std::collections::BTreeMap;
 

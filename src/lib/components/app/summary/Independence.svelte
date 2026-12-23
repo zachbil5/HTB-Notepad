@@ -1,5 +1,5 @@
 <script lang="ts">
-  // The independence metric in the Summary (DESIGN §5.7): how many finished
+  // The independence metric in the Summary (docs/features.md#independence-metric): how many finished
   // ladder steps you solved without a hint, and hints revealed per box,
   // oldest box first, so a falling line means you need less help. All the
   // counting is in Rust (summary/independence.rs); this only lays it out.

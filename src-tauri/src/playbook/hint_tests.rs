@@ -1,6 +1,6 @@
 //! Hint ladder tests: parsing `hint:` lines, what the guide lets the panel
 //! see, the reveal rules behind the independence count, and adding the
-//! starter hints to an existing vault (DESIGN §5.6).
+//! starter hints to an existing vault (docs/features.md#hint-ladder).
 
 use std::collections::BTreeMap;
 

@@ -5,16 +5,20 @@ A local-first Windows desktop notebook for Hack The Box: Tauri v2, with a Rust c
 ## Where to look
 
 - [CONTEXT.md](CONTEXT.md): what the domain words mean. Read it before naming anything; "lead", "found" and "finding" are three different things.
-- [DESIGN.md](DESIGN.md): how each feature behaves and why. It's long, so list its headings and read the section you need: §5 features, §6 security, §7 performance budgets, §9 development, §10 code rules.
-- A Rust feature is `<feature>.rs`, a facade whose header lists its parts, plus a `<feature>/` folder. Its IPC commands are in `commands/<feature>.rs`, its UI state in `src/lib/state/` and its components in `src/lib/components/`.
-- [REVIEW.md](REVIEW.md) is a finished review from November 2026. Its findings are fixed; use it as history only.
+- [docs/feature-map.md](docs/feature-map.md): from a feature to its files. Start here for any change to one.
+- [docs/features.md](docs/features.md): how each feature behaves and why. It's long; follow the map's link to the section you need.
+- [docs/security.md](docs/security.md): the threat model, each control and where it lives.
+- [docs/development.md](docs/development.md): code rules, layers and contract tests. Read it before adding a file or moving code.
+- [DESIGN.md](DESIGN.md): decisions, architecture, the vault's files on disk and performance budgets.
+- `docs/reviews/` holds finished reviews. Their findings are fixed; use them as history only.
 
 ## Rules that hold everywhere
 
-- **Everything from the attack VM is hostile:** scans, pasted output, inbox files. Read DESIGN §6 before touching a parser, the inbox, templating, export or the webview's settings.
+- **Everything from the attack VM is hostile:** scans, pasted output, inbox files. Read [docs/security.md](docs/security.md) before touching a parser, the inbox, templating, export or the webview's settings.
 - **Shipped playbooks teach by asking.** Files in `src-tauri/resources/playbooks/` hold questions, a short "why", reference links and hints. Hints may name a tool; commands, flags and payloads come from the user.
-- **Imports point one way.** Rust: pure core → vault → features → `commands/`. UI: `core` → `api` → `util` → `state` → `components` → `App.svelte`. Details in DESIGN §9 and §10.3.
+- **Imports point one way.** Rust: pure core → vault → features → `commands/`. UI: `core` → `api` → `util` → `state` → `components` → `App.svelte`. Details in [layers](docs/development.md#layers).
 - **The UI reaches Rust only through `src/lib/api/`.**
+- **Docs move with the code.** Update the feature's section and its feature map row in the same change. Point code comments at a section by name, such as `docs/security.md#parsing`; `npm test` checks they resolve.
 - **This repo is public.** Keep loot, vault contents, personal paths and anything from gitignored notes out of files, commits and issues.
 - **Commit or push only when asked.** Changes reach `main` through a pull request.
 

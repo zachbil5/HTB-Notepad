@@ -1,5 +1,5 @@
 <script lang="ts">
-  // Add a service without a scan (DESIGN §5.9): search the common services,
+  // Add a service without a scan (docs/features.md#adding-a-service-by-hand): search the common services,
   // pick one (or type a port and name of your own), adjust the port if it
   // runs somewhere unusual, and add it. The form below the list is exactly
   // what gets added; Rust cleans and checks it (services::add).

@@ -121,7 +121,7 @@ fn ensure_services_dir(vault: &Vault, box_name: &str) -> Result<()> {
     Ok(())
 }
 
-/// Add a service by hand, without a scan (DESIGN §5.9): the same note an
+/// Add a service by hand, without a scan (docs/features.md#adding-a-service-by-hand): the same note an
 /// import would create, with no banner, and a timeline entry. Input is
 /// cleaned exactly like scan input; a port/protocol that already has a note
 /// is refused rather than overwritten.

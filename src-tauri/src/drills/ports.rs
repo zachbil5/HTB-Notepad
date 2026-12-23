@@ -1,4 +1,4 @@
-//! The built-in ports & services deck (DESIGN §5.11): a port on the front;
+//! The built-in ports & services deck (docs/features.md#recall-drills): a port on the front;
 //! the service, a first move and the security control it maps to on the
 //! back. First moves are nudges, never commands (the same content rule as
 //! starter hints, checked by a test). Controls are NIST SP 800-53 Rev. 5.

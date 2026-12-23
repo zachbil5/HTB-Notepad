@@ -1,5 +1,5 @@
 <script lang="ts">
-  // First-time setup of the VM shared-folder inbox (DESIGN §6.2): what to
+  // First-time setup of the VM shared-folder inbox (docs/security.md#shared-folder-inbox): what to
   // share, how to mount it safely in the VM, then pick it here.
   import { createCopier } from '$lib/util/copier.svelte';
 

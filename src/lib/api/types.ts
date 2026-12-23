@@ -162,7 +162,7 @@ export interface Summary {
   independence: Independence;
 }
 
-/** One box's hint use (DESIGN §5.7). */
+/** One box's hint use (docs/features.md#independence-metric). */
 export interface BoxIndependence {
   name: string;
   created: string | null;
@@ -225,7 +225,7 @@ export interface ImportResult {
   scanNote: string | null;
 }
 
-/** Other tools' output, previewed before it's stored as evidence (DESIGN §5.17). */
+/** Other tools' output, previewed before it's stored as evidence (docs/features.md#tool-output-as-evidence). */
 export interface EvidencePreview {
   lines: number;
   bytes: number;
@@ -309,7 +309,7 @@ export interface Guide {
   playbooks: PlaybookView[];
   installed: boolean;
   errors: string[];
-  /** What this box hasn't tried yet, box-wide (DESIGN §5.8). */
+  /** What this box hasn't tried yet, box-wide (docs/features.md#coverage-panel). */
   coverage: Coverage;
 }
 
@@ -437,7 +437,7 @@ export interface VaultInfo {
   scaffolded: boolean;
 }
 
-/** A line under "Playbook changes" in a box's retrospective (DESIGN §5.10). */
+/** A line under "Playbook changes" in a box's retrospective (docs/features.md#lessons-into-playbooks). */
 export interface Lesson {
   text: string;
   /** The playbook it's already in, as a step or a hint. */
@@ -463,7 +463,7 @@ export interface Lessons {
   playbooks: Target[];
 }
 
-/** Recall drills (DESIGN §5.11). */
+/** Recall drills (docs/features.md#recall-drills). */
 export type Grade = 'again' | 'hard' | 'good' | 'easy';
 
 export interface Field {
@@ -508,7 +508,7 @@ export interface Graded {
   interval: number;
 }
 
-/** The findings lens (DESIGN §5.12, §5.14). A finding in the box's findings.md. */
+/** The findings lens (docs/features.md#findings). A finding in the box's findings.md. */
 export interface ReportFinding {
   /** Its place in the file, for editing or deleting it. */
   index: number;
@@ -562,7 +562,7 @@ export interface FindingInput {
   evidence: string;
 }
 
-/** One item of the getting-started checklist (DESIGN §5.16). */
+/** One item of the getting-started checklist (docs/features.md#getting-started). */
 export interface Check {
   id: string;
   label: string;

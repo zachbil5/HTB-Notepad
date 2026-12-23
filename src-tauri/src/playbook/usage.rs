@@ -1,6 +1,6 @@
 //! Which playbooks a box has worked through: steps marked done, found or
 //! skipped in box.md and its service notes, and how much hint help those
-//! steps needed (DESIGN §5.7). Not here: storing progress (progress.rs) or
+//! steps needed (docs/features.md#independence-metric). Not here: storing progress (progress.rs) or
 //! matching playbooks to a note (guide.rs).
 
 use serde::Serialize;

@@ -1,4 +1,4 @@
-//! The findings lens (DESIGN §5.12, §5.14): each box's report of audit
+//! The findings lens (docs/features.md#findings): each box's report of audit
 //! findings, kept in its own `findings.md` (report.rs), plus suggestions to
 //! add to it from what you already recorded: leads in the timeline, steps
 //! you marked found, and techniques you linked whose notes say which

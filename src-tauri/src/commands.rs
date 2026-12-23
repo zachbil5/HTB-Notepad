@@ -1,5 +1,5 @@
-//! IPC surface (DESIGN §6.4). Each command only checks input, calls one
-//! feature function and converts errors (DESIGN §10.5). Every command is also
+//! IPC surface (docs/security.md#webview-hardening). Each command only checks input, calls one
+//! feature function and converts errors (docs/development.md#thin-edges). Every command is also
 //! allowlisted in build.rs, capabilities/main.json, isolation/index.js and
 //! src/lib/api/commands.ts; the `command_lists_agree` test checks they match.
 
