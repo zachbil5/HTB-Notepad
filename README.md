@@ -25,7 +25,7 @@ The app never runs commands. You copy them to your attack VM and bring the outpu
 The attack VM talks to hostile networks, so the app treats everything that comes from it (scan output, pasted text, inbox files) as untrusted. Highlights:
 
 - No shell or generic filesystem access from the webview. The UI can only call a short allowlist of Rust commands, checked again by Tauri's isolation pattern.
-- A strict CSP, no raw HTML in rendered Markdown, and XML parsing with DTDs refused.
+- A strict CSP, no raw HTML in rendered Markdown, and XML parsing that refuses DTDs and entities. The only DOCTYPE accepted is nmap's own bare `<!DOCTYPE nmaprun>`.
 - The inbox refuses links and reparse points, and you confirm each import after a preview.
 - Property tests and `cargo-fuzz` targets cover every parser of untrusted input. CI runs CodeQL, gitleaks, `cargo deny` and `npm audit`.
 
