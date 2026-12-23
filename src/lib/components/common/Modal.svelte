@@ -21,7 +21,6 @@
 </script>
 
 <!-- Native <dialog>: focus trap, Esc (cancel event) and backdrop for free. -->
-<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions -->
 <dialog
   bind:this={dialog}
   style:width="min({width}px, calc(100vw - 32px))"

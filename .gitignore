@@ -1,6 +1,8 @@
 node_modules/
 dist/
 src-tauri/target/
+# Written by every Tauri build; editors use them to complete capabilities/*.json
+src-tauri/gen/schemas/
 *.log
 .DS_Store
 

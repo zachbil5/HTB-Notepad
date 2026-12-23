@@ -47,7 +47,8 @@ Tests and checks:
 
 ```powershell
 npm run check          # type-check the frontend
-npm test               # frontend security and docs tests
+npm run lint           # lint the frontend
+npm test               # security, docs and import-layer tests
 cd src-tauri
 cargo test
 cargo clippy --all-targets -- -D warnings

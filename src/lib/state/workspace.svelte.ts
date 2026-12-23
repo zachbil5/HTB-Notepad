@@ -31,6 +31,7 @@ export class Workspace {
   readonly expanded = new SvelteSet<string>();
 
   readonly notes = $derived(flattenNotes(this.tree));
+  // eslint-disable-next-line svelte/prefer-svelte-reactivity -- a throwaway Set that only removes duplicates
   readonly linkNames = $derived([...new Set(this.notes.map((n) => n.name))].sort((a, b) => a.localeCompare(b)));
   /** The box the open note belongs to (it drives the box header). */
   readonly boxName = $derived(boxOf(this.note?.path));
