@@ -12,7 +12,8 @@ Requirements: Node 24+, Rust stable (MSVC), and WebView2, which ships with Windo
 | Run with hot reload | `npm run tauri dev` |
 | Type-check the frontend | `npm run check` |
 | Rust tests and lints | `cargo test` / `cargo clippy --all-targets` (in `src-tauri/`) |
-| Frontend security and docs tests | `npm test` |
+| Lint the frontend, including its import layers | `npm run lint` |
+| Frontend security, docs and Rust layer tests | `npm test` |
 | Rust dependency policy | `cargo deny check` (in `src-tauri/`; install with `cargo install cargo-deny`) |
 | Fuzz a parser | `cargo +nightly fuzz run scan` (in `src-tauri/`; targets: `scan`, `frontmatter`, `loot`, `fences`, `playbook`, `redact`, `evidence`) |
 | Release build and installer | `npm run tauri build` |
@@ -31,8 +32,8 @@ Requirements: Node 24+, Rust stable (MSVC), and WebView2, which ships with Windo
 
 Dependencies point one way: lower layers never import higher ones.
 
-- **Rust:** pure core (parsing, validation, rendering; no file access) → vault storage (the only code that touches vault files) → features (boxes, playbooks, scans, loot, export) → `commands/` (the IPC layer)
-- **UI**, in `src/lib/`, imported as `$lib/...` across folders and `./...` within one:
+- **Rust:** pure core (parsing, validation, rendering; no file access) → vault storage → features (boxes, playbooks, scans, loot, export) → `commands/` (the IPC layer). Features may use each other, but not in a circle. `tests/layers.test.mjs` enforces this and lists the few known exceptions; remove one when you fix it, and don't add more.
+- **UI**, in `src/lib/`, imported as `$lib/...` across folders and `./...` within one. `eslint.config.js` enforces this table:
 
 | Folder | Holds | May import |
 |---|---|---|

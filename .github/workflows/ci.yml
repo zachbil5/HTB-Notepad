@@ -43,6 +43,16 @@ jobs:
       - name: Clippy
         working-directory: src-tauri
         run: cargo clippy --locked --all-targets -- -D warnings
+      # The build above writes one permission file per command. Adding or
+      # renaming a command changes them, and the change has to be committed.
+      - name: Generated permission files are up to date
+        shell: bash
+        run: |
+          git add --intent-to-add src-tauri/permissions
+          git diff --exit-code --stat -- src-tauri/permissions || {
+            echo "::error::Generated permission files are out of date. Run 'cargo build' in src-tauri/ and commit src-tauri/permissions."
+            exit 1
+          }
 
   frontend:
     name: Frontend checks
@@ -56,7 +66,9 @@ jobs:
       - run: npm ci
       - name: Type check
         run: npm run check
-      - name: Security and docs tests (isolation hook, no XSS/eval sinks, feature map)
+      - name: Lint (including the UI's import layers)
+        run: npm run lint
+      - name: Security, docs and Rust layer tests
         run: npm test
       - name: Build
         run: npm run build
