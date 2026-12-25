@@ -1,5 +1,6 @@
-//! nmap XML (-oX). A DOCTYPE is refused outright: no DTDs, no entities, no
-//! external resolution. Depth and event counts are capped.
+//! nmap XML (-oX). No DTDs, no entities, no external resolution: the only
+//! DOCTYPE accepted is the bare `<!DOCTYPE nmaprun>` nmap itself writes, once,
+//! before the root element. Depth and event counts are capped.
 
 use quick_xml::events::{BytesStart, Event};
 use quick_xml::{Reader, XmlVersion};
@@ -109,26 +110,43 @@ impl XmlState {
     }
 }
 
+/// True for the text of `<!DOCTYPE nmaprun>`: the name alone. An internal subset
+/// or a SYSTEM/PUBLIC identifier leaves more than the name, so it never matches.
+fn is_bare_nmaprun(doctype: &str) -> bool {
+    doctype.trim_matches([' ', '\t', '\r', '\n']) == "nmaprun"
+}
+
 pub(super) fn parse_xml(text: &str) -> Result<Vec<Host>> {
     let mut reader = Reader::from_str(text);
     let mut st = XmlState::default();
     let mut depth = 0usize;
     let mut events = 0usize;
+    // Set by the first DOCTYPE or element: no DOCTYPE may follow either.
+    let mut doctype_closed = false;
     loop {
         events += 1;
         if events > MAX_XML_EVENTS {
             return Err(AppError::Rejected("nmap XML has too many elements".into()));
         }
         match reader.read_event().map_err(xml_err)? {
-            Event::DocType(_) => return Err(AppError::Rejected("XML with a DOCTYPE is refused (no DTDs or entities)".into())),
+            Event::DocType(d) => {
+                if doctype_closed || !is_bare_nmaprun(&d) {
+                    return Err(AppError::Rejected("XML with a DOCTYPE other than nmap's own is refused (no DTDs or entities)".into()));
+                }
+                doctype_closed = true;
+            }
             Event::Start(e) => {
+                doctype_closed = true;
                 depth += 1;
                 if depth > MAX_XML_DEPTH {
                     return Err(AppError::Rejected("nmap XML is nested too deeply".into()));
                 }
                 st.element(&e, false)?;
             }
-            Event::Empty(e) => st.element(&e, true)?,
+            Event::Empty(e) => {
+                doctype_closed = true;
+                st.element(&e, true)?;
+            }
             Event::End(e) => {
                 depth = depth.saturating_sub(1);
                 match e.name().as_ref() {

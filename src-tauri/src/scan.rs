@@ -2,8 +2,8 @@
 //!
 //! Scan content is attacker-influenced (banners, hostnames, HTTP titles), so
 //! every field is validated or sanitized here before it reaches the vault
-//! (docs/security.md#parsing). XML with a DOCTYPE is refused outright: no DTDs, no
-//! entities, no external resolution.
+//! (docs/security.md#parsing). XML gets no DTDs, no entities and no external
+//! resolution: any DOCTYPE but nmap's own bare `<!DOCTYPE nmaprun>` is refused.
 //!
 //! - `model`: result types and field cleaning
 //! - `xml`: -oX
