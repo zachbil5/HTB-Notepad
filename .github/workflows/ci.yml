@@ -33,10 +33,16 @@ jobs:
           npm run build
       - uses: dtolnay/rust-toolchain@stable
         with:
-          components: clippy
+          components: clippy, rustfmt
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: src-tauri
+      - name: Formatting
+        working-directory: src-tauri
+        shell: bash # stops at the first failure; PowerShell only checks the last line
+        run: |
+          cargo fmt --check
+          cargo fmt --manifest-path fuzz/Cargo.toml --check
       - name: Tests (unit, property and contract tests)
         working-directory: src-tauri
         run: cargo test --locked

@@ -131,9 +131,7 @@ pub(super) fn parse_xml(text: &str) -> Result<Vec<Host>> {
         match reader.read_event().map_err(xml_err)? {
             Event::DocType(d) => {
                 if doctype_closed || !is_bare_nmaprun(&d) {
-                    return Err(AppError::Rejected(
-                        "XML with a DOCTYPE other than nmap's own is refused (no DTDs or entities)".into(),
-                    ));
+                    return Err(AppError::Rejected("XML with a DOCTYPE other than nmap's own is refused (no DTDs or entities)".into()));
                 }
                 doctype_closed = true;
             }

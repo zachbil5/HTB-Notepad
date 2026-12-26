@@ -35,7 +35,11 @@ fn check_technique(path: &str) -> Result<()> {
         .strip_prefix(TECHNIQUES_DIR)
         .and_then(|p| p.strip_prefix('/'))
         .is_some_and(|name| !name.contains('/') && name.ends_with(".md"));
-    if ok { Ok(()) } else { Err(AppError::Rejected(format!("{path}: not a technique note"))) }
+    if ok {
+        Ok(())
+    } else {
+        Err(AppError::Rejected(format!("{path}: not a technique note")))
+    }
 }
 
 /// Set (or with an empty finding, clear) a technique's mapping. Only the

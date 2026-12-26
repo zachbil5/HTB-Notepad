@@ -79,7 +79,11 @@ fn check_state_note(note: &str) -> Result<()> {
         [BOXES_DIR, name, "services", file] => validate::box_name(name).is_ok() && file.ends_with(".md"),
         _ => false,
     };
-    if ok { Ok(()) } else { Err(AppError::Rejected(format!("{note}: not a box or service note"))) }
+    if ok {
+        Ok(())
+    } else {
+        Err(AppError::Rejected(format!("{note}: not a box or service note")))
+    }
 }
 
 /// Step keys are `<playbook id>_<step id>`, both slugs.
@@ -87,7 +91,11 @@ fn check_key(key: &str) -> Result<()> {
     let ok = (3..=100).contains(&key.len())
         && key.contains('_')
         && key.bytes().all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-' || b == b'_');
-    if ok { Ok(()) } else { Err(AppError::Rejected(format!("invalid step key {key:?}"))) }
+    if ok {
+        Ok(())
+    } else {
+        Err(AppError::Rejected(format!("invalid step key {key:?}")))
+    }
 }
 
 /// Replace (or with `None`, remove) one entry of a frontmatter map, keeping

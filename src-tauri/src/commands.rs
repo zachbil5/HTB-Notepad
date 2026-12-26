@@ -10,12 +10,12 @@ pub mod export;
 pub mod findings;
 pub mod guide;
 pub mod loot;
-pub mod summary;
 pub mod scan;
 pub mod search;
 mod state;
-pub mod vault;
+pub mod summary;
 #[cfg(test)]
 mod tests;
+pub mod vault;
 
 pub use state::AppState;

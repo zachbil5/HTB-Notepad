@@ -74,9 +74,7 @@ fn redact_pem(text: &str) -> (String, usize) {
     while let Some(start) = rest.find("-----BEGIN ") {
         let header_end = rest[start..].find('\n').map_or(rest.len(), |e| start + e);
         let is_private = rest[start..header_end].contains("PRIVATE KEY");
-        let end = rest[start..]
-            .find("-----END ")
-            .map(|e| rest[start + e..].find('\n').map_or(rest.len(), |l| start + e + l));
+        let end = rest[start..].find("-----END ").map(|e| rest[start + e..].find('\n').map_or(rest.len(), |l| start + e + l));
         match end {
             Some(end) if is_private => {
                 out.push_str(&rest[..start]);
@@ -257,7 +255,8 @@ mod tests {
 
     #[test]
     fn hex_redaction_is_exact() {
-        let (out, n) = redact_hex("a 0123456789abcdef0123456789abcdef b x0123456789abcdef0123456789abcdef 0123456789abcdef0123456789abcdef0 deadbeef");
+        let (out, n) =
+            redact_hex("a 0123456789abcdef0123456789abcdef b x0123456789abcdef0123456789abcdef 0123456789abcdef0123456789abcdef0 deadbeef");
         assert_eq!(n, 1);
         assert_eq!(out, "a [REDACTED] b x0123456789abcdef0123456789abcdef 0123456789abcdef0123456789abcdef0 deadbeef");
     }

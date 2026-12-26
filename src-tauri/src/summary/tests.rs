@@ -41,7 +41,13 @@ fn pb(id: &str, done: usize, found_asks: &[&str]) -> PlaybookUsage {
     }
 }
 
-fn usage(meta: BoxMeta, playbooks: Vec<PlaybookUsage>, services: Vec<ServiceSummary>, loot: LootTally, timeline: TimelineTally) -> BoxUsage {
+fn usage(
+    meta: BoxMeta,
+    playbooks: Vec<PlaybookUsage>,
+    services: Vec<ServiceSummary>,
+    loot: LootTally,
+    timeline: TimelineTally,
+) -> BoxUsage {
     BoxUsage { meta, techniques: vec![], playbooks, services, loot, timeline }
 }
 
@@ -65,7 +71,8 @@ fn sample() -> Summary {
         LootTally { user_flag: true, ..Default::default() },
         TimelineTally { entries: 4, leads: 1, dead_ends: 0 },
     );
-    let fresh = usage(meta("Fresh", Difficulty::Hard, Os::Linux, None, None), vec![], vec![], LootTally::default(), TimelineTally::default());
+    let fresh =
+        usage(meta("Fresh", Difficulty::Hard, Os::Linux, None, None), vec![], vec![], LootTally::default(), TimelineTally::default());
     let techs = [technique("SMB relay", &["Blue", "Lame"]), technique("SUID", &["Lame"]), technique("Unused", &[])];
     summarize(vec![lame, blue, fresh], vec![("Broken".into(), "box.md: bad".into())], &techs)
 }

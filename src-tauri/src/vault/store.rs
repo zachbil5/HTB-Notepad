@@ -109,12 +109,8 @@ impl Vault {
                 if meta.is_dir() {
                     visit(&ent.path(), &rel, depth + 1, out);
                 } else if meta.is_file() && is_md(&name) {
-                    let mtime = meta
-                        .modified()
-                        .ok()
-                        .and_then(|t| t.duration_since(UNIX_EPOCH).ok())
-                        .map(|d| d.as_millis() as i64)
-                        .unwrap_or(0);
+                    let mtime =
+                        meta.modified().ok().and_then(|t| t.duration_since(UNIX_EPOCH).ok()).map(|d| d.as_millis() as i64).unwrap_or(0);
                     out.push((rel, mtime, meta.len() as i64));
                 }
             }
@@ -202,14 +198,10 @@ impl Vault {
         let dir = self.resolve_dir(parent)?;
         let rel = join_rel(parent, &name);
         let title = &name[..name.len() - 3];
-        let mut f = OpenOptions::new()
-            .write(true)
-            .create_new(true)
-            .open(dir.join(&name))
-            .map_err(|e| match e.kind() {
-                io::ErrorKind::AlreadyExists => AppError::Exists(rel.clone()),
-                _ => e.into(),
-            })?;
+        let mut f = OpenOptions::new().write(true).create_new(true).open(dir.join(&name)).map_err(|e| match e.kind() {
+            io::ErrorKind::AlreadyExists => AppError::Exists(rel.clone()),
+            _ => e.into(),
+        })?;
         f.write_all(format!("# {title}\n\n").as_bytes())?;
         f.sync_all()?;
         Ok(rel)

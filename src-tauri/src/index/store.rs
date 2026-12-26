@@ -83,8 +83,10 @@ impl Index {
     }
 
     fn init(conn: Connection) -> Result<Self> {
-        conn.execute_batch("PRAGMA journal_mode=WAL; PRAGMA synchronous=NORMAL; CREATE TABLE IF NOT EXISTS meta(key TEXT PRIMARY KEY, value TEXT);")
-            .map_err(db_err)?;
+        conn.execute_batch(
+            "PRAGMA journal_mode=WAL; PRAGMA synchronous=NORMAL; CREATE TABLE IF NOT EXISTS meta(key TEXT PRIMARY KEY, value TEXT);",
+        )
+        .map_err(db_err)?;
         let version: Option<String> =
             conn.query_row("SELECT value FROM meta WHERE key='schema'", [], |r| r.get(0)).optional().map_err(db_err)?;
         if version.as_deref() != Some(SCHEMA_VERSION) {
@@ -125,9 +127,7 @@ impl Index {
         let mut known: HashMap<String, (i64, i64, i64)> = HashMap::new();
         {
             let mut stmt = self.conn.prepare("SELECT path, id, mtime, size FROM notes").map_err(db_err)?;
-            let rows = stmt
-                .query_map([], |r| Ok((r.get::<_, String>(0)?, (r.get(1)?, r.get(2)?, r.get(3)?))))
-                .map_err(db_err)?;
+            let rows = stmt.query_map([], |r| Ok((r.get::<_, String>(0)?, (r.get(1)?, r.get(2)?, r.get(3)?)))).map_err(db_err)?;
             for row in rows {
                 let (path, v) = row.map_err(db_err)?;
                 known.insert(path, v);
@@ -146,11 +146,8 @@ impl Index {
             let text = if is_loot(path) { String::new() } else { text };
             let id = match existing {
                 Some((id, _, _)) => {
-                    tx.execute(
-                        "UPDATE notes SET title=?1, mtime=?2, size=?3 WHERE id=?4",
-                        params![title, mtime, size, id],
-                    )
-                    .map_err(db_err)?;
+                    tx.execute("UPDATE notes SET title=?1, mtime=?2, size=?3 WHERE id=?4", params![title, mtime, size, id])
+                        .map_err(db_err)?;
                     tx.execute("DELETE FROM fts WHERE rowid=?1", [id]).map_err(db_err)?;
                     tx.execute("DELETE FROM links WHERE src_id=?1", [id]).map_err(db_err)?;
                     id
@@ -164,11 +161,9 @@ impl Index {
                     tx.last_insert_rowid()
                 }
             };
-            tx.execute("INSERT INTO fts(rowid, title, body) VALUES(?1, ?2, ?3)", params![id, title, text])
-                .map_err(db_err)?;
+            tx.execute("INSERT INTO fts(rowid, title, body) VALUES(?1, ?2, ?3)", params![id, title, text]).map_err(db_err)?;
             for (target, line) in extract_links(&text) {
-                tx.execute("INSERT INTO links(src_id, target, line) VALUES(?1, ?2, ?3)", params![id, target, line])
-                    .map_err(db_err)?;
+                tx.execute("INSERT INTO links(src_id, target, line) VALUES(?1, ?2, ?3)", params![id, target, line]).map_err(db_err)?;
             }
             changed += 1;
         }

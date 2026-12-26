@@ -17,9 +17,9 @@ mod model;
 mod retro;
 mod scans;
 mod store;
-mod timeline;
 #[cfg(test)]
 mod tests;
+mod timeline;
 
 pub use hosts::host_names;
 pub use model::{findings_path, services_dir, BoxMeta, BoxPatch, BoxView, LogKind, NewBox, Profile, BOXES_DIR};

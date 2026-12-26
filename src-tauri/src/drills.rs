@@ -17,8 +17,8 @@ use serde::Serialize;
 use crate::error::{AppError, Result};
 use crate::vault::Vault;
 
-pub use schedule::Grade;
 use schedule::Due;
+pub use schedule::Grade;
 
 /// New cards per session, so a big deck doesn't arrive all at once.
 const NEW_PER_SESSION: usize = 8;

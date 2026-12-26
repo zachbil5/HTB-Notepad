@@ -66,5 +66,9 @@ pub(super) fn split_rel(rel: &str) -> Result<Vec<&str>> {
 
 /// `parent/name`, or just `name` at the vault root.
 pub(super) fn join_rel(parent: &str, name: &str) -> String {
-    if parent.is_empty() { name.to_string() } else { format!("{parent}/{name}") }
+    if parent.is_empty() {
+        name.to_string()
+    } else {
+        format!("{parent}/{name}")
+    }
 }

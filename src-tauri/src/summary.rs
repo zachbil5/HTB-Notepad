@@ -153,7 +153,15 @@ pub fn summarize(usages: Vec<BoxUsage>, broken: Vec<(String, String)>, technique
             let total = match playbooks.iter().position(|t| t.id == p.id) {
                 Some(i) => &mut playbooks[i],
                 None => {
-                    playbooks.push(PlaybookTotal { id: p.id.clone(), title: p.title.clone(), path: p.path.clone(), boxes: 0, done: 0, found: 0, skipped: 0 });
+                    playbooks.push(PlaybookTotal {
+                        id: p.id.clone(),
+                        title: p.title.clone(),
+                        path: p.path.clone(),
+                        boxes: 0,
+                        done: 0,
+                        found: 0,
+                        skipped: 0,
+                    });
                     playbooks.last_mut().expect("just pushed")
                 }
             };

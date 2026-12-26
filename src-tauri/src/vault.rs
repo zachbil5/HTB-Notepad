@@ -11,10 +11,10 @@
 mod atomic;
 mod path;
 mod store;
-mod trash;
-mod tree;
 #[cfg(test)]
 mod tests;
+mod trash;
+mod tree;
 
 pub use atomic::atomic_write;
 pub use path::{is_link, validate_component};

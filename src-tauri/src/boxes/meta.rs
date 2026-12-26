@@ -14,7 +14,11 @@ const MAX_VARS: usize = 64;
 
 pub(super) fn optional(s: &str, check: fn(&str) -> Result<String>) -> Result<Option<String>> {
     let t = s.trim();
-    if t.is_empty() { Ok(None) } else { check(t).map(Some) }
+    if t.is_empty() {
+        Ok(None)
+    } else {
+        check(t).map(Some)
+    }
 }
 
 pub(super) fn check_hosts(list: &[String]) -> Result<Vec<String>> {
@@ -60,19 +64,14 @@ pub(super) fn from_frontmatter(name: String, fm: &Frontmatter) -> Result<BoxMeta
         Some(Value::Map(m)) => check_vars(&m.iter().cloned().collect())?,
         Some(_) => return Err(AppError::Rejected("box.md: `vars` must be a map of NAME: value".into())),
     };
-    let owned = |k: &str| -> Result<Option<String>> {
-        Ok(scalar(fm, k)?.filter(|s| truthy(s)).map(str::to_string))
-    };
+    let owned = |k: &str| -> Result<Option<String>> { Ok(scalar(fm, k)?.filter(|s| truthy(s)).map(str::to_string)) };
     Ok(BoxMeta {
         name,
         ip: scalar(fm, "ip")?.map(validate::ip).transpose()?,
         domain: scalar(fm, "domain")?.map(validate::hostname).transpose()?,
         hosts,
         os: scalar(fm, "os")?.map(|s| Os::parse("os", s)).transpose()?.unwrap_or(Os::Other),
-        difficulty: scalar(fm, "difficulty")?
-            .map(|s| Difficulty::parse("difficulty", s))
-            .transpose()?
-            .unwrap_or(Difficulty::Unknown),
+        difficulty: scalar(fm, "difficulty")?.map(|s| Difficulty::parse("difficulty", s)).transpose()?.unwrap_or(Difficulty::Unknown),
         phase: scalar(fm, "phase")?.map(|s| Phase::parse("phase", s)).transpose()?.unwrap_or(Phase::Recon),
         profile: scalar(fm, "profile")?.map(|s| Profile::parse("profile", s)).transpose()?.unwrap_or(Profile::Parrot),
         user_owned: owned("user_owned")?,

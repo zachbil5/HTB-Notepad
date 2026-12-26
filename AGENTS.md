@@ -45,6 +45,7 @@ npm run lint
 npm test
 npm run build
 cd src-tauri
+cargo fmt
 cargo test --locked
 cargo clippy --locked --all-targets -- -D warnings
 cargo deny check        # when dependencies change

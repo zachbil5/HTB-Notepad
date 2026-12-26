@@ -55,7 +55,10 @@ fn only_written_technique_notes_are_cards() {
     assert_eq!(unwritten, 1);
     assert_eq!(cards.len(), 1);
     let c = &cards[0];
-    assert_eq!((c.id.as_str(), c.front.as_str(), c.path.as_deref()), ("technique-kerberoasting", "Kerberoasting", Some("techniques/Kerberoasting.md")));
+    assert_eq!(
+        (c.id.as_str(), c.front.as_str(), c.path.as_deref()),
+        ("technique-kerberoasting", "Kerberoasting", Some("techniques/Kerberoasting.md"))
+    );
     assert_eq!(c.back[0].text, "Requesting service tickets and cracking them offline.\n\n```\n## not a heading\n```");
     assert_eq!(c.back[1].text, "You have any domain user.");
     assert!(c.back.iter().all(|f| !f.text.contains("Secret")), "only the two recall sections");
@@ -94,7 +97,10 @@ fn the_schedule_is_plain_markdown_and_only_holds_real_cards() {
 
     grade(&v, "port-445-tcp", Grade::Easy, TODAY).unwrap();
     let doc = v.read_note(SCHEDULE_PATH).unwrap();
-    assert!(doc.starts_with("---\ntype: drills\ncards:\n  port-445-tcp: \"2026-12-03 4\"\ndays: [2026-11-29]\n---\n# Drill schedule\n"), "{doc}");
+    assert!(
+        doc.starts_with("---\ntype: drills\ncards:\n  port-445-tcp: \"2026-12-03 4\"\ndays: [2026-11-29]\n---\n# Drill schedule\n"),
+        "{doc}"
+    );
 
     // Your own notes in the file are kept; a broken entry just makes that card new.
     let edited = doc.replace("2026-12-03 4", "soon") + "\nMy own note.\n";

@@ -11,8 +11,8 @@ use crate::boxes;
 use crate::error::{AppError, Result};
 use crate::vault::Vault;
 
-use crate::lines::insert_lines;
 use super::parse::{load_all, Playbook, MAX_HINTS};
+use crate::lines::insert_lines;
 
 #[derive(Debug, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -76,7 +76,11 @@ pub fn lessons(vault: &Vault, box_name: &str) -> Result<Lessons> {
             .map(|pb| Target {
                 id: pb.id.clone(),
                 title: pb.title.clone(),
-                steps: pb.steps.iter().map(|s| TargetStep { id: s.id.clone(), ask: s.ask.clone(), can_hint: s.hints.len() < MAX_HINTS }).collect(),
+                steps: pb
+                    .steps
+                    .iter()
+                    .map(|s| TargetStep { id: s.id.clone(), ask: s.ask.clone(), can_hint: s.hints.len() < MAX_HINTS })
+                    .collect(),
             })
             .collect(),
     })

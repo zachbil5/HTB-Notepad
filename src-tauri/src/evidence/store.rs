@@ -173,13 +173,8 @@ pub fn add(vault: &Vault, box_name: &str, raw: &str, source: Source, input: &Evi
     let line = format!("- {} · {tool}: {}", stamp.minute(), link(&note));
     vault.write_note(&target, &link_into(&vault.read_note(&target)?, &line))?;
 
-    let mut entry = format!(
-        "Added {tool} output ({} lines, {}) to {}: {}.",
-        text.lines().count(),
-        source.label(),
-        link(&target),
-        link(&note)
-    );
+    let mut entry =
+        format!("Added {tool} output ({} lines, {}) to {}: {}.", text.lines().count(), source.label(), link(&target), link(&note));
     if let Some(d) = &domain_set {
         entry.push_str(&format!(" Domain set to {d}."));
     }

@@ -193,8 +193,12 @@ fn delete_moves_the_box_to_the_trash() {
 fn delete_works_on_a_broken_box_and_refuses_bad_names() {
     let (_d, v) = vault();
     let b = create(&v, new_box("Lame")).unwrap();
-    v.write_note(&b.notes, "no frontmatter at all
-").unwrap();
+    v.write_note(
+        &b.notes,
+        "no frontmatter at all
+",
+    )
+    .unwrap();
     assert!(get(&v, "Lame").is_err());
     assert!(delete(&v, "Lame").is_ok(), "a broken box.md must not block deleting");
 

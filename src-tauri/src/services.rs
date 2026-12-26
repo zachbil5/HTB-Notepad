@@ -58,8 +58,7 @@ pub fn read(vault: &Vault, path: &str) -> Option<ServiceSummary> {
 }
 
 pub fn list(vault: &Vault, box_name: &str) -> Vec<ServiceSummary> {
-    let mut out: Vec<ServiceSummary> =
-        vault.list_md(&boxes::services_dir(box_name)).iter().filter_map(|p| read(vault, p)).collect();
+    let mut out: Vec<ServiceSummary> = vault.list_md(&boxes::services_dir(box_name)).iter().filter_map(|p| read(vault, p)).collect();
     out.sort_by(|a, b| (a.port, &a.proto).cmp(&(b.port, &b.proto)));
     out
 }
@@ -98,13 +97,7 @@ fn create_note(vault: &Vault, box_name: &str, s: &Service) -> Result<String> {
     write_fields(&mut fm, s);
     let banner = s.banner();
     let banner = if banner.is_empty() { "_No version detected._".to_string() } else { format!("`{banner}`") };
-    let doc = format!(
-        "{}\n# {}/{} · {}\n\n{banner}\n\n## Notes\n\n",
-        frontmatter::serialize(&fm),
-        s.port,
-        s.proto,
-        s.service
-    );
+    let doc = format!("{}\n# {}/{} · {}\n\n{banner}\n\n## Notes\n\n", frontmatter::serialize(&fm), s.port, s.proto, s.service);
     let dir = boxes::services_dir(box_name);
     let mut path = format!("{dir}/{}-{}.md", s.port, s.service);
     if s.proto != "tcp" {
@@ -133,7 +126,14 @@ pub fn add(vault: &Vault, box_name: &str, port: u16, proto: &str, service: &str)
     if service.trim().is_empty() {
         return Err(AppError::Rejected("a service name is required".into()));
     }
-    let raw = Service { port, proto: proto.into(), service: service.into(), product: String::new(), version: String::new(), extra: String::new() };
+    let raw = Service {
+        port,
+        proto: proto.into(),
+        service: service.into(),
+        product: String::new(),
+        version: String::new(),
+        extra: String::new(),
+    };
     let s = scan::normalise(raw).ok_or_else(|| AppError::Rejected("protocol must be tcp, udp or sctp".into()))?;
     let name = bx.meta.name.as_str();
     if let Some(e) = list(vault, name).into_iter().find(|e| e.port == s.port && e.proto == s.proto) {
@@ -164,10 +164,7 @@ fn choose_host<'a>(hosts: &'a [Host], box_ip: Option<&str>) -> Result<&'a Host> 
     }
     match hosts {
         [only] => Ok(only),
-        _ => Err(AppError::Rejected(format!(
-            "scan contains {} hosts; set the box IP so the right one can be picked",
-            hosts.len()
-        ))),
+        _ => Err(AppError::Rejected(format!("scan contains {} hosts; set the box IP so the right one can be picked", hosts.len()))),
     }
 }
 
@@ -214,10 +211,7 @@ pub fn import(vault: &Vault, box_name: &str, raw: &str, source: &str) -> Result<
         .as_deref()
         .map(|p| format!(" Raw output: [[{}]].", p.trim_end_matches(".md")))
         .unwrap_or_else(|| " Raw output too large to keep.".into());
-    let text = format!(
-        "Imported nmap scan from {source}: {}. {created} new, {updated} updated.{raw_link}",
-        list.join(", ")
-    );
+    let text = format!("Imported nmap scan from {source}: {}. {created} new, {updated} updated.{raw_link}", list.join(", "));
     boxes::append(vault, &bx.timeline, &bx.meta.name, &boxes::entry(bx.meta.phase, "scan", &text))?;
 
     Ok(ImportResult { host: host.ip.clone(), created, updated, scan_note })
@@ -256,23 +250,37 @@ mod tests {
         let (_d, v) = setup("10.10.10.3");
         // Cleaned like scan input: case, spaces and odd characters.
         let s = add(&v, "Lame", 8080, "TCP", " HTTP Proxy ").unwrap();
-        assert_eq!((s.path.as_str(), s.port, s.proto.as_str(), s.service.as_str()), ("boxes/Lame/services/8080-http-proxy.md", 8080, "tcp", "http-proxy"));
+        assert_eq!(
+            (s.path.as_str(), s.port, s.proto.as_str(), s.service.as_str()),
+            ("boxes/Lame/services/8080-http-proxy.md", 8080, "tcp", "http-proxy")
+        );
         let doc = v.read_note(&s.path).unwrap();
         assert!(doc.contains("type: service") && doc.contains("# 8080/tcp · http-proxy"), "{doc}");
         assert_eq!(list(&v, "Lame").len(), 1);
         let tl = v.read_note("boxes/Lame/timeline.md").unwrap();
-        assert!(tl.contains("· service
+        assert!(
+            tl.contains(
+                "· service
 
-Added service `8080/tcp` http-proxy by hand."), "{tl}");
+Added service `8080/tcp` http-proxy by hand."
+            ),
+            "{tl}"
+        );
 
         // UDP gets its own note; the same port/protocol is refused, not overwritten.
         assert_eq!(add(&v, "Lame", 161, "udp", "snmp").unwrap().path, "boxes/Lame/services/161-udp-snmp.md");
         assert!(matches!(add(&v, "Lame", 8080, "tcp", "other"), Err(AppError::Exists(_))));
         assert!(v.read_note(&s.path).unwrap().contains("http-proxy"));
         // A later scan of that port updates the hand-made note as usual.
-        let r = import(&v, "Lame", "Nmap scan report for 10.10.10.3
+        let r = import(
+            &v,
+            "Lame",
+            "Nmap scan report for 10.10.10.3
 8080/tcp open http-proxy Squid 4.10
-", "test").unwrap();
+",
+            "test",
+        )
+        .unwrap();
         assert_eq!((r.created, r.updated), (0, 1));
     }
 
@@ -296,7 +304,10 @@ Added service `8080/tcp` http-proxy by hand."), "{tl}");
         let r = import(&v, "Lame", SCAN, "pasted output").unwrap();
         assert_eq!((r.created, r.updated), (2, 0));
         let svcs = list(&v, "Lame");
-        assert_eq!(svcs.iter().map(|s| s.path.as_str()).collect::<Vec<_>>(), ["boxes/Lame/services/22-ssh.md", "boxes/Lame/services/80-http.md"]);
+        assert_eq!(
+            svcs.iter().map(|s| s.path.as_str()).collect::<Vec<_>>(),
+            ["boxes/Lame/services/22-ssh.md", "boxes/Lame/services/80-http.md"]
+        );
 
         // User notes and step progress survive a re-import with new banners.
         let p = "boxes/Lame/services/80-http.md";

@@ -1,12 +1,12 @@
 //! Reading playbook files: `## headings` become steps with their `why:`,
 //! `learn:`, `hint:` lines and command block.
 
+use crate::boxes::{Os, Phase};
 use crate::error::{AppError, Result};
 use crate::frontmatter::{self, Frontmatter};
 use crate::markdown::{self, Fence};
-use crate::vault::Vault;
-use crate::boxes::{Os, Phase};
 use crate::services::ServiceSummary;
+use crate::vault::Vault;
 
 pub const PLAYBOOKS_DIR: &str = "playbooks";
 /// Hint rungs a playbook can give before the worked command (docs/features.md#hint-ladder):
@@ -35,7 +35,11 @@ impl Step {
     /// Rungs on this step's hint ladder: its hints, plus your saved command
     /// as the last rung. 0 when it has no hints, so no ladder (docs/features.md#hint-ladder).
     pub(crate) fn hint_rungs(&self) -> usize {
-        if self.hints.is_empty() { 0 } else { self.hints.len() + usize::from(has_command(&self.cmd)) }
+        if self.hints.is_empty() {
+            0
+        } else {
+            self.hints.len() + usize::from(has_command(&self.cmd))
+        }
     }
 }
 
@@ -77,7 +81,11 @@ pub fn slug(s: &str) -> String {
         }
     }
     let out = out.trim_end_matches('-').to_string();
-    if out.is_empty() { "step".into() } else { out }
+    if out.is_empty() {
+        "step".into()
+    } else {
+        out
+    }
 }
 
 fn list_value(fm: &Frontmatter, key: &str) -> Vec<String> {
@@ -203,9 +211,7 @@ pub fn load_all(vault: &Vault) -> (Vec<Playbook>, Vec<String>) {
     let (mut out, mut errors): (Vec<Playbook>, Vec<String>) = (Vec::new(), Vec::new());
     for path in vault.list_md(PLAYBOOKS_DIR) {
         match vault.read_note(&path).and_then(|d| parse(&path, &d)) {
-            Ok(pb) if out.iter().any(|o| o.id == pb.id) => {
-                errors.push(format!("{path}: duplicate playbook id {:?}", pb.id))
-            }
+            Ok(pb) if out.iter().any(|o| o.id == pb.id) => errors.push(format!("{path}: duplicate playbook id {:?}", pb.id)),
             Ok(pb) => out.push(pb),
             Err(e) => errors.push(e.to_string()),
         }

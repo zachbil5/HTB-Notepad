@@ -14,6 +14,7 @@ Requirements: Node 24+, Rust stable (MSVC), and WebView2, which ships with Windo
 | Rust tests and lints | `cargo test` / `cargo clippy --all-targets` (in `src-tauri/`) |
 | Lint the frontend, including its import layers | `npm run lint` |
 | Frontend security, docs and Rust layer tests | `npm test` |
+| Format the Rust code | `cargo fmt` (in `src-tauri/`; for the fuzz targets add `--manifest-path fuzz/Cargo.toml`) |
 | Rust dependency policy | `cargo deny check` (in `src-tauri/`; install with `cargo install cargo-deny`) |
 | Fuzz a parser | `cargo +nightly fuzz run scan` (in `src-tauri/`; targets: `scan`, `frontmatter`, `loot`, `fences`, `playbook`, `redact`, `evidence`) |
 | Release build and installer | `npm run tauri build` |
@@ -22,6 +23,7 @@ Requirements: Node 24+, Rust stable (MSVC), and WebView2, which ships with Windo
 
 - The Rust crate is a library (`src/lib.rs`, with `run()`) plus a thin `main.rs`, the standard Tauri v2 layout. The fuzz targets and tests link against the library.
 - Fuzzing needs nightly Rust and `cargo install cargo-fuzz`. On Windows, add the MSVC AddressSanitizer runtime folder (`...\VC\Tools\MSVC\<version>\bin\Hostx64\x64`) to `PATH`, or run it in CI on Linux.
+- `git blame` can skip commits that only reformat: run `git config blame.ignoreRevsFile .git-blame-ignore-revs` once. Add a commit to that file only if it changes nothing but layout.
 - TypeScript is pinned to 6.x because `svelte-check` doesn't support TypeScript 7 yet.
 - The frontend's choice lists (phases, OS, difficulty, profiles, log kinds) live in `src/lib/core/schema.ts`, vault paths in `core/paths.ts`, and UI timings in `core/timings.ts`. The `schema_matches_frontend` test fails if schema.ts or paths.ts drift from the Rust enums and constants.
 - Difficulty colours are theme tokens (`--diff-easy` and so on in `app.css`).

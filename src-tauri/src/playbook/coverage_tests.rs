@@ -59,14 +59,17 @@ fn phases_up_to_the_current_one_flag_the_skipped() {
     let (_d, v) = setup();
     // On recon: only recon is due, and it isn't "skipped" while current.
     let c = cov(&v);
-    let phases: Vec<_> = c["phases"].as_array().unwrap().iter().map(|p| (p["phase"].clone(), p["current"].clone(), p["skipped"].clone())).collect();
+    let phases: Vec<_> =
+        c["phases"].as_array().unwrap().iter().map(|p| (p["phase"].clone(), p["current"].clone(), p["skipped"].clone())).collect();
     assert_eq!(phases, [(serde_json::json!("recon"), true.into(), false.into())]);
 
     boxes::update(&v, "Lame", BoxPatch { phase: Some(Phase::Foothold), ..Default::default() }).unwrap();
     set_step_state(&v, "boxes/Lame/box.md", "enum_users", StepState::Found).unwrap();
     let c = cov(&v);
     let p = c["phases"].as_array().unwrap();
-    let row = |i: usize| (p[i]["phase"].as_str().unwrap().to_string(), p[i]["skipped"].as_bool().unwrap(), p[i]["tally"]["steps"].as_u64().unwrap());
+    let row = |i: usize| {
+        (p[i]["phase"].as_str().unwrap().to_string(), p[i]["skipped"].as_bool().unwrap(), p[i]["tally"]["steps"].as_u64().unwrap())
+    };
     // Recon passed with nothing marked: skipped. Enum had one of two steps
     // found, so it was tried, not skipped; the
     // Windows-only playbook doesn't apply to a Linux box. Foothold has no playbook.

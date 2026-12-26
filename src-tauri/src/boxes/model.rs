@@ -43,7 +43,11 @@ choice!(LogKind { Note => "note", Lead => "lead", DeadEnd => "dead-end", Command
 impl LogKind {
     /// The word written in timeline headings ("dead end" reads better than the id).
     pub(super) fn heading(self) -> &'static str {
-        if self == LogKind::DeadEnd { "dead end" } else { self.as_str() }
+        if self == LogKind::DeadEnd {
+            "dead end"
+        } else {
+            self.as_str()
+        }
     }
 }
 

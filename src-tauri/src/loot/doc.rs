@@ -33,13 +33,8 @@ fn is_separator(cells: &[String]) -> bool {
 
 /// (heading line index, end line index exclusive) of a `## Name` section.
 fn section(lines: &[String], name: &str) -> Option<(usize, usize)> {
-    let start = lines.iter().position(|l| {
-        l.trim().strip_prefix("## ").is_some_and(|h| h.trim().eq_ignore_ascii_case(name))
-    })?;
-    let end = lines[start + 1..]
-        .iter()
-        .position(|l| l.starts_with("## ") || l.starts_with("# "))
-        .map_or(lines.len(), |i| start + 1 + i);
+    let start = lines.iter().position(|l| l.trim().strip_prefix("## ").is_some_and(|h| h.trim().eq_ignore_ascii_case(name)))?;
+    let end = lines[start + 1..].iter().position(|l| l.starts_with("## ") || l.starts_with("# ")).map_or(lines.len(), |i| start + 1 + i);
     Some((start, end))
 }
 

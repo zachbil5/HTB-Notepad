@@ -59,7 +59,11 @@ pub fn add_days(date: &str, days: i64) -> Option<String> {
 
 /// Minutes as "3h 25m", or "2d 4h" from a day up.
 pub fn format_minutes(mins: i64) -> String {
-    if mins >= 1440 { format!("{}d {}h", mins / 1440, mins % 1440 / 60) } else { format!("{}h {}m", mins / 60, mins % 60) }
+    if mins >= 1440 {
+        format!("{}d {}h", mins / 1440, mins % 1440 / 60)
+    } else {
+        format!("{}h {}m", mins / 60, mins % 60)
+    }
 }
 
 /// Time between two stored timestamps, as "3h 25m" or "2d 4h"; None if

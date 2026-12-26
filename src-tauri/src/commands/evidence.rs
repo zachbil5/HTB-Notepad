@@ -28,7 +28,13 @@ pub async fn preview_inbox_evidence(app: AppHandle, state: State<'_, AppState>, 
 }
 
 #[tauri::command]
-pub async fn add_inbox_evidence(app: AppHandle, state: State<'_, AppState>, name: String, file: String, input: EvidenceInput) -> Result<EvidenceResult> {
+pub async fn add_inbox_evidence(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    name: String,
+    file: String,
+    input: EvidenceInput,
+) -> Result<EvidenceResult> {
     let inbox = open_inbox(&app, &state)?;
     let text = take_snapshot(&state, &file)?;
     let result = state.mutate(|v| evidence::add(v, &name, &text, Source::Inbox(&file), &input))?;

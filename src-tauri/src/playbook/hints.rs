@@ -8,8 +8,8 @@ use crate::error::Result;
 use crate::starter;
 use crate::vault::Vault;
 
-use crate::lines::insert_lines;
 use super::parse::{load_all, parse};
+use crate::lines::insert_lines;
 
 /// Returns how many steps got hints.
 pub fn add_starter_hints(vault: &Vault) -> Result<usize> {

@@ -35,30 +35,30 @@
 //! - `usage`: which playbooks a box worked through
 
 mod coverage;
+#[cfg(test)]
+mod coverage_tests;
 mod edit;
 mod guide;
+#[cfg(test)]
+mod hint_tests;
 mod hints;
 mod parse;
 mod progress;
 mod promote;
-mod usage;
-#[cfg(test)]
-mod tests;
-#[cfg(test)]
-mod hint_tests;
-#[cfg(test)]
-mod coverage_tests;
 #[cfg(test)]
 mod promote_tests;
+#[cfg(test)]
+mod tests;
+mod usage;
 
 pub use edit::set_step_command;
 pub use guide::{guide, profile_vars, Guide};
 pub use hints::add_starter_hints;
-pub use parse::slug;
-pub use progress::{reveal_hint, set_step_state, StepState};
-pub use promote::{lessons, promote, Lessons};
-pub use usage::{found_steps, usage, PlaybookUsage};
 #[cfg(test)]
 pub(crate) use parse::load_all;
 #[cfg(fuzzing)]
 pub(crate) use parse::parse;
+pub use parse::slug;
+pub use progress::{reveal_hint, set_step_state, StepState};
+pub use promote::{lessons, promote, Lessons};
+pub use usage::{found_steps, usage, PlaybookUsage};

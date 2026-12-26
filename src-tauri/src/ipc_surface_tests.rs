@@ -97,7 +97,10 @@ fn webview_security_settings_hold() {
         for (directive, value) in csp.as_object().expect("csp is a map") {
             let v = value.as_str().unwrap_or_default();
             assert!(!v.contains("unsafe-eval"), "{which}.{directive} allows eval");
-            assert!(!v.contains("https:") && !v.contains("http://*") && !v.split_whitespace().any(|t| t == "*"), "{which}.{directive} allows remote origins: {v}");
+            assert!(
+                !v.contains("https:") && !v.contains("http://*") && !v.split_whitespace().any(|t| t == "*"),
+                "{which}.{directive} allows remote origins: {v}"
+            );
         }
     }
 }

@@ -26,9 +26,9 @@ use crate::services;
 use crate::text::capitalize;
 use crate::vault::Vault;
 
-use redact::{redact_all, secret_warnings, MIN_WORD_SECRET_LEN};
 #[cfg(fuzzing)]
 pub(crate) use redact::redact;
+use redact::{redact_all, secret_warnings, MIN_WORD_SECRET_LEN};
 
 #[derive(Debug, Clone, Copy, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -220,7 +220,12 @@ mod tests {
             &v,
             "Lame",
             &Loot {
-                credentials: vec![Credential { service: "smb".into(), username: "makis".into(), secret: "S3cretPass!".into(), source: String::new() }],
+                credentials: vec![Credential {
+                    service: "smb".into(),
+                    username: "makis".into(),
+                    secret: "S3cretPass!".into(),
+                    source: String::new(),
+                }],
                 user_flag: FLAG.into(),
                 ..Default::default()
             },
@@ -271,28 +276,39 @@ mod tests {
     fn headings_inside_nested_fences_are_left_alone() {
         let dir = tempfile::tempdir().unwrap();
         let v = Vault::open(dir.path()).unwrap();
-        let pasted = crate::markdown::fenced("", "```
+        let pasted = crate::markdown::fenced(
+            "",
+            "```
 # root shell banner
-```");
-        v.create_file("n.md", &format!("# N
+```",
+        );
+        v.create_file(
+            "n.md",
+            &format!(
+                "# N
 
 ## Shell
 
 {pasted}
-")).unwrap();
-        assert_eq!(body(&v, "n.md", 1), format!("### Shell
+"
+            ),
+        )
+        .unwrap();
+        assert_eq!(
+            body(&v, "n.md", 1),
+            format!(
+                "### Shell
 
-{pasted}"));
+{pasted}"
+            )
+        );
     }
 
     #[test]
     fn prunes_only_empty_sections() {
-        let mut lines: Vec<String> = "## A\n\n## B\ntext\n## C\n### C1\n\n## D\n### D1\nbody\n```\n# code\n```\n## E\n"
-            .lines()
-            .map(str::to_string)
-            .collect();
+        let mut lines: Vec<String> =
+            "## A\n\n## B\ntext\n## C\n### C1\n\n## D\n### D1\nbody\n```\n# code\n```\n## E\n".lines().map(str::to_string).collect();
         prune_empty_sections(&mut lines);
         assert_eq!(lines.join("\n"), "## B\ntext\n## D\n### D1\nbody\n```\n# code\n```");
     }
-
 }

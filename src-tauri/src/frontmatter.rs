@@ -225,10 +225,8 @@ fn parse_scalar(s: &str, lno: usize) -> Result<String, String> {
 }
 
 fn inline_list(s: &str, lno: usize) -> Result<Vec<String>, String> {
-    let inner = s
-        .strip_prefix('[')
-        .and_then(|r| r.trim_end().strip_suffix(']'))
-        .ok_or_else(|| format!("line {lno}: unterminated [list]"))?;
+    let inner =
+        s.strip_prefix('[').and_then(|r| r.trim_end().strip_suffix(']')).ok_or_else(|| format!("line {lno}: unterminated [list]"))?;
     let mut items = Vec::new();
     let mut cur = String::new();
     let mut quote: Option<char> = None;
@@ -333,10 +331,7 @@ mod tests {
         assert_eq!(fm.get("quote"), Some(&Value::Scalar("it's".into())));
         assert_eq!(fm.get("hosts"), Some(&Value::List(vec!["lame.htb".into(), "dev.lame.htb".into()])));
         assert_eq!(fm.get("empty"), Some(&Value::List(vec![])));
-        assert_eq!(
-            fm.get("vars"),
-            Some(&Value::Map(vec![("LPORT".into(), "4444".into()), ("USER".into(), "admin".into())]))
-        );
+        assert_eq!(fm.get("vars"), Some(&Value::Map(vec![("LPORT".into(), "4444".into()), ("USER".into(), "admin".into())])));
         assert_eq!(fm.get("items"), Some(&Value::List(vec!["a".into(), "b c".into()])));
         assert_eq!(fm.get("nothing"), Some(&Value::Scalar(String::new())));
     }
@@ -364,13 +359,13 @@ mod tests {
     #[test]
     fn rejects_outside_subset() {
         for bad in [
-            "---\nkey: value\n",              // unterminated block
-            "---\n  indented: x\n---\n",      // stray indentation
-            "---\na: &anchor x\n---\n",       // anchors
-            "---\na: *alias\n---\n",          // aliases
-            "---\na: \"open\n---\n",          // unterminated string
-            "---\na: 1\na: 2\n---\n",         // duplicates
-            "---\nm:\n  - x\n  k: v\n---\n",  // mixed block
+            "---\nkey: value\n",             // unterminated block
+            "---\n  indented: x\n---\n",     // stray indentation
+            "---\na: &anchor x\n---\n",      // anchors
+            "---\na: *alias\n---\n",         // aliases
+            "---\na: \"open\n---\n",         // unterminated string
+            "---\na: 1\na: 2\n---\n",        // duplicates
+            "---\nm:\n  - x\n  k: v\n---\n", // mixed block
             "---\nno colon here\n---\n",
         ] {
             assert!(split(bad).is_err(), "{bad:?} should be rejected");
