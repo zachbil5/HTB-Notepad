@@ -4,7 +4,7 @@
 use std::collections::BTreeMap;
 
 use crate::error::AppError;
-use crate::vault::Vault;
+use crate::vault::{Vault, BOXES_DIR, TECHNIQUES_DIR};
 
 use super::*;
 
@@ -61,7 +61,7 @@ fn schema_matches_frontend() {
 
     let paths = include_str!("../../../src/lib/core/paths.ts");
     assert_eq!(ts_const(paths, "BOXES_DIR"), BOXES_DIR);
-    assert_eq!(ts_const(paths, "TECHNIQUES_DIR"), crate::vault::TECHNIQUES_DIR);
+    assert_eq!(ts_const(paths, "TECHNIQUES_DIR"), TECHNIQUES_DIR);
     let welcome = ts_const(paths, "WELCOME_NOTE");
     assert!(crate::starter::layout().any(|p| p == welcome), "{welcome} is not in the layout");
     let template = ts_const(paths, "TECHNIQUE_TEMPLATE");

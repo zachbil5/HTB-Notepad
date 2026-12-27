@@ -7,12 +7,16 @@ use std::path::{Path, PathBuf};
 use std::time::UNIX_EPOCH;
 
 use crate::error::{AppError, Result};
+use crate::validate::validate_component;
 
 use super::atomic::atomic_write;
-use super::path::{is_link, is_md, join_rel, split_rel, validate_component};
+use super::path::{is_link, is_md, join_rel, split_rel};
 use super::tree::{walk, Entry, MAX_DEPTH, MAX_ENTRIES};
 
 pub const MAX_NOTE_BYTES: u64 = 10 * 1024 * 1024;
+
+/// Box workspaces, one folder each.
+pub const BOXES_DIR: &str = "boxes";
 
 /// Technique notes; wikilinks to missing notes are created here.
 pub const TECHNIQUES_DIR: &str = "techniques";

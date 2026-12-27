@@ -7,8 +7,9 @@ use std::path::Path;
 use serde::Serialize;
 
 use crate::error::Result;
+use crate::validate::validate_component;
 
-use super::path::{is_link, is_md, join_rel, validate_component};
+use super::path::{is_link, is_md, join_rel};
 
 pub(super) const MAX_DEPTH: usize = 24;
 pub(super) const MAX_ENTRIES: usize = 20_000;

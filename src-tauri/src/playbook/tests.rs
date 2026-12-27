@@ -142,7 +142,7 @@ fn seeds_parse_cleanly_and_match() {
     for phase in [Phase::Recon, Phase::Enum, Phase::Foothold, Phase::Privesc, Phase::Retro] {
         assert!(all.iter().any(|p| p.phases.iter().any(|x| x == phase.as_str())), "no playbook for {phase:?}");
     }
-    assert!(!profile_vars(&v, Profile::Parrot).is_empty());
+    assert!(!boxes::profile_vars(&v, Profile::Parrot).is_empty());
 }
 
 proptest::proptest! {

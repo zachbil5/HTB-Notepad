@@ -52,7 +52,7 @@ mod tests;
 mod usage;
 
 pub use edit::set_step_command;
-pub use guide::{guide, profile_vars, Guide};
+pub use guide::{guide, Guide};
 pub use hints::add_starter_hints;
 #[cfg(test)]
 pub(crate) use parse::load_all;

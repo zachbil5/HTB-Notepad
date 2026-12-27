@@ -43,7 +43,7 @@ your own command, with {{IP}} {{DOMAIN}} {{PORT}} {{WL_DIRS}} ...
 
 ### Environment profiles
 
-`profiles/parrot.md` and `profiles/kali.md` hold the distro-specific variables (`LHOST`, `WL_DIRS`, `WL_SUBDOMAINS`, `WL_USERS`, `WL_PASSWORDS`, `INBOX`) in their frontmatter `vars:`. The box's `profile:` picks which one applies. Set `LHOST` to your `tun0` address after connecting to the VPN.
+`profiles/parrot.md` and `profiles/kali.md` hold the distro-specific variables (`LHOST`, `WL_DIRS`, `WL_SUBDOMAINS`, `WL_USERS`, `WL_PASSWORDS`, `INBOX`) in their frontmatter `vars:`. The box's `profile:` picks which one applies (`boxes/profile.rs` reads it). Set `LHOST` to your `tun0` address after connecting to the VPN.
 
 `HOSTS_CMD` is the command the box header's `/etc/hosts` chip copies. It's rendered with the box's validated `{{IP}}` and `{{HOSTS}}`. If a profile doesn't set it, the default is `echo '{{IP}} {{HOSTS}}' | sudo tee -a /etc/hosts`.
 

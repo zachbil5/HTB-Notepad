@@ -6,11 +6,10 @@ use std::collections::BTreeMap;
 
 use serde::{Deserialize, Serialize};
 
-use crate::boxes::BOXES_DIR;
 use crate::error::{AppError, Result};
 use crate::frontmatter::{self, Value};
 use crate::validate;
-use crate::vault::Vault;
+use crate::vault::{Vault, BOXES_DIR};
 
 use super::parse::MAX_HINTS;
 

@@ -25,10 +25,7 @@ const UNLAYERED = ['lib', 'main', 'ipc_surface_tests'];
 
 /** Imports that break the rules today. Fix one and delete it; don't add any. */
 const KNOWN = [
-  'validate -> vault', // vault's file name rule, which is pure and could move down
   'boxes -> services', // a box's view lists its services
-  'boxes -> playbook', // the /etc/hosts command reads the profile's variables
-  'boxes -> starter', // built-in templates, while starter needs BOXES_DIR
 ];
 
 const modules = readdirSync(src).filter((f) => f.endsWith('.rs')).map((f) => basename(f, '.rs'));
