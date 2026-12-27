@@ -23,7 +23,7 @@ thiserror = "2"
 # is bundled, because the OS has none in IANA form. (chrono is unmaintained,
 # RUSTSEC-2026-0543.)
 jiff = "1.0.3"
-quick-xml = "0.42.0"
+quick-xml = "0.43.0"
 tauri-plugin-opener = "2.7.2"
 rusqlite = { version = "0.44.0", features = ["bundled"] }
 
