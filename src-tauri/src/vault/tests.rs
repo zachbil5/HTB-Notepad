@@ -1,4 +1,4 @@
-//! Vault tests: name rules, traversal and links refused, atomic writes, the tree, the trash.
+//! Vault tests: traversal and links refused, atomic writes, the tree, the trash.
 
 use std::fs;
 
@@ -11,39 +11,6 @@ fn vault() -> (tempfile::TempDir, Vault) {
     let dir = tempfile::tempdir().unwrap();
     let v = Vault::open(dir.path()).unwrap();
     (dir, v)
-}
-
-#[test]
-fn rejects_bad_components() {
-    for bad in [
-        "",
-        ".",
-        "..",
-        ".git",
-        "a/b",
-        "a\\b",
-        "C:",
-        "con",
-        "NUL.md",
-        "com1.txt",
-        "x ",
-        " x",
-        "x.",
-        "a\u{202E}gpj.md",
-        "zero\u{200B}width",
-        "tab\tname",
-        "q?",
-        "*",
-        "COM\u{b9}",
-        "lpt\u{b3}.md",
-        "CONIN$",
-        "conout$.md",
-    ] {
-        assert!(validate_component(bad).is_err(), "{bad:?} should be rejected");
-    }
-    for ok in ["Lame", "Welcome.md", "80-http.md", "SUID abuse.md", "connection.md", "com10"] {
-        assert!(validate_component(ok).is_ok(), "{ok:?} should be accepted");
-    }
 }
 
 #[test]
@@ -178,27 +145,6 @@ fn trash_refuses_the_root_missing_folders_files_and_a_fake_trash() {
 }
 
 proptest::proptest! {
-    /// Whatever name is offered, an accepted one has none of the dangerous
-    /// shapes: separators, streams, dot names, trailing dots/spaces, devices.
-    #[test]
-    fn accepted_names_are_safe(
-        // Ordinary words mixed with every dangerous piece, so most cases are
-        // one bad fragment away from a valid name.
-        pieces in proptest::collection::vec(
-            "(notes|Lame|x\\.md|a-b_c|CON|nul|com1|lpt¹|\\.|\\.\\.| |:|/|\\\\|<|>|\\||\\?|\\*|\u{0}|\u{1f}|\u{200b}|\u{202e})",
-            1..5,
-        )
-    ) {
-        let name = pieces.concat();
-        if validate_component(&name).is_ok() {
-            proptest::prop_assert!(!name.is_empty());
-            proptest::prop_assert!(!name.contains(['/', '\\', ':', '<', '>', '|', '?', '*']));
-            proptest::prop_assert!(!name.starts_with('.') && !name.ends_with('.') && !name.ends_with(' '));
-            let hidden = name.chars().any(|c| c.is_control() || c == '\u{200b}' || c == '\u{202e}');
-            proptest::prop_assert!(!hidden, "{:?}", name);
-        }
-    }
-
     /// Resolving any relative path either fails or stays inside the vault.
     #[test]
     fn resolved_paths_stay_inside_the_vault(parts in proptest::collection::vec("(\\.\\.|\\.|[a-z]{1,6}|[A-Z]:|\\\\|)", 1..6)) {

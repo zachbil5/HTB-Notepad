@@ -16,7 +16,8 @@ use std::path::{Path, PathBuf};
 use serde::Serialize;
 
 use crate::error::{AppError, Result};
-use crate::vault::{is_link, validate_component};
+use crate::validate::validate_component;
+use crate::vault::is_link;
 
 pub const MAX_INBOX_BYTES: u64 = 20 * 1024 * 1024;
 const ALLOWED_EXT: &[&str] = &["xml", "nmap", "gnmap", "txt", "log"];

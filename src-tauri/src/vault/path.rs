@@ -1,10 +1,11 @@
-//! Path rules: which names are allowed and how links are recognised
-//! (docs/security.md#webview-hardening). Every vault path is checked here before it is touched.
+//! Path rules: splitting vault paths and recognising links
+//! (docs/security.md#webview-hardening). Every vault path is checked here before it is touched;
+//! which names are allowed is `validate::validate_component`.
 
 use std::fs::Metadata;
 
 use crate::error::{AppError, Result};
-use crate::text::is_deceptive;
+use crate::validate::validate_component;
 
 const MAX_REL_PATH: usize = 1024;
 
@@ -26,35 +27,6 @@ pub fn is_link(meta: &Metadata) -> bool {
 
 pub(super) fn is_md(name: &str) -> bool {
     name.to_ascii_lowercase().ends_with(".md")
-}
-
-/// Validate a single path component (file or folder name).
-pub fn validate_component(c: &str) -> Result<()> {
-    let bad = |why: &str| Err(AppError::InvalidPath(format!("{c:?}: {why}")));
-    if c.is_empty() {
-        return bad("empty name");
-    }
-    if c.len() > 255 {
-        return bad("name too long");
-    }
-    if c.starts_with('.') {
-        return bad("names starting with '.' are reserved");
-    }
-    if c.starts_with(' ') || c.ends_with(' ') || c.ends_with('.') {
-        return bad("leading/trailing spaces or trailing dots are not allowed");
-    }
-    if c.chars().any(|ch| ch.is_control() || is_deceptive(ch) || "<>:\"/\\|?*".contains(ch)) {
-        return bad("contains a forbidden character");
-    }
-    let stem = c.split('.').next().unwrap_or("").trim_end().to_ascii_uppercase();
-    // COM¹-³ / LPT¹-³ (superscript digits) are device names on Windows too.
-    let numbered = (stem.starts_with("COM") || stem.starts_with("LPT"))
-        && matches!(&stem[3..], "0" | "1" | "2" | "3" | "4" | "5" | "6" | "7" | "8" | "9" | "\u{b9}" | "\u{b2}" | "\u{b3}");
-    let device = numbered || matches!(stem.as_str(), "CON" | "PRN" | "AUX" | "NUL" | "CONIN$" | "CONOUT$");
-    if device {
-        return bad("reserved device name");
-    }
-    Ok(())
 }
 
 pub(super) fn split_rel(rel: &str) -> Result<Vec<&str>> {

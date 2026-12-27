@@ -34,7 +34,7 @@ Requirements: Node 24+, Rust stable (MSVC), and WebView2, which ships with Windo
 
 Dependencies point one way: lower layers never import higher ones.
 
-- **Rust:** pure core (parsing, validation, rendering; no file access) → vault storage → features (boxes, playbooks, scans, loot, export) → `commands/` (the IPC layer). Features may use each other, but not in a circle. `tests/layers.test.mjs` enforces this and lists the few known exceptions; remove one when you fix it, and don't add more.
+- **Rust:** pure core (parsing, validation, rendering; no file access) → vault storage → features (boxes, playbooks, scans, loot, export) → `commands/` (the IPC layer). Features may use each other, but not in a circle. `tests/layers.test.mjs` enforces this and lists the one known exception; remove it when you fix it, and don't add more.
 - **UI**, in `src/lib/`, imported as `$lib/...` across folders and `./...` within one. `eslint.config.js` enforces this table:
 
 | Folder | Holds | May import |

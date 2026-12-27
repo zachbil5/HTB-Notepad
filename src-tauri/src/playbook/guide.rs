@@ -5,29 +5,17 @@ use std::collections::BTreeMap;
 
 use serde::Serialize;
 
-use crate::boxes::{self, Profile};
+use crate::boxes;
 use crate::error::Result;
-use crate::frontmatter::{self, Value};
 use crate::references;
 use crate::services::{self, ServiceSummary};
 use crate::template::{self, Rendered, Var};
-use crate::validate;
 use crate::vault::Vault;
 
 use super::coverage::{coverage, Coverage};
 use super::parse::Step;
 use super::parse::{has_command, load_all, Playbook, PLAYBOOKS_DIR};
 use super::progress::{read_progress, Progress, StepState};
-
-pub fn profile_vars(vault: &Vault, profile: Profile) -> BTreeMap<String, String> {
-    let path = format!("profiles/{}.md", profile.as_str());
-    let Ok(doc) = vault.read_note(&path) else { return BTreeMap::new() };
-    let Ok((Some(fm), _)) = frontmatter::split(&doc) else { return BTreeMap::new() };
-    match fm.get("vars") {
-        Some(Value::Map(m)) => m.iter().filter_map(|(k, v)| Some((validate::var_name(k).ok()?, validate::var_value(v).ok()?))).collect(),
-        _ => BTreeMap::new(),
-    }
-}
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -103,7 +91,7 @@ pub fn guide(vault: &Vault, box_name: &str, note: &str) -> Result<Guide> {
     // Variables: profile < box vars < built-ins (validated, so trusted).
     let mut vars: BTreeMap<String, Var> = BTreeMap::new();
     let untrusted = |v: &String| Var { value: v.clone(), trusted: false };
-    for (k, v) in profile_vars(vault, m.profile).iter().chain(m.vars.iter()) {
+    for (k, v) in boxes::profile_vars(vault, m.profile).iter().chain(m.vars.iter()) {
         vars.insert(k.clone(), untrusted(v));
     }
     let trusted = |v: String| Var { value: v, trusted: true };

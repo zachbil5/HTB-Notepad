@@ -2,10 +2,9 @@
 //! how they go (vault/trash.rs moves them to `.trash/`), or deleting a box
 //! from its header (`boxes::delete`, which first checks it is one).
 
-use crate::boxes::BOXES_DIR;
 use crate::error::{AppError, Result};
 use crate::starter;
-use crate::vault::Vault;
+use crate::vault::{Vault, BOXES_DIR};
 
 /// Move a note or folder to the vault's `.trash/`; returns its new path.
 /// The fixed layout (docs/features.md#deleting) and a box's box.md are refused.

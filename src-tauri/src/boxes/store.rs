@@ -6,11 +6,11 @@ use crate::frontmatter::{self, Frontmatter};
 use crate::starter;
 use crate::text::capitalize;
 use crate::validate;
-use crate::vault::Vault;
+use crate::vault::{Vault, BOXES_DIR};
 
 use super::hosts::hosts_cmd;
 use super::meta::{check_hosts, check_vars, from_frontmatter, optional, to_frontmatter};
-use super::model::{paths, BoxMeta, BoxPatch, BoxView, NewBox, Phase, BOXES_DIR};
+use super::model::{paths, BoxMeta, BoxPatch, BoxView, NewBox, Phase};
 use super::retro::ensure_retro;
 use super::timeline::{append, entry};
 

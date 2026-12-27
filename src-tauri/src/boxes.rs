@@ -9,11 +9,13 @@
 //! - `timeline`: dated entries
 //! - `retro`: the retrospective note and its playbook lessons
 //! - `hosts`: the `/etc/hosts` command
+//! - `profile`: the variables the box's profile supplies
 //! - `scans`: raw output notes under scans/
 
 mod hosts;
 mod meta;
 mod model;
+mod profile;
 mod retro;
 mod scans;
 mod store;
@@ -22,10 +24,11 @@ mod tests;
 mod timeline;
 
 pub use hosts::host_names;
-pub use model::{findings_path, services_dir, BoxMeta, BoxPatch, BoxView, LogKind, NewBox, Profile, BOXES_DIR};
+pub use model::{findings_path, services_dir, BoxMeta, BoxPatch, BoxView, LogKind, NewBox};
 // The other choice types are part of the API through BoxMeta's fields; only tests name them directly.
 #[allow(unused_imports)]
-pub use model::{Difficulty, Os, Phase};
+pub use model::{Difficulty, Os, Phase, Profile};
+pub use profile::profile_vars;
 pub use retro::playbook_changes;
 pub use scans::save_scan_note;
 pub use store::{create, delete, get, list_names, update};

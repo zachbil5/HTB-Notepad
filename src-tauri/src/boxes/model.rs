@@ -7,8 +7,7 @@ use std::collections::BTreeMap;
 use serde::{Deserialize, Serialize};
 
 use crate::error::{AppError, Result};
-
-pub const BOXES_DIR: &str = "boxes";
+use crate::vault::BOXES_DIR;
 
 /// A closed set of string values, serialized as their lowercase name.
 macro_rules! choice {

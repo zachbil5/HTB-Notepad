@@ -10,7 +10,7 @@ use rusqlite::{params, Connection, OptionalExtension};
 
 use crate::error::{AppError, Result};
 use crate::markdown::{heading, CodeBlocks};
-use crate::vault::{is_link, Vault};
+use crate::vault::{is_link, Vault, BOXES_DIR};
 
 use super::links::extract_links;
 
@@ -30,7 +30,7 @@ pub(super) fn db_err(e: rusqlite::Error) -> AppError {
 fn box_of(path: &str) -> Option<String> {
     let mut parts = path.split('/');
     match (parts.next(), parts.next(), parts.next()) {
-        (Some(crate::boxes::BOXES_DIR), Some(name), Some(_)) => Some(name.to_string()),
+        (Some(BOXES_DIR), Some(name), Some(_)) => Some(name.to_string()),
         _ => None,
     }
 }

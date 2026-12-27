@@ -28,7 +28,7 @@ Primary risks:
 - **Ingest pipeline (`src-tauri/src/inbox.rs`):**
   1. The app lists the folder every few seconds while its window is visible, once an inbox has been set.
   2. Reject symlinks, junctions, other reparse points, folders, and names with a `:` (alternate data streams).
-  3. Accept a bare file name only, checked by the vault's name rules, so a path can't leave the inbox.
+  3. Accept a bare file name only, checked by the same name rules as the vault (`validate_component`), so a path can't leave the inbox.
   4. Allowlist extensions (`.xml .nmap .gnmap .txt .log`), and cap the size at 20 MB. Files from other tools come in through the same steps as evidence ([evidence](features.md#tool-output-as-evidence)).
   5. Open without following reparse points (`FILE_FLAG_OPEN_REPARSE_POINT`), re-check the open handle, and read the file **once into memory** (size-capped, UTF-8 only). The previewed snapshot is exactly what gets imported, so the VM can't swap the file between preview and import.
   6. Parse and validate, then show an import preview the user must confirm before anything enters the vault.
@@ -107,6 +107,7 @@ Take VM snapshots (Parrot or Kali) before each box, use a host-only network plus
 
 | Control | File |
 |---|---|
+| File and folder name rules | `src-tauri/src/validate.rs` (`validate_component`) |
 | Path validation, link refusal | `src-tauri/src/vault/path.rs` (tests in `vault/tests.rs`) |
 | Atomic writes | `src-tauri/src/vault/atomic.rs` |
 | Deleting by moving to `.trash/` (no link following) | `src-tauri/src/vault/trash.rs` |

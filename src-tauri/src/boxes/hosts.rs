@@ -7,6 +7,7 @@ use crate::template::{self, Var};
 use crate::vault::Vault;
 
 use super::model::BoxMeta;
+use super::profile::profile_vars;
 
 /// Used when the box's profile doesn't set HOSTS_CMD.
 const DEFAULT_HOSTS_CMD: &str = "echo '{{IP}} {{HOSTS}}' | sudo tee -a /etc/hosts";
@@ -25,7 +26,7 @@ pub(super) fn hosts_cmd(vault: &Vault, m: &BoxMeta) -> Option<String> {
     if names.is_empty() {
         return None;
     }
-    let template = crate::playbook::profile_vars(vault, m.profile)
+    let template = profile_vars(vault, m.profile)
         .remove("HOSTS_CMD")
         .filter(|t| !t.trim().is_empty())
         .unwrap_or_else(|| DEFAULT_HOSTS_CMD.to_string());

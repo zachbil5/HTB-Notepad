@@ -4,9 +4,8 @@
 
 use std::fs;
 
-use crate::boxes::BOXES_DIR;
 use crate::error::{AppError, Result};
-use crate::vault::{atomic_write, Vault, TECHNIQUES_DIR};
+use crate::vault::{atomic_write, Vault, BOXES_DIR, TECHNIQUES_DIR};
 
 /// Built-in body for a new box's notes (`templates/new-box.md` overrides it).
 pub const NEW_BOX: &str = include_str!("../resources/new-box.md");
