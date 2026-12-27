@@ -1,7 +1,7 @@
 use super::*;
+use crate::boxes::ServiceSummary;
 use crate::loot::LootTally;
 use crate::playbook::PlaybookUsage;
-use crate::services::ServiceSummary;
 
 fn meta(name: &str, difficulty: Difficulty, os: Os, user: Option<&str>, root: Option<&str>) -> BoxMeta {
     BoxMeta {

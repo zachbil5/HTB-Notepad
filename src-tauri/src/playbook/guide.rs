@@ -5,10 +5,9 @@ use std::collections::BTreeMap;
 
 use serde::Serialize;
 
-use crate::boxes;
+use crate::boxes::{self, ServiceSummary};
 use crate::error::Result;
 use crate::references;
-use crate::services::{self, ServiceSummary};
 use crate::template::{self, Rendered, Var};
 use crate::vault::Vault;
 
@@ -80,7 +79,7 @@ pub struct Guide {
 pub fn guide(vault: &Vault, box_name: &str, note: &str) -> Result<Guide> {
     let bx = boxes::get(vault, box_name)?;
     let m = &bx.meta;
-    let service = note.starts_with(&format!("{}/", boxes::services_dir(&m.name))).then(|| services::read(vault, note)).flatten();
+    let service = note.starts_with(&format!("{}/", boxes::services_dir(&m.name))).then(|| boxes::read_service(vault, note)).flatten();
     let (context, state_note) = match &service {
         Some(_) => ("service", note.to_string()),
         None => ("box", bx.notes.clone()),

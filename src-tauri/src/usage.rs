@@ -5,12 +5,11 @@
 
 use serde::Serialize;
 
-use crate::boxes::{self, BoxMeta, TimelineTally};
+use crate::boxes::{self, BoxMeta, ServiceSummary, TimelineTally};
 use crate::error::{AppError, Result};
 use crate::index::TechniqueUsage;
 use crate::loot::{self, LootTally};
 use crate::playbook::{self, PlaybookUsage};
-use crate::services::ServiceSummary;
 use crate::vault::Vault;
 
 #[derive(Debug, Serialize)]

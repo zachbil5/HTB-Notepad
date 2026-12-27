@@ -9,6 +9,8 @@ use serde::{Deserialize, Serialize};
 use crate::error::{AppError, Result};
 use crate::vault::BOXES_DIR;
 
+use super::services::ServiceSummary;
+
 /// A closed set of string values, serialized as their lowercase name.
 macro_rules! choice {
     ($name:ident { $($variant:ident => $s:literal),+ $(,)? }) => {
@@ -88,7 +90,7 @@ pub struct BoxView {
     pub timeline: String,
     pub loot: String,
     /// Service notes under services/, sorted by port.
-    pub services: Vec<crate::services::ServiceSummary>,
+    pub services: Vec<ServiceSummary>,
     /// boxes/<Name>/retro.md once the retrospective exists.
     pub retro: Option<String>,
     /// The profile's HOSTS_CMD rendered for this box; None without an IP and a hostname.

@@ -112,7 +112,7 @@ Take VM snapshots (Parrot or Kali) before each box, use a host-only network plus
 | Atomic writes | `src-tauri/src/vault/atomic.rs` |
 | Deleting by moving to `.trash/` (no link following) | `src-tauri/src/vault/trash.rs` |
 | Which notes and folders the tree may delete | `src-tauri/src/entries.rs` |
-| Adding a service by hand (cleaning, refusing duplicates) | `src-tauri/src/services.rs` (`add`); the pick list in `src/lib/core/services.ts` |
+| Adding a service by hand (cleaning, refusing duplicates) | `src-tauri/src/services.rs` (`add`), notes written in `boxes/services.rs`; the pick list in `src/lib/core/services.ts` |
 | Promoting retrospective lessons (only the box's own, never twice, insert-only) | `src-tauri/src/playbook/promote.rs`, lessons read in `boxes/retro.rs` |
 | IPC surface | `src-tauri/src/commands/` (one file per feature; shared state and the write lock in `commands/state.rs`) |
 | Per-command permissions | `src-tauri/build.rs` + `src-tauri/capabilities/main.json` |
