@@ -22,7 +22,6 @@ use crate::error::{AppError, Result};
 use crate::frontmatter;
 use crate::loot;
 use crate::markdown::{heading, CodeBlocks};
-use crate::services;
 use crate::text::capitalize;
 use crate::vault::Vault;
 
@@ -158,7 +157,7 @@ pub fn build(vault: &Vault, name: &str, opts: ExportOptions) -> Result<ExportPre
     };
     section("Notes", body(vault, &bx.notes, 1));
     if opts.services {
-        let parts: Vec<String> = services::list(vault, &m.name)
+        let parts: Vec<String> = boxes::list_services(vault, &m.name)
             .iter()
             .map(|s| {
                 let b = body(vault, &s.path, 2);
@@ -194,6 +193,7 @@ mod tests {
     use super::*;
     use crate::boxes::{BoxPatch, Difficulty, LogKind, NewBox, Os, Phase, Profile};
     use crate::loot::{Credential, Loot};
+    use crate::services;
     use std::collections::BTreeMap;
 
     const FLAG: &str = "0123456789abcdef0123456789abcdef";

@@ -8,8 +8,8 @@ use crate::clock::Moment;
 use crate::error::{AppError, Result};
 use crate::markdown::inline_code;
 use crate::text::sanitize;
+use crate::validate;
 use crate::vault::{Vault, MAX_NOTE_BYTES};
-use crate::{services, validate};
 
 use super::dns::{self, HostSuggestions};
 use super::note::{link_into, note_doc};
@@ -110,7 +110,7 @@ pub fn preview(vault: &Vault, box_name: &str, raw: &str) -> Result<EvidencePrevi
 fn target_path(vault: &Vault, bx: &BoxView, target: Option<&str>) -> Result<String> {
     match target {
         None => Ok(bx.notes.clone()),
-        Some(t) => services::list(vault, &bx.meta.name)
+        Some(t) => boxes::list_services(vault, &bx.meta.name)
             .into_iter()
             .find(|s| s.path == t)
             .map(|s| s.path)

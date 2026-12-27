@@ -1,11 +1,11 @@
 //! Reading playbook files: `## headings` become steps with their `why:`,
 //! `learn:`, `hint:` lines and command block.
 
+use crate::boxes::ServiceSummary;
 use crate::boxes::{Os, Phase};
 use crate::error::{AppError, Result};
 use crate::frontmatter::{self, Frontmatter};
 use crate::markdown::{self, Fence};
-use crate::services::ServiceSummary;
 use crate::vault::Vault;
 
 pub const PLAYBOOKS_DIR: &str = "playbooks";

@@ -5,11 +5,12 @@ use serde::Serialize;
 use tauri::{AppHandle, State};
 use tauri_plugin_dialog::DialogExt;
 
+use crate::boxes::ServiceSummary;
 use crate::config;
 use crate::error::{AppError, Result};
 use crate::inbox::{Inbox, InboxFile};
 use crate::scan::{self, ScanPreview};
-use crate::services::{self, ImportResult, ServiceSummary};
+use crate::services::{self, ImportResult};
 
 use super::state::{display_path, vault_root, AppState};
 

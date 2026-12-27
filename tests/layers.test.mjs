@@ -23,10 +23,8 @@ const LAYERS = [
 /** lib.rs wires everything together, and the tests may look anywhere. */
 const UNLAYERED = ['lib', 'main', 'ipc_surface_tests'];
 
-/** Imports that break the rules today. Fix one and delete it; don't add any. */
-const KNOWN = [
-  'boxes -> services', // a box's view lists its services
-];
+/** Imports that break the rules, as 'from -> to'. There are none; don't add any. */
+const KNOWN = [];
 
 const modules = readdirSync(src).filter((f) => f.endsWith('.rs')).map((f) => basename(f, '.rs'));
 

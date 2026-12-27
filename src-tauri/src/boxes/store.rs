@@ -12,13 +12,14 @@ use super::hosts::hosts_cmd;
 use super::meta::{check_hosts, check_vars, from_frontmatter, optional, to_frontmatter};
 use super::model::{paths, BoxMeta, BoxPatch, BoxView, NewBox, Phase};
 use super::retro::ensure_retro;
+use super::services;
 use super::timeline::{append, entry};
 
 const TEMPLATE_PATH: &str = "templates/new-box.md";
 
 fn view(vault: &Vault, meta: BoxMeta) -> BoxView {
     let p = paths(&meta.name);
-    let services = crate::services::list(vault, &meta.name);
+    let services = services::list(vault, &meta.name);
     let retro = vault.file_exists(&p.retro).then_some(p.retro);
     let hosts_cmd = hosts_cmd(vault, &meta);
     BoxView { meta, notes: p.notes, timeline: p.timeline, loot: p.loot, services, retro, hosts_cmd }

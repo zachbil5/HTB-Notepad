@@ -10,6 +10,7 @@
 //! - `retro`: the retrospective note and its playbook lessons
 //! - `hosts`: the `/etc/hosts` command
 //! - `profile`: the variables the box's profile supplies
+//! - `services`: the service notes under services/
 //! - `scans`: raw output notes under scans/
 
 mod hosts;
@@ -18,6 +19,7 @@ mod model;
 mod profile;
 mod retro;
 mod scans;
+mod services;
 mod store;
 #[cfg(test)]
 mod tests;
@@ -31,5 +33,6 @@ pub use model::{Difficulty, Os, Phase, Profile};
 pub use profile::profile_vars;
 pub use retro::playbook_changes;
 pub use scans::save_scan_note;
+pub use services::{create as create_service, list as list_services, read as read_service, upsert as upsert_service, ServiceSummary};
 pub use store::{create, delete, get, list_names, update};
 pub use timeline::{append, entries as timeline_entries, entry, is_lead, log, tally as tally_timeline, TimelineTally};

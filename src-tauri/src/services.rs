@@ -1,25 +1,14 @@
-//! Service notes (`boxes/<Name>/services/<port>-<service>.md`) and importing
-//! nmap results into a box.
+//! Adding services to a box: importing nmap results, or one by hand. The
+//! notes themselves are read and written by `boxes/services.rs`.
 
 use serde::Serialize;
 
-use crate::boxes::{self, BoxPatch};
+use crate::boxes::{self, BoxPatch, ServiceSummary};
 use crate::clock::Moment;
 use crate::error::{AppError, Result};
-use crate::frontmatter::{self, Frontmatter, Value};
 use crate::scan::{self, Host, Service};
 use crate::vault::{Vault, MAX_NOTE_BYTES};
 use crate::{markdown, text};
-
-#[derive(Debug, Clone, Serialize)]
-#[serde(rename_all = "camelCase")]
-pub struct ServiceSummary {
-    pub path: String,
-    pub port: u16,
-    pub proto: String,
-    pub service: String,
-    pub banner: String,
-}
 
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -28,90 +17,6 @@ pub struct ImportResult {
     pub created: usize,
     pub updated: usize,
     pub scan_note: Option<String>,
-}
-
-/// Read one service note's frontmatter; `None` if it isn't a service note.
-pub fn read(vault: &Vault, path: &str) -> Option<ServiceSummary> {
-    let doc = vault.read_note(path).ok()?;
-    let (fm, _) = frontmatter::split(&doc).ok()?;
-    let fm = fm?;
-    if fm.text("type") != "service" {
-        return None;
-    }
-    let service = Service {
-        port: fm.text("port").to_string().parse().ok()?,
-        proto: fm.text("proto").to_string(),
-        service: fm.text("service").to_string(),
-        product: fm.text("product").to_string(),
-        version: fm.text("version").to_string(),
-        extra: fm.text("extra").to_string(),
-    };
-    // Hand-edited values are re-normalised the same way scan input is.
-    let clean = scan::normalise(service)?;
-    Some(ServiceSummary {
-        path: path.to_string(),
-        port: clean.port,
-        proto: clean.proto.clone(),
-        service: clean.service.clone(),
-        banner: clean.banner(),
-    })
-}
-
-pub fn list(vault: &Vault, box_name: &str) -> Vec<ServiceSummary> {
-    let mut out: Vec<ServiceSummary> = vault.list_md(&boxes::services_dir(box_name)).iter().filter_map(|p| read(vault, p)).collect();
-    out.sort_by(|a, b| (a.port, &a.proto).cmp(&(b.port, &b.proto)));
-    out
-}
-
-fn write_fields(fm: &mut Frontmatter, s: &Service) {
-    let v = |x: &str| Value::Scalar(x.to_string());
-    fm.set("type", v("service"));
-    fm.set("port", v(&s.port.to_string()));
-    fm.set("proto", v(&s.proto));
-    fm.set("service", v(&s.service));
-    fm.set("product", v(&s.product));
-    fm.set("version", v(&s.version));
-    fm.set("extra", v(&s.extra));
-}
-
-/// Create or update the note for one service. Existing notes keep their
-/// body text and step progress; only the scan fields are refreshed.
-/// Returns true when a new note was created.
-fn upsert(vault: &Vault, box_name: &str, existing: &[ServiceSummary], s: &Service) -> Result<bool> {
-    if let Some(found) = existing.iter().find(|e| e.port == s.port && e.proto == s.proto) {
-        let doc = vault.read_note(&found.path)?;
-        let (fm, body) = frontmatter::split(&doc).map_err(AppError::Rejected)?;
-        let mut fm = fm.unwrap_or_default();
-        write_fields(&mut fm, s);
-        vault.write_note(&found.path, &format!("{}{}", frontmatter::serialize(&fm), body))?;
-        return Ok(false);
-    }
-    create_note(vault, box_name, s)?;
-    Ok(true)
-}
-
-/// A new service note: the scan fields, a heading and an empty Notes
-/// section. Returns its path.
-fn create_note(vault: &Vault, box_name: &str, s: &Service) -> Result<String> {
-    let mut fm = Frontmatter::default();
-    write_fields(&mut fm, s);
-    let banner = s.banner();
-    let banner = if banner.is_empty() { "_No version detected._".to_string() } else { format!("`{banner}`") };
-    let doc = format!("{}\n# {}/{} · {}\n\n{banner}\n\n## Notes\n\n", frontmatter::serialize(&fm), s.port, s.proto, s.service);
-    let dir = boxes::services_dir(box_name);
-    let mut path = format!("{dir}/{}-{}.md", s.port, s.service);
-    if s.proto != "tcp" {
-        path = format!("{dir}/{}-{}-{}.md", s.port, s.proto, s.service);
-    }
-    vault.create_file(&path, &doc)?;
-    Ok(path)
-}
-
-fn ensure_services_dir(vault: &Vault, box_name: &str) -> Result<()> {
-    if !vault.dir_exists(&boxes::services_dir(box_name)) {
-        vault.create_folder(&format!("boxes/{box_name}"), "services")?;
-    }
-    Ok(())
 }
 
 /// Add a service by hand, without a scan (docs/features.md#adding-a-service-by-hand): the same note an
@@ -136,14 +41,13 @@ pub fn add(vault: &Vault, box_name: &str, port: u16, proto: &str, service: &str)
     };
     let s = scan::normalise(raw).ok_or_else(|| AppError::Rejected("protocol must be tcp, udp or sctp".into()))?;
     let name = bx.meta.name.as_str();
-    if let Some(e) = list(vault, name).into_iter().find(|e| e.port == s.port && e.proto == s.proto) {
+    if let Some(e) = boxes::list_services(vault, name).into_iter().find(|e| e.port == s.port && e.proto == s.proto) {
         return Err(AppError::Exists(format!("{}/{} already has a note ({})", s.port, s.proto, e.service)));
     }
-    ensure_services_dir(vault, name)?;
-    let path = create_note(vault, name, &s)?;
+    let path = boxes::create_service(vault, name, &s)?;
     let text = format!("Added service `{}/{}` {} by hand.", s.port, s.proto, s.service);
     boxes::append(vault, &bx.timeline, name, &boxes::entry(bx.meta.phase, "service", &text))?;
-    read(vault, &path).ok_or_else(|| AppError::Other(format!("{path}: written but not readable")))
+    boxes::read_service(vault, &path).ok_or_else(|| AppError::Other(format!("{path}: written but not readable")))
 }
 
 /// Pick the host from a scan that belongs to this box.
@@ -181,11 +85,10 @@ pub fn import(vault: &Vault, box_name: &str, raw: &str, source: &str) -> Result<
         }
     }
 
-    ensure_services_dir(vault, &bx.meta.name)?;
-    let existing = list(vault, &bx.meta.name);
+    let existing = boxes::list_services(vault, &bx.meta.name);
     let (mut created, mut updated) = (0, 0);
     for s in &host.services {
-        if upsert(vault, &bx.meta.name, &existing, s)? {
+        if boxes::upsert_service(vault, &bx.meta.name, &existing, s)? {
             created += 1;
         } else {
             updated += 1;
@@ -256,7 +159,7 @@ mod tests {
         );
         let doc = v.read_note(&s.path).unwrap();
         assert!(doc.contains("type: service") && doc.contains("# 8080/tcp · http-proxy"), "{doc}");
-        assert_eq!(list(&v, "Lame").len(), 1);
+        assert_eq!(boxes::list_services(&v, "Lame").len(), 1);
         let tl = v.read_note("boxes/Lame/timeline.md").unwrap();
         assert!(
             tl.contains(
@@ -295,7 +198,7 @@ Added service `8080/tcp` http-proxy by hand."
         // Path characters can't escape the services folder.
         let s = add(&v, "Lame", 81, "tcp", "../../etc").unwrap();
         assert_eq!(s.path, "boxes/Lame/services/81-etc.md");
-        assert!(list(&v, "Lame").iter().all(|s| s.path.starts_with("boxes/Lame/services/")));
+        assert!(boxes::list_services(&v, "Lame").iter().all(|s| s.path.starts_with("boxes/Lame/services/")));
     }
 
     #[test]
@@ -303,7 +206,7 @@ Added service `8080/tcp` http-proxy by hand."
         let (_d, v) = setup("10.10.10.3");
         let r = import(&v, "Lame", SCAN, "pasted output").unwrap();
         assert_eq!((r.created, r.updated), (2, 0));
-        let svcs = list(&v, "Lame");
+        let svcs = boxes::list_services(&v, "Lame");
         assert_eq!(
             svcs.iter().map(|s| s.path.as_str()).collect::<Vec<_>>(),
             ["boxes/Lame/services/22-ssh.md", "boxes/Lame/services/80-http.md"]
@@ -323,6 +226,18 @@ Added service `8080/tcp` http-proxy by hand."
         let tl = v.read_note("boxes/Lame/timeline.md").unwrap();
         assert!(tl.contains("Imported nmap scan from pasted output: `22/tcp` ssh, `80/tcp` http. 2 new, 0 updated."));
         assert!(!v.list_md("boxes/Lame/scans").is_empty());
+    }
+
+    #[test]
+    fn a_missing_services_folder_is_made_again() {
+        let (d, v) = setup("10.10.10.3");
+        let folder = d.path().join("boxes/Lame/services");
+        std::fs::remove_dir(&folder).unwrap();
+        assert_eq!(import(&v, "Lame", SCAN, "test").unwrap().created, 2);
+
+        std::fs::remove_dir_all(&folder).unwrap();
+        add(&v, "Lame", 21, "tcp", "ftp").unwrap();
+        assert_eq!(boxes::list_services(&v, "Lame").len(), 1);
     }
 
     #[test]

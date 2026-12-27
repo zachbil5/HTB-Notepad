@@ -10,6 +10,7 @@ use crate::text;
 use crate::vault::Vault;
 
 use super::model::{paths, BoxMeta};
+use super::services;
 
 const RETRO_TEMPLATE_PATH: &str = "templates/retrospective.md";
 
@@ -26,8 +27,7 @@ pub(super) fn ensure_retro(vault: &Vault, meta: &BoxMeta) -> Result<bool> {
         (_, Some(_)) => "—".into(),
         _ => "not yet".into(),
     };
-    let services: Vec<String> =
-        crate::services::list(vault, &meta.name).iter().map(|s| format!("{}/{} {}", s.port, s.proto, s.service)).collect();
+    let services: Vec<String> = services::list(vault, &meta.name).iter().map(|s| format!("{}/{} {}", s.port, s.proto, s.service)).collect();
     let started = meta.created.as_deref().and_then(|c| c.get(..10)).unwrap_or("—");
     let template = vault.read_note(RETRO_TEMPLATE_PATH).unwrap_or_else(|_| starter::RETROSPECTIVE.to_string());
     let doc = template
